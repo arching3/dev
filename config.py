@@ -13,6 +13,10 @@ import torch.optim as optim
 
 ROOT = Path(__file__).resolve().parent
 
+# 이진 분류 클래스. 순서가 label 번호(0, 1)이며 data/<split>/ 아래 폴더명과 같아야 한다.
+# positive(1) = damaged: 크랙 또는 포트홀이 있는 노면
+CLASSES = ("normal", "damaged")
+
 # optimizer 이름 -> 클래스. 여기에 없는 이름도 torch.optim의 클래스명(예: "NAdam")이면 사용 가능.
 OPTIMIZERS = {
     "adam": optim.Adam,
@@ -31,17 +35,17 @@ def resolve_optimizer(name) -> Callable[..., optim.Optimizer]:
 
 @dataclass(frozen=True)
 class Config:
-    epochs: int = 30
-    batch_size: int = 100
-    lr: float = 0.001
+    epochs: int = 10
+    batch_size: int = 32
+    lr: float = 5e-5
     seed: int = 123
-    num_workers: int = 0
+    num_workers: int = 4
     data_dir: Path = ROOT / "data"
     ckpt_dir: Path = ROOT / "ckpts"          # 모델 가중치(<key>/model_final.pth)
     history_dir: Path = ROOT / "histories"   # history.csv와 비교 그래프
     # optimizer 종류와 lr 이외의 인자(momentum, weight_decay, betas 등)
-    optimizer: str = "adam"
-    optimizer_params: Mapping[str, Any] = field(default_factory=dict)
+    optimizer: str = "adamw"
+    optimizer_params: Mapping[str, Any] = field(default_factory=lambda: {"weight_decay": 0.01})
 
     def __post_init__(self):
         if self.epochs < 1 or self.batch_size < 1 or self.lr <= 0 or self.num_workers < 0:

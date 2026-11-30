@@ -3,6 +3,9 @@
 # CUDA/cuDNN/Triton dependencies are managed by the selected PyTorch build.
 torch
 torchvision
+transformers
+safetensors
+huggingface_hub
 torchinfo
 torchviz
 numpy

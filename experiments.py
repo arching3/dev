@@ -15,29 +15,27 @@ import net
 
 
 # ---------------------------------------------------------------- transforms
-def _resize(size):
-    """size가 주어지면 32×32 이미지를 size×size로 키우는 Resize를 맨 앞에 둔다."""
-    return [transforms.Resize(size)] if size else []
-
-
-def base_transform(size=None):
-    """증강 없이 (Resize) + 텐서 변환 + 정규화만 적용한다."""
+# ViT 입력: 224×224, 체크포인트 전처리와 같은 mean=std=0.5 정규화
+def base_transform(size=net.VIT_IMAGE_SIZE):
+    """증강 없이 Resize + 텐서 변환 + 정규화만 적용한다 (검증·테스트용)."""
     return transforms.Compose([
-        *_resize(size),
+        transforms.Resize((size, size)),
         transforms.ToTensor(),
-        transforms.Normalize(0.5, 0.5),
+        transforms.Normalize(net.VIT_MEAN, net.VIT_STD),
     ])
 
 
-def augment_transform(size=None):
-    """(Resize) + RandomHorizontalFlip + RandomErasing 증강."""
+def augment_transform(size=net.VIT_IMAGE_SIZE):
+    """RandomResizedCrop + HorizontalFlip + 약한 ColorJitter 증강 (학습용).
+
+    크랙은 가늘어서 너무 작게 잘라내면 사라질 수 있으므로 crop 비율을 0.6 이상으로 둔다.
+    """
     return transforms.Compose([
-        *_resize(size),
+        transforms.RandomResizedCrop(size, scale=(0.6, 1.0), ratio=(3 / 4, 4 / 3)),
         transforms.RandomHorizontalFlip(p=0.5),
+        transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.1),
         transforms.ToTensor(),
-        transforms.Normalize(0.5, 0.5),
-        transforms.RandomErasing(p=0.5, scale=(0.02, 0.33), ratio=(0.3, 3.3),
-                                 value=0, inplace=False),
+        transforms.Normalize(net.VIT_MEAN, net.VIT_STD),
     ])
 
 
@@ -47,7 +45,7 @@ class Experiment:
     number: int
     key: str                                   # 출력 폴더 이름
     title: str                                 # 로그·그래프 제목
-    model: Callable[[int], nn.Module]          # num_classes -> 모델
+    model: Callable[[int], nn.Module]          # num_classes -> 모델 (functools.partial 가능)
     train_transform: Callable[[], Callable] = base_transform
     test_transform: Callable[[], Callable] = base_transform
     criterion: Callable[[], nn.Module] = nn.CrossEntropyLoss
@@ -79,25 +77,31 @@ def select(numbers):
 
 # ---------------------------------------------------------------- experiments
 # 새 실험은 여기에 register(Experiment(...))로 추가한다.
+# 공통: google/vit-base-patch16-224 사전학습 가중치, AdamW(weight_decay=0.01), batch_size=32
 
-# 교재 11.9 VGG-19-BN 설정: SGD(momentum=0.9), lr=0.001, batch_size=50, 5 epoch
-VGG_OVERRIDES = {"epochs": 5, "batch_size": 50, "lr": 0.001,
-                 "optimizer": "sgd", "optimizer_params": {"momentum": 0.9}}
-
-# 실습문제 7번: 32×32 컬러 이미지를 64×64로 크게 변환 [3, 64, 64]
+# 1) Linear probing: 백본 고정, 새 분류 헤드만 학습. 헤드는 처음부터 학습하므로 lr을 크게.
 register(Experiment(
-    number=1, key="vgg19_bn_64", title="VGG-19-BN Resize(64)",
-    model=net.vgg19_bn,
-    train_transform=partial(augment_transform, 64),
-    test_transform=partial(base_transform, 64),
-    overrides=VGG_OVERRIDES,
+    number=1, key="vit_b16_linear_probe", title="ViT-B/16 Linear probe",
+    model=partial(net.vit_b16, train_blocks=0),
+    train_transform=augment_transform,
+    test_transform=base_transform,
+    overrides={"lr": 1e-3},
 ))
 
-# 실습문제: 학습이 너무 느려서 112 -> 80으로 변경 (96도 가능)
+# 2) 부분 미세조정: 마지막 4개 인코더 블록 + 헤드 학습
 register(Experiment(
-    number=2, key="vgg19_bn_80", title="VGG-19-BN Resize(80)",
-    model=net.vgg19_bn,
-    train_transform=partial(augment_transform, 80),
-    test_transform=partial(base_transform, 80),
-    overrides=VGG_OVERRIDES,
+    number=2, key="vit_b16_last4", title="ViT-B/16 Fine-tune last 4 blocks",
+    model=partial(net.vit_b16, train_blocks=4),
+    train_transform=augment_transform,
+    test_transform=base_transform,
+    overrides={"lr": 5e-5},
+))
+
+# 3) 전체 미세조정: 모든 파라미터 학습. 사전학습 표현이 망가지지 않도록 lr을 작게.
+register(Experiment(
+    number=3, key="vit_b16_full", title="ViT-B/16 Full fine-tune",
+    model=partial(net.vit_b16, train_blocks=None),
+    train_transform=augment_transform,
+    test_transform=base_transform,
+    overrides={"lr": 2e-5},
 ))

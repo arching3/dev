@@ -1,47 +1,67 @@
-# Week 11 — 컴퓨터 비전 학습 환경
+# Final term — 도로 크랙/포트홀 이진 분류 (ViT-B/16 전이학습)
+
+도로 사진에 크랙 또는 포트홀이 있는지(`damaged`) 없는지(`normal`) 판별합니다. 기획은 `proposal.md`를 참고하세요.
+
+- 모델: [google/vit-base-patch16-224](https://huggingface.co/google/vit-base-patch16-224) (Hugging Face `transformers`)
+- 데이터: AiHUB 도로장애물/표면 인지 영상(수도권)에서 직접 구성 (`data/README.md`)
+- 기반 구조: `week11` 브랜치 (`build.py`, `watchdog.py`, 실험 레지스트리)
 
 ## 이 브랜치의 실행 방법
 
 ```bash
-git clone --branch week11 git@github.com:arching3/dev.git
+git clone --branch finalterm git@github.com:arching3/dev.git
 cd dev
 python build.py --setup-only
 ```
 
-`--setup-only`는 환경만 준비하므로 `.ipynb` 작업에도 사용할 수 있습니다. 학습 진입 파일은 `train.py`(build.py 기본값)이며, CIFAR-10 데이터셋은 `data/`를 사용하고 없으면 최초 실행 시 다운로드합니다.
+데이터는 다음 구조로 `data/`에 넣습니다. 폴더명이 클래스명이며 순서는 `config.py`의 `CLASSES = ("normal", "damaged")`(label 0, 1)입니다. `test/`가 없으면 최종 평가는 `val/`로 합니다.
+
+```
+data/{train,val,test}/{normal,damaged}/*.jpg
+```
 
 | 파일 | 역할 |
 | --- | --- |
-| `config.py` | 공통 하이퍼파라미터·경로(`Config`) |
-| `experiments.py` | 실험 정의 레지스트리(`register(Experiment(...))`) |
-| `net.py` | 사용자가 직접 정의하는 모델 (`vgg19_bn`) |
-| `utils.py` | `seed_everything`, `fit`, `evaluate_history`, `eval_loss`, `show_images_labels` |
-| `train.py` | 실험 번호를 받아 학습·저장·비교 그래프 생성 (`prepare_experiment`는 노트북에서도 사용) |
+| `config.py` | 공통 하이퍼파라미터·경로·클래스(`Config`, `CLASSES`) |
+| `dataset.py` | 클래스 순서를 고정한 `ImageFolder`(`RoadDamageFolder`), 클래스별 개수 |
+| `experiments.py` | ViT 전처리(224×224, mean=std=0.5)와 실험 레지스트리 |
+| `net.py` | `vit_b16(num_classes, train_blocks)`: 사전학습 ViT 로드, 분류 헤드 교체, 학습 범위 설정 |
+| `utils.py` | `seed_everything`, `fit`, `classification_metrics`, `evaluate_history`, `show_images_labels` |
+| `train.py` | 실험 번호를 받아 학습·평가·저장·비교 그래프 생성 (`prepare_experiment`는 노트북에서도 사용) |
 
-실험 번호를 지정해 실행합니다. 여러 번호를 함께 지정하면 한 번의 실행에서 순서대로 학습하고 하나의 그래프로 비교합니다.
+### 전이학습 실험
+
+| 번호 | key | 학습 범위 | lr |
+| --- | --- | --- | --- |
+| 1 | `vit_b16_linear_probe` | 백본 고정, 분류 헤드만 (`train_blocks=0`) | 1e-3 |
+| 2 | `vit_b16_last4` | 마지막 4개 인코더 블록 + LayerNorm + 헤드 (`train_blocks=4`) | 5e-5 |
+| 3 | `vit_b16_full` | 전체 파라미터 (`train_blocks=None`) | 2e-5 |
+
+공통: AdamW(weight_decay=0.01), batch_size=32, 10 epoch, num_workers=4. 1000-class ImageNet 헤드는 2-class `Linear`로 새로 초기화됩니다. 학습 증강은 RandomResizedCrop(scale 0.6~1.0), HorizontalFlip, 약한 ColorJitter이고, 검증·테스트는 Resize(224×224)만 적용합니다. 사전학습 가중치(약 350MB)는 최초 실행 시 Hugging Face 캐시(`~/.cache/huggingface`)로 다운로드됩니다.
 
 ```bash
 python build.py -- 1            # 환경 구성 후 실험 1
-python build.py -- 1 2          # 실험 1, 2
+python build.py -- 1 2 3        # 세 가지 전이학습 방식 비교
 python train.py all             # 등록된 모든 실험 (환경이 이미 있을 때)
 python train.py --list          # 실험 목록
-
-# 선택한 실험의 에포크를 모두 10으로 변경하고 그래프를 화면에도 표시
-python train.py 1 2 --epochs 10 --show
+python train.py 3 --epochs 5 --batch-size 16 --lr 1e-5
 ```
 
-설정 우선순위는 `config.py` 기본값 < 실험별 `overrides` < 명령행 인자(`--epochs`, `--batch-size`, `--lr`, `--seed`, `--num-workers`, `--data-dir`, `--ckpt-dir`, `--history-dir`, `--optimizer`, `--optimizer-param`)입니다.
+설정 우선순위는 `config.py` 기본값 < 실험별 `overrides` < 명령행 인자(`--epochs`, `--batch-size`, `--lr`, `--seed`, `--num-workers`, `--data-dir`, `--ckpt-dir`, `--history-dir`, `--optimizer`, `--optimizer-param`)입니다. GPU 메모리가 부족하면 `--batch-size`를 줄이세요. 노트북에서 DataLoader 워커 문제가 생기면 `--num-workers 0`(노트북에서는 `CONFIG.updated(num_workers=0)`)을 사용합니다.
 
-Optimizer는 `config.py`의 `optimizer`(이름: `adam`, `adamw`, `sgd`, `rmsprop` 또는 `torch.optim` 클래스명)와 `optimizer_params`(lr 이외 인자)로 정합니다. 실험별로는 `overrides={"optimizer": "sgd", "optimizer_params": {"momentum": 0.9}, "lr": 0.01}`처럼, 명령행에서는 `--optimizer sgd --optimizer-param momentum=0.9 --lr 0.01`처럼 바꿉니다. optimizer가 같으면 `optimizer_params`는 병합되고, optimizer가 바뀌면 새로 지정한 값으로 대체됩니다. 새 실험은 `experiments.py` 하단에 `register(Experiment(number=..., key=..., title=..., model=..., overrides={...}))`를 추가하면 됩니다.
+새 실험은 `experiments.py` 하단에 `register(Experiment(number=..., key=..., title=..., model=partial(net.vit_b16, train_blocks=...), overrides={...}))`를 추가합니다.
 
-현재 등록된 실험은 1 `VGG-19-BN Resize(64)`, 2 `VGG-19-BN Resize(80)`입니다(SGD momentum=0.9, lr=0.001, batch_size=50, 5 epoch). 새 실험은 `net.py`에 모델을 정의하고 `experiments.py` 하단에 `register(Experiment(...))`를 추가하세요. 사전학습 가중치 로드, 분류기 교체, 학습할 레이어 선택(`requires_grad`), BatchNorm·Dropout 모드는 모델에서 직접 설정합니다. 입력 크기·정규화는 실험의 `train_transform`과 `test_transform`에 지정합니다. `train.py`는 실험에 등록한 모델을 생성하고 `requires_grad=True`인 파라미터만 optimizer에 전달합니다.
+### 출력
 
-모델 가중치 `model_final.pth`는 `ckpts/<실험 key>/`에, 기존 5열 `history.csv`는 `histories/<실험 key>/`에 저장됩니다. 같은 key로 다시 실행하면 결과를 덮어쓰므로, 결과를 구분하려면 실험 key 또는 `--ckpt-dir`와 `--history-dir`를 다르게 지정하세요. 비교 그래프는 `histories/experiments.png`로 저장되며 `--show`로 화면에도 표시할 수 있습니다.
+- `ckpts/<key>/model_final.pth`: 마지막 에포크 가중치(`ViTClassifier` state_dict)
+- `histories/<key>/history.csv`: `epoch,train_loss,train_accuracy,val_loss,val_accuracy`
+- `histories/<key>/metrics.json`: test(없으면 val)의 accuracy, precision/recall/F1(positive=`damaged`), 혼동행렬(행=정답, 열=예측)
+- `histories/<key>/timing.csv`, `timing_summary.json`: 에포크별 train/eval 시간, 평균, 학습/전체 파라미터 수
+- `histories/experiments.png`: 선택한 실험들의 손실·정확도 비교 그래프 (`--show`로 화면 표시)
 
-학습 시간은 에포크마다 train과 eval(검증)을 각각 측정해 출력합니다. 각 단계의 데이터 로딩, 장치 전송, 연산, 진행 표시 시간을 포함하고, CUDA에서는 측정 전후에 동기화합니다. 데이터셋·모델 준비, 가중치 다운로드 및 결과 저장은 측정에서 제외합니다. 첫 에포크를 포함한 모든 에포크의 산술평균을 출력하고 아래 파일에도 기록합니다.
+같은 key로 다시 실행하면 결과를 덮어씁니다.
 
-- `histories/<실험 key>/timing.csv`: `epoch,train_seconds,eval_seconds`
-- `histories/<실험 key>/timing_summary.json`: 평균 train/eval 시간(초), 에포크 수, 장치 및 모델 설정
+### 환경 구성 (week11과 동일)
 
 `--script` 경로와 학습 작업 디렉터리는 `build.py`가 있는 디렉터리를 기준으로 합니다. 다른 디렉터리에서 `python /path/to/dev/build.py --setup-only`로 호출해도 환경과 패키지 파일 위치는 동일합니다. 재실행 시 `.venv`를 재사용하고 패키지 설치를 다시 확인합니다. 기존 환경의 불필요한 패키지를 제거하거나 Python 버전을 바꾸지는 않습니다.
 
@@ -112,6 +132,7 @@ python build.py -- 1 2
 
 - `main`: 저장소 목적과 공통 운영 방향을 기록합니다.
 - `week11`: 11주차 학습 코드, `build.py`, `requirements.txt`, 실행 안내를 관리합니다.
+- `finalterm`: 기말 프로젝트(도로 크랙/포트홀 이진 분류, ViT-B/16 전이학습)를 관리합니다. `week11` 구조를 기반으로 합니다.
 - 이후 학습 코드는 해당 주차 브랜치에서 관리합니다.
 
 ## Windows에서 Git 설치
@@ -131,7 +152,7 @@ git --version
 SSH 키를 아직 설정하지 않았다면 HTTPS 주소로 원하는 브랜치를 복제할 수 있습니다. 비공개 저장소는 GitHub 인증이 필요합니다.
 
 ```powershell
-git clone --branch week11 https://github.com/arching3/dev.git
+git clone --branch finalterm https://github.com/arching3/dev.git
 cd dev
 ```
 
@@ -143,10 +164,10 @@ Git이 설치되어 있어야 합니다. 아래 SSH 주소를 사용하려면 Gi
 
 ### 특정 브랜치만 복제
 
-11주차 작업만 필요한 경우:
+기말 프로젝트만 필요한 경우:
 
 ```bash
-git clone --branch week11 --single-branch git@github.com:arching3/dev.git
+git clone --branch finalterm --single-branch git@github.com:arching3/dev.git
 cd dev
 python build.py --setup-only
 ```
@@ -168,22 +189,22 @@ git switch main
 git clone git@github.com:arching3/dev.git
 cd dev
 git branch -a
-git switch week11
+git switch finalterm
 python build.py --setup-only
 
 # 저장소 소개로 돌아가기
 git switch main
 ```
 
-이미 복제한 저장소라면 해당 디렉터리에서 `git fetch origin`으로 브랜치 정보를 갱신하고 `git switch week11`으로 전환합니다. 로컬에 없는 브랜치가 `origin`에 있으면 `git switch`가 추적 브랜치를 자동 생성합니다. 전환 전 작업 내용은 커밋하거나 `git stash`로 보관하세요.
+이미 복제한 저장소라면 해당 디렉터리에서 `git fetch origin`으로 브랜치 정보를 갱신하고 `git switch finalterm`으로 전환합니다. 로컬에 없는 브랜치가 `origin`에 있으면 `git switch`가 추적 브랜치를 자동 생성합니다. 전환 전 작업 내용은 커밋하거나 `git stash`로 보관하세요.
 
 ## 변경 사항을 최신 버전으로 업데이트
 
 새로 복제할 필요 없이, 기존 저장소 디렉터리에서 사용할 브랜치로 전환한 뒤 업데이트합니다.
 
 ```bash
-git switch week11
-git pull --ff-only origin week11
+git switch finalterm
+git pull --ff-only origin finalterm
 ```
 
 `main`의 README를 업데이트하려면 다음 명령을 사용합니다.
@@ -199,15 +220,15 @@ git pull --ff-only origin main
 
 ```bash
 git stash push -u -m "local work before update"
-git switch week11
-git pull --ff-only origin week11
+git switch finalterm
+git pull --ff-only origin finalterm
 # 변경을 보관했던 원래 브랜치에서 복원
 git stash pop
 ```
 
-위 예시는 `week11`에서 작업하던 경우입니다. 다른 브랜치에서 보관했다면 그 브랜치로 돌아온 뒤 `git stash pop`을 실행하세요. 복원 중 충돌이 나면 해당 파일의 충돌을 해결해야 합니다.
+위 예시는 `finalterm`에서 작업하던 경우입니다. 다른 브랜치에서 보관했다면 그 브랜치로 돌아온 뒤 `git stash pop`을 실행하세요. 복원 중 충돌이 나면 해당 파일의 충돌을 해결해야 합니다.
 
-패키지 목록이 바뀌었다면 `week11`에서 다음 명령으로 기존 가상환경의 의존성을 다시 설치합니다. 학습은 실행하지 않습니다.
+패키지 목록이 바뀌었다면 `finalterm`에서 다음 명령으로 기존 가상환경의 의존성을 다시 설치합니다. 학습은 실행하지 않습니다.
 
 ```bash
 python build.py --setup-only
@@ -231,7 +252,7 @@ python build.py --setup-only
 
 ## 환경 관리
 
-현재 개발 프로젝트에서는 루트의 `.venv`를 week1~11이 공유합니다. `week11/requirements.txt`에는 주요 패키지 이름을 버전 없이 기록합니다. 다른 환경에서는 저장소 내부에 별도의 `.venv`를 생성합니다. 가상환경, 데이터셋, 모델 가중치, 학습 산출물과 비밀정보는 Git에서 제외합니다.
+현재 개발 프로젝트에서는 루트의 `.venv`를 week1~11이 공유합니다. `requirements.txt`에는 주요 패키지 이름을 버전 없이 기록합니다. 다른 환경에서는 저장소 내부에 별도의 `.venv`를 생성합니다. 가상환경, 데이터셋, 모델 가중치, 학습 산출물과 비밀정보는 Git에서 제외합니다.
 
 패키지는 현재 플랫폼과 의존성 조건에서 허용하는 최신 버전을 사용하고, CUDA·cuDNN 관련 의존성은 PyTorch 배포판에 맡깁니다. GPU 드라이버와 Python의 venv/pip 지원은 실행 환경에서 준비해야 합니다. 설치 시점에 따라 버전이 달라지므로 동일한 환경의 재현을 보장하지 않습니다.
 

@@ -45,11 +45,41 @@ def show_images_labels(loader, classes, net, device, n_images=50):
             predicted_name = classes[predicted[i]]
             color = "k" if label_name == predicted_name else "b"
             ax.set_title(f"{label_name}:{predicted_name}", c=color, fontsize=20)
-        # Normalize(0.5, 0.5)를 되돌려 [0, 1] 범위로 표시
+        # ViT 정규화 Normalize(0.5, 0.5)를 되돌려 [0, 1] 범위로 표시
         image = (images[i].numpy().transpose(1, 2, 0) + 1) / 2
         ax.imshow(image.clip(0, 1))
         ax.set_axis_off()
     plt.show()
+
+
+def classification_metrics(net, loader, device, classes, positive=1):
+    """loader 전체를 예측해 이진 분류 지표를 계산한다 (positive 클래스 기준 precision/recall/F1).
+
+    반환 dict: accuracy, precision, recall, f1, confusion_matrix(행=정답, 열=예측), classes, count
+    """
+    from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
+
+    net.eval()
+    y_true, y_pred = [], []
+    with torch.no_grad():
+        for images, labels in tqdm(loader, desc="Test", leave=False):
+            y_pred.append(net(images.to(device)).argmax(dim=1).cpu())
+            y_true.append(labels)
+    y_true = torch.cat(y_true).numpy()
+    y_pred = torch.cat(y_pred).numpy()
+    precision, recall, f1, _ = precision_recall_fscore_support(
+        y_true, y_pred, pos_label=positive, average="binary", zero_division=0)
+    return {
+        "accuracy": float(accuracy_score(y_true, y_pred)),
+        "precision": float(precision),
+        "recall": float(recall),
+        "f1": float(f1),
+        "confusion_matrix": confusion_matrix(
+            y_true, y_pred, labels=list(range(len(classes)))).tolist(),
+        "classes": list(classes),
+        "positive": classes[positive],
+        "count": int(len(y_true)),
+    }
 
 
 def fit(net, optimizer, criterion, num_epochs, train_loader, test_loader, device, history,
