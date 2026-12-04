@@ -14,6 +14,9 @@ __pycache__/
 *.key
 
 # Datasets, model weights, and training outputs
+# AIHub 데이터는 재배포 불가 -> 원격 환경에서 직접 다운로드 (data/README.md만 추적)
+data/*
+!data/README.md
 datasets/
 models/
 checkpoints/
