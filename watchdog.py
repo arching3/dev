@@ -64,11 +64,12 @@ ROOT = Path(__file__).resolve().parent
 TRAIN_SCRIPT = "train.py"
 DEFAULT_INTERVAL = 30  # 초
 IS_WINDOWS = sys.platform == "win32"
-ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[@-Z\\-_]")
 LIST_RE = re.compile(r"^\s*(\d+)\s*:\s*(.+)$")
 OUTPUT_DIR = ROOT / ".watchdog"          # 노트북 이미지 출력 (.gitignore에 포함)
 SKIP_DIRS = {".venv", "venv", ".git", ".ipynb_checkpoints", ".watchdog"}
 PREEMPT_DELAY = 3                         # 셀 실행 중 원격 변경 시 중단까지 대기(초)
+QUIET_DELAY = 0.05                        # 학습 출력이 이만큼 멈추면 커서 위 줄을 확정(초)
+LIVE_MARGIN = 8                           # 출력이 계속될 때 확정을 미루는 줄 수
 
 
 def now():
@@ -171,13 +172,115 @@ def load_cells(rel_path):
     return cells
 
 
-def collapse_cr(text):
-    """'\\r'로 덮어쓰는 진행률 출력(tqdm 등)을 마지막 상태만 남긴다."""
-    lines = []
-    for line in text.split("\n"):
-        parts = [part for part in line.split("\r") if part]
-        lines.append(parts[-1] if parts else "")
-    return "\n".join(lines)
+TERM_TOKEN_RE = re.compile(r"\x1b\[([0-9;?]*)[ -/]*([@-~])|\x1b[@-Z\\-_]|\r\n|[\r\n\b]")
+
+
+class Terminal:
+    """tqdm 등이 쓰는 커서 제어(\\r, \\n, ESC[A 위로, ESC[K 지우기 …)를 해석하는 최소 화면 버퍼.
+
+    tqdm은 position>0 막대를 '\\n'으로 내려가 그린 뒤 ESC[A로 되돌아오므로
+    '\\r'만 처리하면 갱신될 때마다 줄이 쌓인다. 색상(SGR) 코드는 버리고,
+    줄마다 마지막으로 쓴 쪽의 스타일(예: stderr는 빨강)만 기억한다.
+    """
+
+    def __init__(self, max_lines=5000):
+        self.lines = [""]
+        self.styles = [""]
+        self.row = 0
+        self.col = 0
+        self.pending = ""   # 청크 경계에서 잘린 이스케이프 시퀀스
+        self.max_lines = max_lines
+
+    def feed(self, data, style=""):
+        self.style = style
+        data = self.pending + data
+        self.pending = ""
+        cut = data.rfind("\x1b")
+        if cut != -1 and len(data) - cut < 32 and not TERM_TOKEN_RE.match(data, cut):
+            data, self.pending = data[:cut], data[cut:]
+        pos = 0
+        for match in TERM_TOKEN_RE.finditer(data):
+            self._write(data[pos:match.start()])
+            self._control(match)
+            pos = match.end()
+        self._write(data[pos:])
+        if len(self.lines) > self.max_lines:
+            drop = len(self.lines) - self.max_lines
+            del self.lines[:drop]
+            del self.styles[:drop]
+            self.row = max(0, self.row - drop)
+
+    def _write(self, text):
+        if not text:
+            return
+        line = self.lines[self.row].ljust(self.col)
+        self.lines[self.row] = line[:self.col] + text + line[self.col + len(text):]
+        self.styles[self.row] = self.style
+        self.col += len(text)
+
+    def _grow(self):
+        while len(self.lines) <= self.row:
+            self.lines.append("")
+            self.styles.append("")
+
+    def _control(self, match):
+        token = match.group(0)
+        if token in ("\n", "\r\n"):
+            if self.col:  # 쓴 줄의 나머지를 지운다(커널이 stdout/stderr 순서를 섞어 막대가 남는 것 방지)
+                self.lines[self.row] = self.lines[self.row][:self.col]
+            self.row += 1
+            self.col = 0
+            self._grow()
+        elif token == "\r":
+            self.col = 0
+        elif token == "\b":
+            self.col = max(0, self.col - 1)
+        elif match.group(2):
+            args = [int(a) if a.isdigit() else 0 for a in match.group(1).split(";")]
+            n, final = max(args[0], 1), match.group(2)
+            if final == "A":
+                # 열은 원래 유지되지만, tqdm(leave=False)이 막대를 지운 뒤 커서를 줄 끝에
+                # 남겨 다음 print가 공백 뒤에 찍히므로 줄 처음으로 보낸다.
+                self.row, self.col = max(0, self.row - n), 0
+            elif final in "BE":
+                self.row += n
+                self._grow()
+                if final == "E":
+                    self.col = 0
+            elif final == "F":
+                self.row, self.col = max(0, self.row - n), 0
+            elif final == "C":
+                self.col += n
+            elif final == "D":
+                self.col = max(0, self.col - n)
+            elif final == "G":
+                self.col = n - 1
+            elif final == "K":
+                line = self.lines[self.row]
+                self.lines[self.row] = ({0: line[:self.col], 1: " " * self.col + line[self.col:]}
+                                        .get(args[0], ""))
+
+    def commit(self, count):
+        """앞의 count줄을 확정해 버퍼에서 꺼낸다(이후 커서가 그 위로 올라가도 바뀌지 않음)."""
+        count = max(0, min(count, len(self.lines) - 1))
+        done, self.lines = self.lines[:count], self.lines[count:]
+        del self.styles[:count]
+        self.row = max(0, self.row - count)
+        return [line.rstrip() for line in done]
+
+    def render(self):
+        """앞뒤 빈 줄을 뺀 내용을 줄별 스타일을 입힌 Text로 돌려준다(없으면 None)."""
+        rows = [(line.rstrip(), style) for line, style in zip(self.lines, self.styles)]
+        while rows and not rows[-1][0]:
+            rows.pop()
+        while rows and not rows[0][0]:
+            rows.pop(0)
+        if not rows:
+            return None
+        text = Text()
+        for i, (line, style) in enumerate(rows):
+            text.append(line + ("\n" if i < len(rows) - 1 else ""), style=style)
+        return text
 
 
 class CellRun:
@@ -186,21 +289,21 @@ class CellRun:
     def __init__(self):
         self.status = "실행 중"
         self.count = None
-        self.items = []  # ["stream", name, text] 또는 ["rich", renderable]
+        self.items = []  # ["stream", Terminal] 또는 ["rich", renderable]
 
     def add_stream(self, name, text):
-        if self.items and self.items[-1][0] == "stream" and self.items[-1][1] == name:
-            self.items[-1][2] += text
-        else:
-            self.items.append(["stream", name, text])
+        # 실제 터미널처럼 stdout·stderr가 한 화면을 공유한다. tqdm은 막대를 stderr에,
+        # tqdm.write는 stdout에 쓰면서 커서를 오가므로 나눠 담으면 막대가 지워지지 않는다.
+        if not (self.items and self.items[-1][0] == "stream"):
+            self.items.append(["stream", Terminal()])
+        self.items[-1][1].feed(text, "red" if name == "stderr" else "")
 
     def renderables(self):
         for item in self.items:
             if item[0] == "stream":
-                text = Text.from_ansi(collapse_cr(item[2]).rstrip("\n"))
-                if item[1] == "stderr":
-                    text.stylize("red")
-                yield text
+                text = item[1].render()
+                if text is not None:  # 지워진 진행 막대만 남았으면 건너뛴다
+                    yield text
             else:
                 yield item[1]
 
@@ -233,7 +336,7 @@ class Watchdog(App):
     #output { height: 2fr; border: round $primary; }
     #out_switch, #train_log, #cell_out { height: 1fr; }
     #cell_out { padding: 0 1; }
-    #progress { height: 1; padding: 0 1; color: $accent; }
+    #progress { height: auto; max-height: 6; padding: 0 1; color: $accent; }
     #git_log { height: 1fr; border: round $secondary; }
     """
     BINDINGS = [
@@ -335,6 +438,7 @@ class Watchdog(App):
     async def on_mount(self):
         self.query_one("#git_log", RichLog).border_title = "git / watchdog"
         self.query_one("#experiments", SelectionList).border_title = "experiments"
+        self.query_one("#cell_out").anchor()  # 맨 아래에 있으면 새 출력을 따라간다
         self.set_interval(1, self.render_status)
         self.show_output("train")
         self.refresh_notebook_list()
@@ -553,23 +657,37 @@ class Watchdog(App):
         self.run_worker(self.pump_output(self.proc), group="train")
 
     async def pump_output(self, proc):
-        """stdout을 읽어 줄은 로그에, tqdm의 '\\r' 갱신은 진행 표시줄에 보낸다."""
+        """stdout을 터미널처럼 해석해 확정된 줄은 로그에, tqdm 막대는 진행 표시줄에 보낸다.
+
+        커서 위의 줄은 출력이 잠시 멈췄을 때(막대를 다 그린 시점) 확정한다. 계속 쏟아지는
+        출력은 LIVE_MARGIN 줄만 남기고 확정한다(tqdm 막대는 그보다 위로 올라가지 않음).
+        """
         progress = self.query_one("#progress", Static)
         decoder = codecs.getincrementaldecoder("utf-8")("replace")
-        buffer = ""
-        while chunk := await proc.stdout.read(4096):
-            buffer += decoder.decode(chunk)
-            parts = re.split(r"(\r\n|\n|\r)", buffer)
-            buffer = parts.pop()
-            for text, sep in zip(parts[::2], parts[1::2]):
-                text = ANSI_RE.sub("", text)
-                if sep == "\r":
-                    if text.strip():
-                        progress.update(Text(text.strip()))
-                elif text.strip():
-                    self.log_train(text)
-        if buffer.strip():
-            self.log_train(ANSI_RE.sub("", buffer))
+        term = Terminal()
+
+        def flush(count):
+            for line in term.commit(count):
+                if line.strip():
+                    self.log_train(line)
+            live = [line.rstrip() for line in term.lines if line.strip()]
+            progress.update(Text("\n".join(live)))
+
+        while True:
+            try:
+                chunk = await asyncio.wait_for(proc.stdout.read(4096), QUIET_DELAY)
+            except TimeoutError:
+                flush(term.row)
+                continue
+            if not chunk:
+                break
+            term.feed(decoder.decode(chunk))
+            flush(term.row - LIVE_MARGIN)
+        term.feed(decoder.decode(b"", final=True))
+        flush(len(term.lines))
+        for line in term.lines:  # commit은 마지막 한 줄을 남긴다
+            if line.strip():
+                self.log_train(line.rstrip())
         code = await proc.wait()
         progress.update("")
         style = "green" if code == 0 else "red"
@@ -818,7 +936,11 @@ class Watchdog(App):
         if self.cells:
             self.cell_pos = max(0, min(len(self.cells) - 1, self.cell_pos + step))
             self.query_one("#nb_view").scroll_home(animate=False)
-            self.query_one("#cell_out").scroll_home(animate=False)
+            out = self.query_one("#cell_out")
+            if self.cells[self.cell_pos]["key"] == self.running_key:
+                out.scroll_end(animate=False)   # 실행 중인 셀은 끝을 따라간다(anchor 복구)
+            else:
+                out.scroll_home(animate=False)
             self.show_output("cell")
             self.render_cell()
 
@@ -898,6 +1020,8 @@ class Watchdog(App):
     async def execute(self, key, source):
         """셀 하나를 실행하고 출력을 모은다. 에러·중단이면 False."""
         run = self.runs[key] = CellRun()
+        if self.cells and self.cells[self.cell_pos]["key"] == key:
+            self.query_one("#cell_out").scroll_end(animate=False)
         self.render_cell()
         msg_id = self.kc.execute(source, allow_stdin=False, stop_on_error=True)
         image_no = 0
