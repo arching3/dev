@@ -755,6 +755,11 @@ def _run_schtasks_check(tmp_root: Path, results: list[tuple[str, bool, str]]) ->
             queried = query_logon_task(schtasks_proj)
             assert queried["exists"] is True
             assert "_resume-if-pending" in queried["output"]
+            print(
+                f"  Logon auto-resume verified via backend={installed.get('backend')} "
+                f"(task={installed.get('task_name')})",
+                flush=True,
+            )
         finally:
             subprocess.run(
                 [
@@ -767,13 +772,14 @@ def _run_schtasks_check(tmp_root: Path, results: list[tuple[str, bool, str]]) ->
                 cwd=str(ROOT),
                 capture_output=True,
                 text=True,
+                errors="replace",
                 check=False,
             )
             uninstall_logon_task(schtasks_proj)
             after = query_logon_task(schtasks_proj)
             assert after["exists"] is False, f"Scheduled task cleanup failed: {after}"
 
-    _run_check("Windows Task Scheduler install/query/uninstall cleanup", check_schtasks, results)
+    _run_check("Windows logon auto-resume install/query/uninstall cleanup", check_schtasks, results)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -585,8 +585,9 @@ def test_win_ops_primitives_and_mocked_schtasks(
     cmd_no_pyw = build_schtasks_create_command("RoadClsTestTask2", py_only, jobs_py, tmp_path)
     assert "python.exe" in cmd_no_pyw[cmd_no_pyw.index("/TR") + 1]
 
-    # Mock schtasks subprocess.run so live Windows Task Scheduler is never touched.
+    # Mock schtasks subprocess.run and HKCU Run registry so live Windows state is never touched.
     installed_tasks: dict[str, list[str]] = {}
+    registry_run: dict[str, str] = {}
 
     def fake_run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
         action = command[1]
@@ -607,21 +608,103 @@ def test_win_ops_primitives_and_mocked_schtasks(
 
     monkeypatch.setattr(win_ops, "is_windows", lambda: True)
     monkeypatch.setattr(win_ops.subprocess, "run", fake_run)
+    monkeypatch.setattr(win_ops, "_read_registry_run_value", lambda name: registry_run.get(name))
+    monkeypatch.setattr(
+        win_ops,
+        "_write_registry_run_value",
+        lambda name, cmdline: registry_run.__setitem__(name, cmdline),
+    )
+    monkeypatch.setattr(
+        win_ops,
+        "_delete_registry_run_value",
+        lambda name: registry_run.pop(name, None) is not None,
+    )
 
     assert query_logon_task(tmp_path)["exists"] is False
 
     install_res = install_logon_task(tmp_path, py_exe, jobs_py)
     assert install_res["installed"] is True
+    assert install_res["backend"] == "schtasks"
     assert query_logon_task(tmp_path)["exists"] is True
 
     uninstall_res = uninstall_logon_task(tmp_path)
     assert uninstall_res["uninstalled"] is True
     assert uninstall_res["existed"] is True
+    assert uninstall_res["removed_backends"] == ["schtasks"]
     assert query_logon_task(tmp_path)["exists"] is False
 
     second_uninstall = uninstall_logon_task(tmp_path)
     assert second_uninstall["uninstalled"] is True
     assert second_uninstall["existed"] is False
+
+
+def test_win_ops_registry_fallback_on_schtasks_access_denied(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scripts_dir = tmp_path / ".venv" / "Scripts"
+    scripts_dir.mkdir(parents=True)
+    py_exe = scripts_dir / "python.exe"
+    pyw_exe = scripts_dir / "pythonw.exe"
+    jobs_py = tmp_path / "jobs.py"
+    py_exe.write_text("", encoding="utf-8")
+    pyw_exe.write_text("", encoding="utf-8")
+    jobs_py.write_text("# stub\n", encoding="utf-8")
+
+    registry_run: dict[str, str] = {}
+    monkeypatch.setattr(win_ops, "is_windows", lambda: True)
+    monkeypatch.setattr(win_ops, "_read_registry_run_value", lambda name: registry_run.get(name))
+    monkeypatch.setattr(
+        win_ops,
+        "_write_registry_run_value",
+        lambda name, cmdline: registry_run.__setitem__(name, cmdline),
+    )
+    monkeypatch.setattr(
+        win_ops,
+        "_delete_registry_run_value",
+        lambda name: registry_run.pop(name, None) is not None,
+    )
+
+    for denied_msg in ("ERROR: Access is denied.", "오류: 액세스가 거부되었습니다."):
+        def fake_denied_run(
+            command: list[str],
+            _msg: str = denied_msg,
+            **_kwargs: Any,
+        ) -> subprocess.CompletedProcess[str]:
+            action = command[1]
+            if action == "/Query":
+                return subprocess.CompletedProcess(command, 1, stdout="", stderr="Task not found")
+            if action == "/Create":
+                return subprocess.CompletedProcess(command, 1, stdout="", stderr=_msg)
+            raise AssertionError(f"Unexpected schtasks action: {command}")
+
+        monkeypatch.setattr(win_ops.subprocess, "run", fake_denied_run)
+
+        res = install_logon_task(tmp_path, py_exe, jobs_py, backend="auto")
+        assert res["installed"] is True
+        assert res["backend"] == "registry_run"
+        assert res["fallback_from"] == "schtasks"
+
+        queried = query_logon_task(tmp_path)
+        assert queried["exists"] is True
+        assert queried["backend"] == "registry_run"
+        assert "_resume-if-pending" in queried["output"]
+        assert "pythonw.exe" in queried["output"]
+
+        with pytest.raises(RuntimeError, match="Failed to install scheduled task"):
+            install_logon_task(tmp_path, py_exe, jobs_py, backend="schtasks")
+
+        removed = uninstall_logon_task(tmp_path)
+        assert removed["existed"] is True
+        assert removed["removed_backends"] == ["registry_run"]
+        assert query_logon_task(tmp_path)["exists"] is False
+
+    # Direct registry backend works even without attempting schtasks.
+    direct = install_logon_task(tmp_path, py_exe, jobs_py, backend="registry")
+    assert direct["backend"] == "registry_run"
+    assert query_logon_task(tmp_path)["exists"] is True
+    assert uninstall_logon_task(tmp_path)["removed_backends"] == ["registry_run"]
+    assert query_logon_task(tmp_path)["exists"] is False
 
 
 def test_spawn_detached_worker_lifecycle(tmp_path: Path) -> None:

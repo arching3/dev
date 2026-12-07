@@ -276,13 +276,25 @@ def _quote_windows_arg(value: str) -> str:
     return value
 
 
-def build_schtasks_create_command(
-    task_name: str,
+RUN_REG_SUBKEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+_ACCESS_DENIED_MARKERS = (
+    "access is denied",
+    "access denied",
+    "permission denied",
+    "액세스가 거부",
+    "액세스 거부",
+    "권한",
+    "privilege",
+    "0x80070005",
+)
+
+
+def build_logon_commandline(
     python_exe: Path,
     jobs_script: Path,
     project_root: Path,
-) -> list[str]:
-    """Build the schtasks /Create command for windowless ONLOGON auto-resume."""
+) -> str:
+    """Build windowless command line for auto-resuming pending jobs on user logon."""
     exe = resolve_windowless_python(Path(python_exe), prefer_pythonw=True)
     parts = [
         str(exe),
@@ -291,7 +303,17 @@ def build_schtasks_create_command(
         "--project-root",
         str(Path(project_root)),
     ]
-    cmdline = " ".join(_quote_windows_arg(part) for part in parts)
+    return " ".join(_quote_windows_arg(part) for part in parts)
+
+
+def build_schtasks_create_command(
+    task_name: str,
+    python_exe: Path,
+    jobs_script: Path,
+    project_root: Path,
+) -> list[str]:
+    """Build the schtasks /Create command for windowless ONLOGON auto-resume."""
+    cmdline = build_logon_commandline(python_exe, jobs_script, project_root)
     return [
         "schtasks",
         "/Create",
@@ -309,21 +331,82 @@ def build_schtasks_create_command(
 
 def _require_windows_for_schtasks() -> None:
     if not is_windows():
-        raise RuntimeError("Windows Task Scheduler operations are only supported on Windows.")
+        raise RuntimeError("Windows logon auto-resume tasks are only supported on Windows.")
 
 
-def query_logon_task(project_root: Path = ROOT) -> dict[str, Any]:
-    """Query whether the project's ONLOGON auto-resume task is currently installed."""
-    _require_windows_for_schtasks()
-    task_name = task_name_for_project(project_root)
+def _is_access_denied(text: str) -> bool:
+    lowered = text.lower()
+    return any(marker in lowered for marker in _ACCESS_DENIED_MARKERS)
+
+
+def _read_registry_run_value(task_name: str) -> str | None:
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_REG_SUBKEY, 0, winreg.KEY_READ) as key:
+            val, _ = winreg.QueryValueEx(key, task_name)
+            return str(val) if val is not None else None
+    except FileNotFoundError:
+        return None
+
+
+def _write_registry_run_value(task_name: str, command_line: str) -> None:
+    import winreg
+
+    with winreg.CreateKeyEx(
+        winreg.HKEY_CURRENT_USER, RUN_REG_SUBKEY, 0, winreg.KEY_SET_VALUE
+    ) as key:
+        winreg.SetValueEx(key, task_name, 0, winreg.REG_SZ, str(command_line))
+
+
+def _delete_registry_run_value(task_name: str) -> bool:
+    import winreg
+
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER, RUN_REG_SUBKEY, 0, winreg.KEY_SET_VALUE
+        ) as key:
+            winreg.DeleteValue(key, task_name)
+            return True
+    except FileNotFoundError:
+        return False
+
+
+def _query_schtasks_only(task_name: str) -> tuple[bool, int, str]:
     cmd = ["schtasks", "/Query", "/TN", task_name, "/XML"]
     proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
     exists = proc.returncode == 0
+    out = (proc.stdout if exists else proc.stderr or proc.stdout).strip()
+    return exists, int(proc.returncode), out
+
+
+def query_logon_task(project_root: Path = ROOT) -> dict[str, Any]:
+    """Query whether the project's logon auto-resume entry exists (Task Scheduler or HKCU Run)."""
+    _require_windows_for_schtasks()
+    task_name = task_name_for_project(project_root)
+    st_exists, st_rc, st_out = _query_schtasks_only(task_name)
+    reg_value = _read_registry_run_value(task_name)
+    reg_exists = reg_value is not None
+
+    if st_exists and reg_exists:
+        backend: str | None = "both"
+    elif st_exists:
+        backend = "schtasks"
+    elif reg_exists:
+        backend = "registry_run"
+    else:
+        backend = None
+
+    exists = st_exists or reg_exists
+    output = st_out if st_exists else (reg_value if reg_value is not None else st_out)
     return {
         "exists": exists,
+        "backend": backend,
+        "schtasks_exists": st_exists,
+        "registry_exists": reg_exists,
         "task_name": task_name,
-        "returncode": proc.returncode,
-        "output": (proc.stdout if exists else proc.stderr or proc.stdout).strip(),
+        "returncode": 0 if exists else st_rc,
+        "output": output,
     }
 
 
@@ -331,9 +414,14 @@ def install_logon_task(
     project_root: Path,
     python_exe: Path,
     jobs_script: Path,
+    *,
+    backend: str = "auto",
 ) -> dict[str, Any]:
-    """Install or update the Windows ONLOGON scheduled task for auto-resuming jobs."""
+    """Register auto-resume on Windows logon (schtasks, falling back to HKCU Run on access denied)."""
     _require_windows_for_schtasks()
+    if backend not in ("auto", "schtasks", "registry"):
+        raise ValueError(f"Unsupported backend {backend!r}; expected 'auto', 'schtasks', or 'registry'.")
+
     exe_path = Path(python_exe)
     script_path = Path(jobs_script)
     root_path = Path(project_root)
@@ -343,42 +431,72 @@ def install_logon_task(
         raise FileNotFoundError(f"jobs.py script not found: {script_path}")
 
     task_name = task_name_for_project(root_path)
+    cmdline = build_logon_commandline(exe_path, script_path, root_path)
+
+    if backend == "registry":
+        _write_registry_run_value(task_name, cmdline)
+        return {
+            "installed": True,
+            "backend": "registry_run",
+            "task_name": task_name,
+            "command": cmdline,
+            "output": f"HKCU\\{RUN_REG_SUBKEY}\\{task_name} = {cmdline}",
+        }
+
     cmd = build_schtasks_create_command(task_name, exe_path, script_path, root_path)
     proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
-    if proc.returncode != 0:
-        detail = proc.stderr.strip() or proc.stdout.strip() or f"exit code {proc.returncode}"
-        raise RuntimeError(f"Failed to install scheduled task '{task_name}': {detail}")
-    return {
-        "installed": True,
-        "task_name": task_name,
-        "command": cmd,
-        "output": proc.stdout.strip(),
-    }
+    if proc.returncode == 0:
+        return {
+            "installed": True,
+            "backend": "schtasks",
+            "task_name": task_name,
+            "command": cmd,
+            "output": proc.stdout.strip(),
+        }
+
+    detail = proc.stderr.strip() or proc.stdout.strip() or f"exit code {proc.returncode}"
+    if backend == "auto" and _is_access_denied(detail):
+        _write_registry_run_value(task_name, cmdline)
+        return {
+            "installed": True,
+            "backend": "registry_run",
+            "fallback_from": "schtasks",
+            "task_name": task_name,
+            "command": cmdline,
+            "output": f"HKCU\\{RUN_REG_SUBKEY}\\{task_name} = {cmdline}",
+        }
+    raise RuntimeError(f"Failed to install scheduled task '{task_name}': {detail}")
 
 
 def uninstall_logon_task(project_root: Path = ROOT) -> dict[str, Any]:
-    """Remove the project's Windows ONLOGON scheduled task if installed."""
+    """Remove the project's Windows logon auto-resume entry from schtasks and HKCU Run."""
     _require_windows_for_schtasks()
     task_name = task_name_for_project(project_root)
-    status = query_logon_task(project_root)
-    if not status["exists"]:
-        return {
-            "uninstalled": True,
-            "existed": False,
-            "task_name": task_name,
-            "output": "Task was not installed.",
-        }
+    st_exists, _, _ = _query_schtasks_only(task_name)
+    removed_backends: list[str] = []
+    outputs: list[str] = []
 
-    cmd = ["schtasks", "/Delete", "/TN", task_name, "/F"]
-    proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
-    if proc.returncode != 0:
-        detail = proc.stderr.strip() or proc.stdout.strip() or f"exit code {proc.returncode}"
-        raise RuntimeError(f"Failed to uninstall scheduled task '{task_name}': {detail}")
+    if st_exists:
+        cmd = ["schtasks", "/Delete", "/TN", task_name, "/F"]
+        proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
+        if proc.returncode != 0:
+            detail = proc.stderr.strip() or proc.stdout.strip() or f"exit code {proc.returncode}"
+            raise RuntimeError(f"Failed to uninstall scheduled task '{task_name}': {detail}")
+        removed_backends.append("schtasks")
+        if proc.stdout.strip():
+            outputs.append(proc.stdout.strip())
+
+    if _delete_registry_run_value(task_name):
+        removed_backends.append("registry_run")
+        outputs.append(f"Removed HKCU\\{RUN_REG_SUBKEY}\\{task_name}")
+
+    existed = bool(removed_backends)
     return {
         "uninstalled": True,
-        "existed": True,
+        "existed": existed,
+        "removed_backends": removed_backends,
         "task_name": task_name,
-        "output": proc.stdout.strip(),
+        "output": "; ".join(outputs) if existed else "Task was not installed.",
     }
 
 

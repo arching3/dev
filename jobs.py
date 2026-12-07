@@ -102,6 +102,12 @@ def _build_parser(root: Path) -> argparse.ArgumentParser:
     # install / uninstall
     p_install = sub.add_parser("install", help="Register Windows ONLOGON auto-resume task.")
     p_install.add_argument("--project-root", type=Path, default=root, help="Project root directory.")
+    p_install.add_argument(
+        "--backend",
+        choices=("auto", "registry", "schtasks"),
+        default="auto",
+        help="Auto-resume backend (auto falls back to HKCU Run registry on schtasks access denied).",
+    )
 
     p_uninstall = sub.add_parser("uninstall", help="Unregister Windows ONLOGON auto-resume task.")
     p_uninstall.add_argument("--project-root", type=Path, default=root, help="Project root directory.")
@@ -285,8 +291,10 @@ def _handle_install(args: argparse.Namespace) -> int:
         raise FileNotFoundError(
             f"Virtual environment Python not found: {python_exe}. Run `python build.py` first."
         )
-    res = install_logon_task(root, python_exe, Path(__file__).resolve())
-    print(f"Installed Windows logon auto-resume task: {res['task_name']}")
+    res = install_logon_task(root, python_exe, Path(__file__).resolve(), backend=args.backend)
+    backend_info = res.get("backend", "schtasks")
+    fallback_note = f", fallback from {res['fallback_from']}" if res.get("fallback_from") else ""
+    print(f"Installed Windows logon auto-resume task: {res['task_name']} (backend={backend_info}{fallback_note})")
     return 0
 
 
@@ -296,7 +304,9 @@ def _handle_uninstall(args: argparse.Namespace) -> int:
     root = Path(args.project_root).resolve()
     res = uninstall_logon_task(root)
     if res.get("existed"):
-        print(f"Uninstalled Windows logon auto-resume task: {res['task_name']}")
+        backends = ", ".join(res.get("removed_backends") or [])
+        suffix = f" ({backends})" if backends else ""
+        print(f"Uninstalled Windows logon auto-resume task: {res['task_name']}{suffix}")
     else:
         print(f"Task {res['task_name']} was not installed.")
     return 0
