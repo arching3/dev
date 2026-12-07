@@ -1,4 +1,4 @@
-# Optional dependencies for notebooks, model summaries, and Kaggle downloads.
+# Optional dependencies for notebooks and model summaries.
 -r requirements.txt
 torchinfo
 jupyter
@@ -6,4 +6,3 @@ jupyterlab
 notebook
 ipykernel
 ipywidgets
-kaggle

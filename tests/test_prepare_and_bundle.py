@@ -5,8 +5,11 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import stat
+import sys
 import tarfile
+import types
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 import zipfile
@@ -28,7 +31,7 @@ from roadcls.aihub_client import (
 from roadcls.bundle import export_bundle, import_bundle, verify_dataset_integrity
 from roadcls.data import load_manifest, validate_manifest
 from roadcls.prepare import PrepareConfig, parse_aihub_annotations, prepare_dataset
-from roadcls.rdd2022 import discover_rdd2022_samples
+from roadcls.rdd2022 import discover_rdd2022_samples, download_rdd2022_kaggle
 
 
 SAMPLE_TREE = """The contents are encoded in UTF-8.
@@ -474,6 +477,12 @@ def test_discover_rdd2022_samples_voc_and_yolo(
         def load(self):
             return None
 
+        def getexif(self):
+            return {}
+
+        def copy(self):
+            return self
+
     def _fake_open(fp, *args, **kwargs):
         if Path(fp).resolve() == zero_img.resolve():
             return _ZeroImg()
@@ -717,3 +726,105 @@ def test_prepare_dataset_and_resumability_and_bundle(tmp_path: Path) -> None:
             zf.writestr(member.name, fh.read())
     with pytest.raises(RuntimeError, match="failed verification"):
         import_bundle(missing_bundle, tmp_path / "missing_target")
+
+
+def test_kaggle_credentials_env_dotenv_and_no_parent_fallback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parent_dir = tmp_path / "parent"
+    proj_dir = parent_dir / "project"
+    proj_dir.mkdir(parents=True)
+
+    for var in ("KAGGLE_API_TOKEN", "KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_CONFIG_DIR"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(rdd2022_mod.Path, "home", classmethod(lambda cls: tmp_path / "empty_home"))
+
+    # Parent .env must NEVER be read implicitly.
+    (parent_dir / ".env").write_text("KAGGLE_USERNAME=parent_user\nKAGGLE_KEY=parent_secret_999\n", encoding="utf-8")
+    with pytest.raises(RuntimeError) as exc_info:
+        rdd2022_mod._resolve_kaggle_credentials(proj_dir)
+    assert "parent_secret_999" not in str(exc_info.value)
+
+    # Project root .env username + key resolves cleanly.
+    (proj_dir / ".env").write_text(
+        'KAGGLE_USERNAME="proj_user"\nKAGGLE_KEY=\'proj_secret_123\'\n',
+        encoding="utf-8",
+    )
+    creds = rdd2022_mod._resolve_kaggle_credentials(proj_dir)
+    assert creds == {"KAGGLE_USERNAME": "proj_user", "KAGGLE_KEY": "proj_secret_123"}
+
+    # Environment variable takes precedence over project .env.
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "env_tok_abc")
+    creds_env = rdd2022_mod._resolve_kaggle_credentials(proj_dir)
+    assert creds_env == {"KAGGLE_API_TOKEN": "env_tok_abc"}
+
+
+def test_download_rdd2022_uses_official_kaggle_api_and_safe_extract(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proj_dir = tmp_path / "proj"
+    proj_dir.mkdir()
+    (proj_dir / ".env").write_text(
+        "KAGGLE_USERNAME=test_user\nKAGGLE_KEY=test_secret_key\n",
+        encoding="utf-8",
+    )
+    for var in ("KAGGLE_API_TOKEN", "KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_CONFIG_DIR"):
+        monkeypatch.delenv(var, raising=False)
+
+    calls: list[dict[str, object]] = []
+
+    class _FakeKaggleApi:
+        def authenticate(self) -> None:
+            calls.append(
+                {
+                    "action": "auth",
+                    "user": os.environ.get("KAGGLE_USERNAME"),
+                    "key": os.environ.get("KAGGLE_KEY"),
+                }
+            )
+
+        def dataset_download_files(
+            self,
+            dataset: str,
+            *,
+            path: str,
+            unzip: bool = False,
+            quiet: bool = True,
+        ) -> None:
+            calls.append({"action": "download", "dataset": dataset, "unzip": unzip})
+            out_zip = Path(path) / "rdd-2022.zip"
+            with zipfile.ZipFile(out_zip, "w") as zf:
+                zf.writestr("Japan/train/images/jp_01.jpg", _image_bytes(1, (32, 32)))
+                zf.writestr("Japan/train/annotations/xmls/jp_01.xml", "<annotation/>")
+
+    fake_kaggle = types.ModuleType("kaggle")
+    fake_api_pkg = types.ModuleType("kaggle.api")
+    fake_api_ext = types.ModuleType("kaggle.api.kaggle_api_extended")
+    fake_api_ext.KaggleApi = _FakeKaggleApi  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "kaggle", fake_kaggle)
+    monkeypatch.setitem(sys.modules, "kaggle.api", fake_api_pkg)
+    monkeypatch.setitem(sys.modules, "kaggle.api.kaggle_api_extended", fake_api_ext)
+
+    out_dir = tmp_path / "rdd_out"
+    res = download_rdd2022_kaggle(out_dir, "aliabdelmenam/rdd-2022", project_root=proj_dir)
+    assert res == out_dir
+    assert calls[0] == {"action": "auth", "user": "test_user", "key": "test_secret_key"}
+    assert calls[1] == {"action": "download", "dataset": "aliabdelmenam/rdd-2022", "unzip": False}
+    # Temporary env injection is restored after download returns.
+    assert "KAGGLE_USERNAME" not in os.environ
+    assert "KAGGLE_KEY" not in os.environ
+    assert (out_dir / "Japan" / "train" / "images" / "jp_01.jpg").is_file()
+    meta = json.loads((out_dir / ".rdd2022_source_meta.json").read_text(encoding="utf-8"))
+    assert meta["download_backend"] == "kaggle_api"
+
+    # Unsafe zip entry inside downloaded zip is rejected by safe_extract_zip.
+    class _UnsafeKaggleApi(_FakeKaggleApi):
+        def dataset_download_files(self, dataset: str, *, path: str, unzip: bool = False, quiet: bool = True) -> None:
+            with zipfile.ZipFile(Path(path) / "bad.zip", "w") as zf:
+                zf.writestr("../escape.txt", "boom")
+
+    fake_api_ext.KaggleApi = _UnsafeKaggleApi  # type: ignore[attr-defined]
+    with pytest.raises(ValueError, match="traversal|escapes|Unsafe"):
+        download_rdd2022_kaggle(tmp_path / "rdd_bad", "aliabdelmenam/rdd-2022", project_root=proj_dir)

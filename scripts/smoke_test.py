@@ -417,14 +417,16 @@ def _run_default_suite(tmp_root: Path, results: list[tuple[str, bool, str]]) -> 
 
         # RunnerLock cross-process contention
         lock_jobs_dir = tmp_root / "lock_test_jobs"
-        holder_code = (
-            "import sys; "
-            f"sys.path.insert(0, {str(ROOT)!r}); "
-            "from pathlib import Path; "
-            "from roadcls.jobs_runner import RunnerLock; "
-            f"with RunnerLock(Path({str(lock_jobs_dir)!r})): "
-            "    print('LOCKED', flush=True); "
-            "    sys.stdin.read()"
+        holder_code = "\n".join(
+            [
+                "import sys",
+                f"sys.path.insert(0, {str(ROOT)!r})",
+                "from pathlib import Path",
+                "from roadcls.jobs_runner import RunnerLock",
+                f"with RunnerLock(Path({str(lock_jobs_dir)!r})):",
+                "    print('LOCKED', flush=True)",
+                "    sys.stdin.read()",
+            ]
         )
         holder = subprocess.Popen(
             [sys.executable, "-c", holder_code],
@@ -436,7 +438,9 @@ def _run_default_suite(tmp_root: Path, results: list[tuple[str, bool, str]]) -> 
         try:
             assert holder.stdout is not None
             line = holder.stdout.readline().strip()
-            assert line == "LOCKED", f"Unexpected lock holder output: {line!r}"
+            if line != "LOCKED":
+                stderr_text = holder.stderr.read().strip() if holder.stderr is not None else ""
+                raise AssertionError(f"Unexpected lock holder output: {line!r} (stderr={stderr_text!r})")
             try:
                 RunnerLock(lock_jobs_dir).acquire()
                 raise AssertionError("Expected RunnerLock contention to raise RuntimeError")
@@ -633,7 +637,7 @@ def _run_detached_check(tmp_root: Path, data_dir: Path, results: list[tuple[str,
             "--logs-dir",
             str(det_logs),
             "--epochs",
-            "40",
+            "200",
             "--batch-size",
             "1",
             "--num-workers",

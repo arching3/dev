@@ -317,7 +317,7 @@ def query_logon_task(project_root: Path = ROOT) -> dict[str, Any]:
     _require_windows_for_schtasks()
     task_name = task_name_for_project(project_root)
     cmd = ["schtasks", "/Query", "/TN", task_name, "/XML"]
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
     exists = proc.returncode == 0
     return {
         "exists": exists,
@@ -344,7 +344,7 @@ def install_logon_task(
 
     task_name = task_name_for_project(root_path)
     cmd = build_schtasks_create_command(task_name, exe_path, script_path, root_path)
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
     if proc.returncode != 0:
         detail = proc.stderr.strip() or proc.stdout.strip() or f"exit code {proc.returncode}"
         raise RuntimeError(f"Failed to install scheduled task '{task_name}': {detail}")
@@ -370,7 +370,7 @@ def uninstall_logon_task(project_root: Path = ROOT) -> dict[str, Any]:
         }
 
     cmd = ["schtasks", "/Delete", "/TN", task_name, "/F"]
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
     if proc.returncode != 0:
         detail = proc.stderr.strip() or proc.stdout.strip() or f"exit code {proc.returncode}"
         raise RuntimeError(f"Failed to uninstall scheduled task '{task_name}': {detail}")
@@ -400,7 +400,7 @@ def query_gpu_stats() -> dict[str, Any] | None:
         "--format=csv,noheader,nounits",
     ]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5, check=False)
+        proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=5, check=False)
     except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
         return None
 
