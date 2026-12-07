@@ -9,12 +9,16 @@ import shutil
 import stat
 import tarfile
 import tempfile
+import time
+from http.client import IncompleteRead
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Sequence
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+from roadcls.progress import ProgressReporter, ensure_progress
 
 try:
     from roadcls.config import ROOT, atomic_write_text
@@ -193,7 +197,7 @@ def fetch_tree(
             parse_tree(cached)
             return cached, "cache", http_code
         raise RuntimeError(f"AIHub file tree API request failed (HTTP {http_code}).") from exc
-    except (OSError, RuntimeError, ValueError) as exc:
+    except (OSError, RuntimeError, ValueError):
         if allow_cache and cache_path is not None and cache_path.is_file():
             cached = cache_path.read_text(encoding="utf-8")
             parse_tree(cached)
@@ -287,6 +291,48 @@ def download_tar(
     *,
     dataset_key: int = DATASET_KEY,
     timeout: int = 120,
+    progress: ProgressReporter | None = None,
+    retries: int = 5,
+    retry_delay: float = 2.0,
+    cancel_event=None,
+) -> Path:
+    """Reuse completed archives; retry transient errors using the on-disk Range offset."""
+    reporter = ensure_progress(progress)
+    dest = Path(dest)
+    if dest.is_file() and tarfile.is_tarfile(dest):
+        try:
+            _validate_tar_payload(dest, remote.path)
+        except RuntimeError:
+            pass
+        else:
+            reporter.info(f"Reusing completed TAR: {dest.name}")
+            return dest
+    for attempt in range(retries + 1):
+        try:
+            return _download_tar_attempt(remote, api_key, dest, dataset_key=dataset_key,
+                                         timeout=timeout, progress=reporter, cancel_event=cancel_event)
+        except HTTPError as exc:
+            if exc.code not in {408, 429, 500, 502, 503, 504}:
+                raise RuntimeError(f"AIHub download failed (HTTP {exc.code}) for {remote.path}") from exc
+            error = exc
+            exc.close()
+        except (URLError, TimeoutError, ConnectionError, IncompleteRead) as exc:
+            error = exc
+        if attempt == retries:
+            raise RuntimeError(f"AIHub download failed after {attempt + 1} attempts: {remote.path}") from error
+        delay = min(60.0, retry_delay * 2 ** attempt)
+        reporter.warn(f"Retry {attempt + 1}/{retries}: {remote.path}; {type(error).__name__}; wait {delay:g}s, then resume")
+        if cancel_event is not None:
+            if cancel_event.wait(delay):
+                raise InterruptedError("AIHub download cancelled; partial transfer retained")
+        else:
+            time.sleep(delay)
+    raise AssertionError("unreachable")
+
+
+def _download_tar_attempt(
+    remote: RemoteFile, api_key: str, dest: Path, *, dataset_key: int,
+    timeout: int, progress: ProgressReporter, cancel_event=None,
 ) -> Path:
     """Download a single AIHub filekey tar with HTTP Range resume and error-body rejection."""
     dest = Path(dest)
@@ -306,6 +352,8 @@ def download_tar(
     if done > 0:
         headers["Range"] = f"bytes={done}-"
 
+    if cancel_event is not None and cancel_event.is_set():
+        raise InterruptedError("AIHub download cancelled; partial transfer retained")
     try:
         response = urlopen(Request(url, headers=headers), timeout=timeout)
     except HTTPError as exc:
@@ -313,6 +361,8 @@ def download_tar(
             _validate_tar_payload(part_path, remote.path)
             os.replace(part_path, dest)
             return dest
+        if exc.code in {408, 429, 500, 502, 503, 504}:
+            raise
         try:
             body = exc.read().decode("utf-8", errors="replace")[:300].strip()
         except OSError:
@@ -345,29 +395,24 @@ def download_tar(
                 )
 
         total = (remaining + done) if remaining is not None else None
-        try:
-            from tqdm import tqdm
-
-            bar = tqdm(
+        with progress.bar(
                 total=total,
                 initial=done,
                 unit="B",
                 unit_scale=True,
                 desc=Path(remote.path).name,
                 leave=False,
-            )
-        except ImportError:
-            bar = None
-
-        try:
+            ) as bar:
             with open(part_path, "ab" if done > 0 else "wb") as fh:
+                received = 0
                 while chunk := response.read(1 << 20):
                     fh.write(chunk)
-                    if bar is not None:
-                        bar.update(len(chunk))
-        finally:
-            if bar is not None:
-                bar.close()
+                    received += len(chunk)
+                    bar.update(len(chunk))
+                    if cancel_event is not None and cancel_event.is_set():
+                        raise InterruptedError("AIHub download cancelled; partial transfer retained")
+                if remaining is not None and received != remaining:
+                    raise ConnectionError(f"Incomplete AIHub transfer: {received}/{remaining} bytes")
 
     _validate_tar_payload(part_path, remote.path)
     os.replace(part_path, dest)
@@ -433,7 +478,7 @@ def _validate_tar_link_target(member: tarfile.TarInfo, dest: Path, out_root: Pat
     return resolved_target
 
 
-def safe_extract_tar(tar_path: Path, out_dir: Path) -> list[Path]:
+def safe_extract_tar(tar_path: Path, out_dir: Path, *, progress: ProgressReporter | None = None) -> list[Path]:
     """Extract a tar archive into out_dir while strictly rejecting path traversal and escaping links."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -455,7 +500,7 @@ def safe_extract_tar(tar_path: Path, out_dir: Path) -> list[Path]:
                 _validate_tar_link_target(member, dest, out_root)
             validated.append((member, dest))
 
-        for member, dest in validated:
+        for member, dest in ensure_progress(progress).track(validated, desc="Extract TAR entries"):
             if dest is None:
                 continue
             if member.isdir():
@@ -472,7 +517,7 @@ def safe_extract_tar(tar_path: Path, out_dir: Path) -> list[Path]:
                 if src_fh is None:
                     raise ValueError(f"Unable to read tar member payload: {member.name!r}")
                 with src_fh, open(dest, "wb") as out_fh:
-                    shutil.copyfileobj(src_fh, out_fh, 1 << 20)
+                    _copy_progress(src_fh, out_fh, progress, "Extract payload", member.size)
                 extracted.append(dest)
             elif member.islnk():
                 target = _validate_tar_link_target(member, dest, out_root)
@@ -494,6 +539,7 @@ def safe_extract_zip(
     zip_path: Path,
     out_dir: Path,
     members: Sequence[str] | None = None,
+    progress: ProgressReporter | None = None,
 ) -> list[Path]:
     """Extract zip members into out_dir after validating all paths against out_dir.resolve()."""
     out_dir = Path(out_dir)
@@ -515,7 +561,7 @@ def safe_extract_zip(
                 raise ValueError(f"Symlink entry in zip archive rejected: {info.filename!r}")
             validated.append((info, dest))
 
-        for info, dest in validated:
+        for info, dest in ensure_progress(progress).track(validated, desc="Extract ZIP entries"):
             if dest is None:
                 continue
             if info.is_dir():
@@ -527,12 +573,12 @@ def safe_extract_zip(
             if not dest.resolve().is_relative_to(out_root):
                 raise ValueError(f"Resolved zip member escapes destination directory: {info.filename!r}")
             with zf.open(info, "r") as src_fh, open(dest, "wb") as out_fh:
-                shutil.copyfileobj(src_fh, out_fh, 1 << 20)
+                _copy_progress(src_fh, out_fh, progress, "Extract payload", info.file_size)
             extracted.append(dest)
     return extracted
 
 
-def merge_part_files(src_dir: Path, out_dir: Path) -> list[Path]:
+def merge_part_files(src_dir: Path, out_dir: Path, *, progress: ProgressReporter | None = None) -> list[Path]:
     """Concatenate <name>.part<N> chunks in numeric order into out_dir and move regular files."""
     src_root = Path(src_dir).resolve()
     out_root = Path(out_dir).resolve()
@@ -558,7 +604,7 @@ def merge_part_files(src_dir: Path, out_dir: Path) -> list[Path]:
         raise ValueError(f"Ambiguous split and non-split files for same target: {sorted(map(str, overlap))}")
 
     results: list[Path] = []
-    for rel, parts in sorted(part_groups.items()):
+    for rel, parts in ensure_progress(progress).track(sorted(part_groups.items()), desc="Merge split archives"):
         final = (out_root / rel).resolve()
         if not final.is_relative_to(out_root):
             raise ValueError(f"Merged target escapes output directory: {rel}")
@@ -571,7 +617,7 @@ def merge_part_files(src_dir: Path, out_dir: Path) -> list[Path]:
             try:
                 for _, part_path in sorted(parts, key=lambda pair: pair[0]):
                     with open(part_path, "rb") as src_fh:
-                        shutil.copyfileobj(src_fh, tmp_fh, 1 << 20)
+                        _copy_progress(src_fh, tmp_fh, progress, f"Merge {part_path.name}", part_path.stat().st_size)
                 tmp_fh.flush()
                 os.fsync(tmp_fh.fileno())
             except Exception:
@@ -595,11 +641,22 @@ def merge_part_files(src_dir: Path, out_dir: Path) -> list[Path]:
     return results
 
 
-def extract_and_merge(tar_path: Path, out_dir: Path) -> list[Path]:
+def extract_and_merge(tar_path: Path, out_dir: Path, *, progress: ProgressReporter | None = None) -> list[Path]:
     """Safely extract tar_path into a temporary workspace and merge .partN chunks into out_dir."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out_dir, prefix=".aihub_extract_") as tmp:
         tmp_path = Path(tmp)
-        safe_extract_tar(tar_path, tmp_path)
-        return merge_part_files(tmp_path, out_dir)
+        safe_extract_tar(tar_path, tmp_path, progress=progress)
+        return merge_part_files(tmp_path, out_dir, progress=progress)
+
+
+def _copy_progress(source, target, progress, description, total):
+    reporter = ensure_progress(progress)
+    if total < 16 * 1024 * 1024 and not reporter.is_verbose:
+        shutil.copyfileobj(source, target, 1 << 20)
+        return
+    with reporter.bar(total=total, desc=description, unit="B", unit_scale=True, position=2) as bar:
+        while chunk := source.read(1 << 20):
+            target.write(chunk)
+            bar.update(len(chunk))

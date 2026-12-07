@@ -16,6 +16,7 @@ from typing import Any
 from PIL import Image, UnidentifiedImageError
 
 from roadcls.aihub_client import safe_extract_tar, safe_extract_zip
+from roadcls.progress import ProgressReporter, ensure_progress
 from roadcls.data import load_manifest
 from roadcls.prepare import (
     call_compute_dataset_id,
@@ -72,6 +73,7 @@ def verify_dataset_integrity(
     check_hashes: bool = True,
     check_readable: bool = False,
     require_checksums: bool = True,
+    progress: ProgressReporter | None = None,
 ) -> dict[str, Any]:
     """Verify manifest.csv, dataset_meta.json, checksums.sha256, validate_manifest, and image hashes."""
     data_dir = Path(data_dir)
@@ -169,7 +171,7 @@ def verify_dataset_integrity(
 
     checked_files = 0
     seen_rel_paths: set[str] = set()
-    for rec in records:
+    for rec in ensure_progress(progress).track(records, desc="Verify dataset hashes and images"):
         d = record_to_dict(rec)
         raw_path = str(d.get("path") or "")
         try:
@@ -257,6 +259,7 @@ def export_bundle(
     bundle_path: Path,
     *,
     include_checksums: bool = True,
+    progress: ProgressReporter | None = None,
 ) -> dict[str, Any]:
     """Verify dataset integrity and atomically pack manifest, metadata, checksums, and images."""
     data_dir = Path(data_dir)
@@ -266,6 +269,7 @@ def export_bundle(
         check_hashes=True,
         check_readable=False,
         require_checksums=include_checksums,
+        progress=progress,
     )
     if not report["ok"]:
         raise RuntimeError("Dataset failed integrity check before export: " + "; ".join(report["errors"]))
@@ -293,12 +297,12 @@ def export_bundle(
             tmp_path = Path(tmp_fh.name)
             if fmt == "zip":
                 with zipfile.ZipFile(tmp_fh, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                    for rel in archive_rel_paths:
+                    for rel in ensure_progress(progress).track(archive_rel_paths, desc="Export bundle"):
                         zf.write(data_dir / rel, arcname=rel)
             else:
                 tar_mode = "w" if fmt == "tar" else "w:gz"
                 with tarfile.open(fileobj=tmp_fh, mode=tar_mode) as tf:
-                    for rel in archive_rel_paths:
+                    for rel in ensure_progress(progress).track(archive_rel_paths, desc="Export bundle"):
                         tf.add(data_dir / rel, arcname=rel, recursive=False)
             tmp_fh.flush()
             os.fsync(tmp_fh.fileno())
@@ -367,6 +371,7 @@ def import_bundle(
     *,
     expected_dataset_id: str | None = None,
     verify_readable: bool = True,
+    progress: ProgressReporter | None = None,
 ) -> dict[str, Any]:
     """Safely extract, verify, and install a prepared dataset bundle without resampling or resplitting."""
     bundle_path = Path(bundle_path)
@@ -379,9 +384,9 @@ def import_bundle(
         stage_dir = Path(tmp)
         name_lower = bundle_path.name.lower()
         if name_lower.endswith(".zip") or zipfile.is_zipfile(bundle_path):
-            safe_extract_zip(bundle_path, stage_dir)
+            safe_extract_zip(bundle_path, stage_dir, progress=progress)
         elif name_lower.endswith((".tar", ".tar.gz", ".tgz", ".gz")) or tarfile.is_tarfile(bundle_path):
-            safe_extract_tar(bundle_path, stage_dir)
+            safe_extract_tar(bundle_path, stage_dir, progress=progress)
         else:
             raise ValueError(f"Unsupported bundle archive format: {bundle_path}")
 
@@ -390,6 +395,7 @@ def import_bundle(
             check_hashes=True,
             check_readable=verify_readable,
             require_checksums=True,
+            progress=progress,
         )
         if not report["ok"]:
             raise RuntimeError("Imported bundle failed verification: " + "; ".join(report["errors"]))

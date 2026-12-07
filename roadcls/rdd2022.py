@@ -7,7 +7,7 @@ import json
 import math
 import os
 import re
-import tempfile
+import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Sequence
@@ -18,6 +18,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from roadcls.aihub_client import check_disk_space, human_bytes, safe_extract_zip
 from roadcls.config import ROOT, atomic_write_json
+from roadcls.progress import ProgressReporter, ensure_progress
 
 RDD_DATASET_SLUG = "aliabdelmenam/rdd-2022"
 RDD_POTHOLE_CLASSES = {"D40"}
@@ -326,6 +327,7 @@ def discover_rdd2022_samples(
     rdd_dir: Path,
     *,
     yolo_class_names: Sequence[str] = RDD_DEFAULT_YOLO_CLASSES,
+    progress: ProgressReporter | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Discover RDD2022 samples (VOC XML or YOLO TXT), excluding missing/invalid labels and bad images."""
     rdd_root = Path(rdd_dir)
@@ -355,7 +357,7 @@ def discover_rdd2022_samples(
         and not any(part.startswith(".") or part == "__MACOSX" for part in p.relative_to(rdd_root).parts)
     )
 
-    for img_path in image_paths:
+    for img_path in ensure_progress(progress).track(image_paths, desc="RDD2022 scan", unit="images"):
         stats["total_images"] += 1
         xml_path, txt_path = _find_annotation_files(img_path, rdd_root)
         if xml_path is None and txt_path is None:
@@ -614,15 +616,34 @@ def download_rdd2022_kaggle(
     dataset_slug: str = RDD_DATASET_SLUG,
     *,
     project_root: Path = ROOT,
+    progress: ProgressReporter | None = None,
 ) -> Path:
     """Download RDD2022 via the official Kaggle API (with REST fallback) and safely extract."""
-    creds = _resolve_kaggle_credentials(project_root)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     owner, _, name = dataset_slug.partition("/")
     if not owner or not name:
         raise ValueError(f"Invalid Kaggle dataset slug: {dataset_slug!r}")
+
+    from roadcls.acquisition import _valid_zip
+    cache = out_dir / ".kaggle_download"
+    cache.mkdir(exist_ok=True)
+    cached_zip = cache / f"{name}.zip"
+    if cached_zip.is_file() and _valid_zip(cached_zip):
+        ensure_progress(progress).info(f"Reusing completed Kaggle ZIP: {cached_zip.name}")
+        outputs = safe_extract_zip(cached_zip, out_dir, progress=progress)
+        atomic_write_json(out_dir / ".rdd2022_source_meta.json", {
+            "dataset_slug": dataset_slug, "download_backend": "cached_zip",
+            "license": "verify on Kaggle", "notice": RDD_LICENSE_NOTICE,
+            "files": {p.relative_to(out_dir).as_posix(): p.stat().st_size for p in outputs},
+        })
+        shutil.rmtree(cache)
+        return out_dir
+    if cached_zip.is_file():
+        ensure_progress(progress).warn("Incomplete Kaggle ZIP; restarting archive download")
+        cached_zip.unlink()
+    creds = _resolve_kaggle_credentials(project_root)
 
     try:
         from kaggle.api.kaggle_api_extended import KaggleApi  # type: ignore[import-not-found]
@@ -631,73 +652,89 @@ def download_rdd2022_kaggle(
 
     license_name = "verify on Kaggle"
     backend_used = "kaggle_rest_v1"
-    with tempfile.TemporaryDirectory(dir=out_dir, prefix=".kaggle_tmp_") as tmp_dir:
-        tmp_path = Path(tmp_dir)
-        archive_path: Path | None = None
+    # Retain completed/partial archives if download or extraction is interrupted.
+    tmp_path = cache
+    archive_path: Path | None = None
 
-        if KaggleApi is not None:
-            saved_env = {k: os.environ.get(k) for k in creds}
-            try:
-                for k, v in creds.items():
-                    os.environ[k] = v
-                api = KaggleApi()
-                api.authenticate()
-                api.dataset_download_files(
-                    dataset_slug,
-                    path=str(tmp_path),
-                    unzip=False,
-                    quiet=False,
+    if KaggleApi is not None:
+        saved_env = {k: os.environ.get(k) for k in creds}
+        try:
+            for k, v in creds.items():
+                os.environ[k] = v
+            api = KaggleApi()
+            api.authenticate()
+            api.dataset_download_files(
+                dataset_slug,
+                path=str(tmp_path),
+                unzip=False,
+                quiet=not ensure_progress(progress).enabled,
+            )
+            zips = sorted(p for p in tmp_path.glob("*.zip") if p.is_file())
+            if not zips:
+                raise RuntimeError(
+                    f"Kaggle API finished without producing a zip archive for {dataset_slug}."
                 )
-                zips = sorted(p for p in tmp_path.glob("*.zip") if p.is_file())
-                if not zips:
-                    raise RuntimeError(
-                        f"Kaggle API finished without producing a zip archive for {dataset_slug}."
-                    )
-                archive_path = zips[0]
-                backend_used = "kaggle_api"
-            except Exception as exc:
-                token_only = bool(creds.get("KAGGLE_API_TOKEN")) and not (
-                    creds.get("KAGGLE_USERNAME") and creds.get("KAGGLE_KEY")
+            archive_path = zips[0]
+            backend_used = "kaggle_api"
+        except Exception as exc:
+            token_only = bool(creds.get("KAGGLE_API_TOKEN")) and not (
+                creds.get("KAGGLE_USERNAME") and creds.get("KAGGLE_KEY")
+            )
+            if not token_only:
+                raise RuntimeError(
+                    f"Kaggle API download failed for {dataset_slug}: {type(exc).__name__}: {exc}"
+                ) from exc
+            # Older kaggle SDK versions may lack KAGGLE_API_TOKEN Bearer support; fall back cleanly.
+            archive_path = None
+        finally:
+            for k, orig in saved_env.items():
+                if orig is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = orig
+
+    if archive_path is None:
+        auth_headers = _resolve_kaggle_auth_header(project_root)
+        meta = _fetch_kaggle_dataset_metadata(dataset_slug, auth_headers)
+        license_name = meta.get("licenseName") or meta.get("licenseNameNullable") or "verify on Kaggle"
+        total_bytes = meta.get("totalBytes")
+        if isinstance(total_bytes, (int, float)) and total_bytes > 0:
+            needed = int(total_bytes * 2.2)
+            ok, free = check_disk_space(out_dir, needed)
+            if not ok:
+                raise OSError(
+                    f"Insufficient disk space for {dataset_slug}: "
+                    f"need ~{human_bytes(needed)}, available {human_bytes(free)}"
                 )
-                if not token_only:
-                    raise RuntimeError(
-                        f"Kaggle API download failed for {dataset_slug}: {type(exc).__name__}: {exc}"
-                    ) from exc
-                # Older kaggle SDK versions may lack KAGGLE_API_TOKEN Bearer support; fall back cleanly.
-                archive_path = None
-            finally:
-                for k, orig in saved_env.items():
-                    if orig is None:
-                        os.environ.pop(k, None)
-                    else:
-                        os.environ[k] = orig
+        archive_path = tmp_path / f"{name}.zip"
+        _download_via_rest_v1(dataset_slug, auth_headers, archive_path, out_dir)
+        backend_used = "kaggle_rest_v1"
 
-        if archive_path is None:
-            auth_headers = _resolve_kaggle_auth_header(project_root)
-            meta = _fetch_kaggle_dataset_metadata(dataset_slug, auth_headers)
-            license_name = meta.get("licenseName") or meta.get("licenseNameNullable") or "verify on Kaggle"
-            total_bytes = meta.get("totalBytes")
-            if isinstance(total_bytes, (int, float)) and total_bytes > 0:
-                needed = int(total_bytes * 2.2)
-                ok, free = check_disk_space(out_dir, needed)
-                if not ok:
-                    raise OSError(
-                        f"Insufficient disk space for {dataset_slug}: "
-                        f"need ~{human_bytes(needed)}, available {human_bytes(free)}"
-                    )
-            archive_path = tmp_path / f"{name}.zip"
-            _download_via_rest_v1(dataset_slug, auth_headers, archive_path, out_dir)
-            backend_used = "kaggle_rest_v1"
-
-        safe_extract_zip(archive_path, out_dir)
+    outputs = safe_extract_zip(archive_path, out_dir, progress=progress)
 
     atomic_write_json(
         out_dir / ".rdd2022_source_meta.json",
         {
+            "files": {p.relative_to(out_dir).as_posix(): p.stat().st_size for p in outputs},
             "download_backend": backend_used,
             "dataset_slug": dataset_slug,
             "license": str(license_name),
             "notice": RDD_LICENSE_NOTICE,
         },
     )
+    shutil.rmtree(cache)
     return out_dir
+
+
+def rdd_cache_complete(root: Path) -> bool:
+    """Only a completed extraction inventory proves a managed Kaggle cache complete."""
+    try:
+        meta = json.loads((root / ".rdd2022_source_meta.json").read_text(encoding="utf-8"))
+        files = meta["files"]
+        return bool(files) and all(
+            (root / rel).resolve().is_relative_to(root.resolve())
+            and (root / rel).is_file() and (root / rel).stat().st_size == size
+            for rel, size in files.items()
+        )
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False

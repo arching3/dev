@@ -14,6 +14,7 @@ import random
 import re
 import shutil
 import tempfile
+import threading
 import zipfile
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -45,7 +46,9 @@ from roadcls.data import (
     validate_manifest,
     write_manifest,
 )
-from roadcls.rdd2022 import RDD_LICENSE_NOTICE, discover_rdd2022_samples, download_rdd2022_kaggle
+from roadcls.acquisition import ensure_annotations, ordered_map, pipeline, _valid_zip
+from roadcls.progress import ProgressReporter, default_worker_count
+from roadcls.rdd2022 import rdd_cache_complete, RDD_LICENSE_NOTICE, discover_rdd2022_samples, download_rdd2022_kaggle
 
 TOA_POTHOLE = "Pothole on road"
 TOA_FILLED = "Filled pothole"
@@ -95,8 +98,13 @@ class PrepareConfig:
     cleanup_temp_downloads: bool = True
     allow_pothole_with_normal_markers: bool = False
     allow_obstacles: bool = False
+    workers: int = 0
+    verbosity: int = 1
+    prefetch: bool = True
 
     def __post_init__(self) -> None:
+        if self.workers < 0:
+            raise ValueError("workers must be >= 0")
         self.data_dir = Path(self.data_dir)
         if self.aihub_labels_dir is not None:
             self.aihub_labels_dir = Path(self.aihub_labels_dir)
@@ -640,6 +648,7 @@ def parse_aihub_annotations(
     allow_pothole_with_normal_markers: bool = False,
     allow_obstacles: bool = False,
     min_pothole_area: float = 0.0,
+    progress: ProgressReporter | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Parse AIHub TOA and CRACK annotation ZIPs into normalized candidate frames and exclusion stats."""
     excluded: dict[str, int] = {
@@ -657,7 +666,7 @@ def parse_aihub_annotations(
     toa_entries: dict[str, _ParsedToaEntry | list[_ParsedToaEntry]] = {}
     crack_seen: dict[str, bool] = {}
 
-    for zip_path in sorted((Path(p) for p in annotation_zips), key=lambda p: p.as_posix()):
+    for zip_path in (progress or ProgressReporter()).track(sorted((Path(p) for p in annotation_zips), key=lambda p: p.as_posix()), desc="Parse annotation ZIPs"):
         if not zip_path.is_file():
             raise FileNotFoundError(f"AIHub annotation zip not found: {zip_path}")
         zip_kind, zip_split = _infer_aihub_zip_hints(zip_path)
@@ -1189,6 +1198,9 @@ def _try_reuse_completed_state(
 
 def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
     """Run resumable dataset preparation: download/load, filter, convert, dedup, split, validate."""
+    progress = ProgressReporter(cfg.verbosity)
+    workers = default_worker_count(cfg.workers)
+    progress.stage(f"Dataset preparation: {workers} local workers; sequential API downloads")
     data_dir = cfg.data_dir
     data_dir.mkdir(parents=True, exist_ok=True)
     state_path = data_dir / ".prep_state.json"
@@ -1224,11 +1236,13 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
     remote_by_name: dict[str, list[RemoteFile]] = defaultdict(list)
 
     if aihub_enabled and (effective_download_aihub or target_filekeys):
-        tree_text, _, _ = fetch_tree(
+        progress.stage("Fetch AIHub file list")
+        tree_text, tree_source, tree_status = fetch_tree(
             DATASET_KEY,
             allow_cache=True,
             cache_path=DEFAULT_TREE_CACHE if DEFAULT_TREE_CACHE.is_file() else None,
         )
+        progress.info(f"AIHub list: source={tree_source}, HTTP={tree_status}")
         all_remote = parse_tree(tree_text)
         for rf in all_remote:
             remote_by_key[rf.filekey] = rf
@@ -1255,29 +1269,11 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
         default_labels_dir = data_dir / "aihub" / "labels"
         if default_labels_dir.is_dir():
             annotation_zips = sorted(p for p in default_labels_dir.rglob("*.zip") if p.is_file())
-        if not annotation_zips and effective_download_aihub:
-            api_key = load_api_key(ROOT)
-            all_remote = list(remote_by_key.values())
-            ann_remotes = select_files(all_remote, pattern=r"1\.Annotations/")
-            default_labels_dir.mkdir(parents=True, exist_ok=True)
-            marker_dir = default_labels_dir / ".done"
-            marker_dir.mkdir(exist_ok=True)
-            for rf in ann_remotes:
-                marker = marker_dir / str(rf.filekey)
-                if marker.exists():
-                    continue
-                ok, free = check_disk_space(default_labels_dir, max(1, int(rf.size_bytes * 2.5)))
-                if not ok:
-                    raise OSError(
-                        f"Insufficient disk space for annotation {rf.path}: "
-                        f"need ~{human_bytes(rf.size_bytes * 2.5)}, available {human_bytes(free)}"
-                    )
-                tar_tmp = default_labels_dir / f"download_{rf.filekey}.tar"
-                download_tar(rf, api_key, tar_tmp)
-                extract_and_merge(tar_tmp, default_labels_dir)
-                tar_tmp.unlink(missing_ok=True)
-                marker.write_text("ok\n", encoding="utf-8")
-            annotation_zips = sorted(p for p in default_labels_dir.rglob("*.zip") if p.is_file())
+        if effective_download_aihub:
+            annotation_zips = ensure_annotations(
+                select_files(list(remote_by_key.values()), pattern=r"1\.Annotations/"),
+                default_labels_dir, lambda: load_api_key(ROOT), progress,
+            )
             if not annotation_zips:
                 raise FileNotFoundError(f"No AIHub annotation zip files found in {default_labels_dir}.")
 
@@ -1286,13 +1282,17 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
     if cfg.rdd_download:
         if rdd_dir is None:
             rdd_dir = data_dir / "rdd2022"
-        has_existing = rdd_dir.is_dir() and any(rdd_dir.iterdir())
+        has_existing = rdd_cache_complete(rdd_dir)
         if cfg.force_stage or not has_existing:
-            download_rdd2022_kaggle(rdd_dir)
+            download_rdd2022_kaggle(rdd_dir, progress=progress)
 
     config_hash = cfg.config_hash()
     conv_hash = cfg.conversion_hash()
-    input_fp = _compute_input_fingerprint(cfg, annotation_zips, target_filekeys)
+    input_cfg = dataclasses.replace(cfg, rdd_dir=rdd_dir)
+    input_fp = _compute_input_fingerprint(input_cfg, annotation_zips, target_filekeys)
+    # Selection changes require rebuilding the manifest, but do not change JPEG
+    # bytes of an already acquired image. Keep its cache when sources match.
+    converted_input_fp = _compute_input_fingerprint(input_cfg, annotation_zips, ())
 
     existing_state: dict[str, Any] = {}
     if state_path.is_file():
@@ -1305,13 +1305,15 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
 
     reused = _try_reuse_completed_state(cfg, existing_state, config_hash, input_fp)
     if reused is not None:
+        progress.info("Dataset cache verified; preparation already complete")
         return reused
 
     # Determine reusable converted-image cache from interrupted or compatible prior run.
     can_reuse_converted = (
         not cfg.force_stage
         and existing_state.get("conversion_hash") == conv_hash
-        and existing_state.get("input_fingerprint") == input_fp
+        and (existing_state.get("converted_input_fingerprint") == converted_input_fp
+             or existing_state.get("input_fingerprint") == input_fp)
     )
     converted_cache: dict[str, dict[str, Any]] = {}
     if can_reuse_converted and isinstance(existing_state.get("converted"), dict):
@@ -1322,6 +1324,7 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
         "config_hash": config_hash,
         "conversion_hash": conv_hash,
         "input_fingerprint": input_fp,
+        "converted_input_fingerprint": converted_input_fp,
         "converted": converted_cache,
     }
     atomic_write_json(state_path, state_payload)
@@ -1351,15 +1354,73 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
             return None
         return int(cached["orig_width"]), int(cached["orig_height"]), cached_sha
 
+    def _convert_task(task, local_archives, opened_archives):
+        sample, rel, cached, source = task
+        if cached is not None:
+            return sample, rel, cached, True
+        try:
+            if isinstance(source, tuple):
+                archive, member = source
+                if not hasattr(local_archives, "files"):
+                    local_archives.files = {}
+                if archive not in local_archives.files:
+                    local_archives.files[archive] = zipfile.ZipFile(archive)
+                    opened_archives.append(local_archives.files[archive])
+                source = local_archives.files[archive].read(member)
+            result = convert_image_to_jpeg(
+                source, data_dir / rel, short_side=cfg.short_side,
+                quality=cfg.jpeg_quality, upscale_small=cfg.upscale_small,
+            )
+            return sample, rel, result, False
+        except (ValueError, RuntimeError, zipfile.BadZipFile):
+            return sample, rel, None, False
+
+    def _convert_tasks(tasks, source, filekey=None):
+        hits = 0
+        local_archives = threading.local()
+        opened_archives = []
+        results = ordered_map(lambda task: _convert_task(task, local_archives, opened_archives), tasks, workers)
+        try:
+            for idx, (sample, rel, result, cached) in enumerate(
+                progress.track(results, total=len(tasks), desc=f"{source} JPEG conversion", unit="images"), 1
+            ):
+                if result is None:
+                    excluded_stats["unreadable_image" if source == "aihub" else "excluded_unreadable_image"] += 1
+                    continue
+                ow, oh, sha = result
+                hits += int(cached)
+                if cached:
+                    progress.detail(f"Cache hit: {rel}")
+                converted_cache[f"{source}:{sample['orig_file']}"] = {
+                    "path": rel, "orig_width": ow, "orig_height": oh, "image_sha256": sha,
+                }
+                rec = dict(sample)
+                for key in ("candidate_zips", "image_path", "annotation_path", "annotation_format"):
+                    rec.pop(key, None)
+                rec.update(path=rel, orig_width=ow, orig_height=oh, image_sha256=sha)
+                if filekey is not None:
+                    rec["orig_filekey"] = filekey
+                converted_records.append(rec)
+                if idx % 50 == 0:
+                    _save_progress()
+        finally:
+            results.close()
+            for archive in opened_archives:
+                archive.close()
+            _save_progress()
+        progress.info(f"{source}: {len(tasks)} processed, {hits} cache hits")
+
     # -----------------------------------------------------------------------
     # Stage A: AIHub candidates -> match zips -> sample -> convert sequentially
     # -----------------------------------------------------------------------
     if annotation_zips:
+        progress.stage(f"Parse {len(annotation_zips)} AIHub annotation ZIPs")
         aihub_samples, aihub_excl = parse_aihub_annotations(
             annotation_zips,
             allow_pothole_with_normal_markers=cfg.allow_pothole_with_normal_markers,
             allow_obstacles=cfg.allow_obstacles,
             min_pothole_area=cfg.min_pothole_area,
+            progress=progress,
         )
         for k, v in aihub_excl.items():
             excluded_stats[k] += v
@@ -1443,58 +1504,26 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
             ignore_missing: bool = False,
         ) -> list[dict[str, Any]]:
             unresolved: list[dict[str, Any]] = []
+            tasks = []
             with zipfile.ZipFile(zip_path, "r") as zf:
-                member_lookup: dict[str, str] = {}
-                for m in zf.namelist():
-                    if not m.endswith("/"):
-                        _safe_zip_member_name(m)
-                        member_lookup[Path(m).name] = m
-
-                for idx, s in enumerate(frames, 1):
-                    cache_key = f"aihub:{s['orig_file']}"
-                    member = _find_zip_member_for_sample(s["orig_file"], member_lookup)
+                member_lookup = {}
+                for member in zf.namelist():
+                    if not member.endswith("/"):
+                        _safe_zip_member_name(member)
+                        member_lookup[Path(member).name] = member
+                for sample in frames:
+                    member = _find_zip_member_for_sample(sample["orig_file"], member_lookup)
                     if member is None and ignore_missing:
-                        unresolved.append(s)
+                        unresolved.append(sample)
                         continue
-                    rel = _unique_jpeg_rel_path("aihub", s["orig_file"], s.get("country"), used_rel_paths)
-                    rel = call_safe_rel_path(rel, data_dir)
-                    cached = _try_cache_hit(cache_key, rel)
-                    if cached is not None:
-                        ow, oh, sha = cached
-                    else:
-                        if member is None:
-                            excluded_stats["missing_image_in_zip"] += 1
-                            continue
-                        try:
-                            img_bytes = zf.read(member)
-                            ow, oh, sha = convert_image_to_jpeg(
-                                img_bytes,
-                                data_dir / rel,
-                                short_side=cfg.short_side,
-                                quality=cfg.jpeg_quality,
-                                upscale_small=cfg.upscale_small,
-                            )
-                        except (ValueError, RuntimeError, zipfile.BadZipFile):
-                            excluded_stats["unreadable_image"] += 1
-                            continue
-                        converted_cache[cache_key] = {
-                            "path": rel,
-                            "orig_width": ow,
-                            "orig_height": oh,
-                            "image_sha256": sha,
-                        }
-                        if idx % 50 == 0:
-                            _save_progress()
-
-                    rec = dict(s)
-                    rec.pop("candidate_zips", None)
-                    rec["path"] = rel
-                    rec["orig_width"] = ow
-                    rec["orig_height"] = oh
-                    rec["image_sha256"] = sha
-                    if filekey is not None:
-                        rec["orig_filekey"] = filekey
-                    converted_records.append(rec)
+                    rel = call_safe_rel_path(_unique_jpeg_rel_path(
+                        "aihub", sample["orig_file"], sample.get("country"), used_rel_paths), data_dir)
+                    cached = _try_cache_hit(f"aihub:{sample['orig_file']}", rel)
+                    if member is None and cached is None:
+                        excluded_stats["missing_image_in_zip"] += 1
+                        continue
+                    tasks.append((sample, rel, cached, (zip_path, member)))
+            _convert_tasks(tasks, "aihub", filekey)
             return unresolved
 
         for zpath in sorted(by_local_zip):
@@ -1502,68 +1531,136 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
             _save_progress()
 
         if by_remote_key:
-            api_key = load_api_key(ROOT)
+            api_key = None
             temp_root.mkdir(parents=True, exist_ok=True)
-            for fkey in sorted(by_remote_key):
-                rf, frames = by_remote_key[fkey]
-                # Skip download completely if every frame in this zip is already cached & verified.
-                probe_used = set(used_rel_paths)
-                probe_hits: list[tuple[dict[str, Any], str, tuple[int, int, str]] | None] = []
-                for s in frames:
-                    probe_rel = call_safe_rel_path(
-                        _unique_jpeg_rel_path("aihub", s["orig_file"], s.get("country"), probe_used),
-                        data_dir,
-                    )
-                    hit = _try_cache_hit(f"aihub:{s['orig_file']}", probe_rel)
-                    probe_hits.append((s, probe_rel, hit) if hit is not None else None)
-                if all(item is not None for item in probe_hits):
-                    used_rel_paths.update(probe_used)
-                    for item in probe_hits:
-                        assert item is not None
-                        s, rel, (ow, oh, sha) = item
-                        rec = dict(s)
-                        rec.pop("candidate_zips", None)
-                        rec["path"] = rel
-                        rec["orig_width"] = ow
-                        rec["orig_height"] = oh
-                        rec["image_sha256"] = sha
-                        rec["orig_filekey"] = fkey
-                        converted_records.append(rec)
-                    continue
-
-                stage_dir = temp_root / f"key_{fkey}"
-                stage_dir.mkdir(parents=True, exist_ok=True)
+            cancel_download = threading.Event()
+            managed_root = data_dir / "aihub"
+            managed_zips = sorted(managed_root.rglob("*.zip")) if managed_root.is_dir() else []
+            managed_tars = sorted(managed_root.rglob("download_*.tar*")) if managed_root.is_dir() else []
+            positions = {key: index for index, key in enumerate(sorted(by_remote_key), 1)}
+            def _acquire(fkey):
+                nonlocal api_key
+                rf, _ = by_remote_key[fkey]
+                progress.info(f"[{positions[fkey]}/{len(by_remote_key)}] acquire filekey={fkey} {rf.path} ({human_bytes(rf.size_bytes)})")
+                stage = temp_root / f"key_{fkey}"
+                stage.mkdir(parents=True, exist_ok=True)
+                merged = sorted((stage / "merged").rglob("*.zip"))
+                # A full expected ZIP remains useful even if the TAR was already
+                # cleaned before an interrupted conversion. CRC-check before reuse.
+                expected = [path for path in merged if path.name == Path(rf.path).name]
+                if expected and all(_valid_zip(path) for path in expected):
+                    progress.info(f"Reusing extracted ZIP for filekey={fkey}")
+                    return expected
+                for path in managed_zips:
+                    if path.name != Path(rf.path).name:
+                        continue
+                    # Annotation and image ZIPs often share a basename. Require
+                    # image content and disambiguate train/validation paths.
+                    _, split = _infer_aihub_zip_hints(path)
+                    remote_split = "train" if rf.path.startswith("1.") else "val" if rf.path.startswith("2.") else None
+                    if split is not None and split != remote_split:
+                        continue
+                    try:
+                        with zipfile.ZipFile(path) as local_zip:
+                            has_images = any(Path(name).suffix.lower() in {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+                                             for name in local_zip.namelist())
+                        if has_images and _valid_zip(path):
+                            progress.info(f"Reusing local image ZIP: {path}")
+                            return [path]
+                    except (OSError, zipfile.BadZipFile):
+                        continue
+                # Converted image cache can eliminate acquisition completely.
+                if not cfg.force_stage and all(
+                    isinstance(converted_cache.get(f"aihub:{sample['orig_file']}"), dict)
+                    and _try_cache_hit(f"aihub:{sample['orig_file']}", converted_cache[f"aihub:{sample['orig_file']}"]["path"]) is not None
+                    for sample in by_remote_key[fkey][1]
+                ):
+                    return None
                 estimated = max(1024 * 1024, int(rf.size_bytes * 2.5))
-                ok, free = check_disk_space(stage_dir, estimated)
+                ok, free = check_disk_space(stage, estimated)
                 if not ok:
-                    raise OSError(
-                        f"Insufficient disk space to download and extract {rf.path}: "
-                        f"need ~{human_bytes(estimated)}, available {human_bytes(free)}"
-                    )
-                tar_path = stage_dir / f"download_{fkey}.tar"
-                download_tar(rf, api_key, tar_path)
-                merged_outputs = extract_and_merge(tar_path, stage_dir / "merged")
-                if cfg.cleanup_temp_downloads:
-                    tar_path.unlink(missing_ok=True)
-                zip_outputs = [p for p in merged_outputs if p.suffix.lower() == ".zip"]
-                pending_frames = list(frames)
-                for idx_z, zp in enumerate(zip_outputs):
-                    is_last = idx_z == len(zip_outputs) - 1
-                    pending_frames = _process_zip_frames(
-                        zp,
-                        pending_frames,
-                        filekey=fkey,
-                        ignore_missing=not is_last,
-                    )
-                _save_progress()
-                if cfg.cleanup_temp_downloads:
-                    shutil.rmtree(stage_dir, ignore_errors=True)
+                    raise OSError(f"Insufficient disk space for {rf.path}: need {human_bytes(estimated)}, available {human_bytes(free)}")
+                tar = stage / f"download_{fkey}.tar"
+                for path in managed_tars:
+                    if path.name in {tar.name, tar.name + ".part"}:
+                        tar = path.with_name(tar.name)
+                        break
+                if api_key is None:
+                    api_key = load_api_key(ROOT)
+                download_tar(rf, api_key, tar, progress=progress, cancel_event=cancel_download)
+                return tar
+
+            def _can_prefetch(current, following):
+                needed = int((by_remote_key[current][0].size_bytes + by_remote_key[following][0].size_bytes) * 2.5)
+                ok, _ = check_disk_space(temp_root, needed)
+                enabled = cfg.prefetch and ok
+                if cfg.prefetch and not ok:
+                    progress.info("Disk backpressure: wait for current archive cleanup before next download")
+                return enabled
+
+            progress.stage(f"AIHub images: {len(by_remote_key)} archives, {sum(r.size_bytes for r, _ in by_remote_key.values()) / 1024**3:.1f} GiB listed")
+            from contextlib import closing
+            with closing(pipeline(sorted(by_remote_key), _acquire, can_prefetch=_can_prefetch,
+                                  on_close=cancel_download.set)) as acquired:
+                for archive_index, (fkey, acquired_tar) in enumerate(acquired, 1):
+                    progress.info(f"[{archive_index}/{len(by_remote_key)}] image filekey={fkey}")
+                    rf, frames = by_remote_key[fkey]
+                    # Skip download completely if every frame in this zip is already cached & verified.
+                    probe_used = set(used_rel_paths)
+                    probe_hits: list[tuple[dict[str, Any], str, tuple[int, int, str]] | None] = []
+                    for s in frames:
+                        probe_rel = call_safe_rel_path(
+                            _unique_jpeg_rel_path("aihub", s["orig_file"], s.get("country"), probe_used),
+                            data_dir,
+                        )
+                        hit = _try_cache_hit(f"aihub:{s['orig_file']}", probe_rel)
+                        probe_hits.append((s, probe_rel, hit) if hit is not None else None)
+                    if all(item is not None for item in probe_hits):
+                        progress.info(f"filekey={fkey}: all {len(frames)} JPEGs verified; skipped raw download")
+                        used_rel_paths.update(probe_used)
+                        for item in probe_hits:
+                            assert item is not None
+                            s, rel, (ow, oh, sha) = item
+                            rec = dict(s)
+                            rec.pop("candidate_zips", None)
+                            rec["path"] = rel
+                            rec["orig_width"] = ow
+                            rec["orig_height"] = oh
+                            rec["image_sha256"] = sha
+                            rec["orig_filekey"] = fkey
+                            converted_records.append(rec)
+                        continue
+
+                    stage_dir = temp_root / f"key_{fkey}"
+                    stage_dir.mkdir(parents=True, exist_ok=True)
+                    tar_path = stage_dir / f"download_{fkey}.tar"
+                    if acquired_tar is None:
+                        raise RuntimeError("Converted image cache changed during acquisition; rerun preparation")
+                    merged_outputs = (acquired_tar if isinstance(acquired_tar, list) else
+                                      extract_and_merge(acquired_tar, stage_dir / "merged", progress=progress))
+                    if cfg.cleanup_temp_downloads:
+                        tar_path.unlink(missing_ok=True)
+                    zip_outputs = [p for p in merged_outputs if p.suffix.lower() == ".zip"]
+                    pending_frames = list(frames)
+                    for idx_z, zp in enumerate(zip_outputs):
+                        is_last = idx_z == len(zip_outputs) - 1
+                        pending_frames = _process_zip_frames(
+                            zp,
+                            pending_frames,
+                            filekey=fkey,
+                            ignore_missing=not is_last,
+                        )
+                    _save_progress()
+                    if cfg.cleanup_temp_downloads:
+                        progress.info(f"Cleaning temporary archive {fkey}")
+                        shutil.rmtree(stage_dir, ignore_errors=True)
 
     # -----------------------------------------------------------------------
     # Stage B: RDD2022 discovery and conversion
     # -----------------------------------------------------------------------
     if rdd_dir is not None:
-        rdd_samples, rdd_stats = discover_rdd2022_samples(rdd_dir)
+        progress.stage("RDD2022 image and annotation discovery")
+        rdd_samples, rdd_stats = discover_rdd2022_samples(rdd_dir, progress=progress)
         for key in ("excluded_missing_label", "excluded_invalid_label", "excluded_unreadable_image"):
             excluded_stats[key] += rdd_stats.get(key, 0)
 
@@ -1581,44 +1678,13 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
             rdd_samples = _balanced_cap(rdd_samples, cfg.rdd_max_samples, rng)
             excluded_stats["rdd_max_samples"] += before - len(rdd_samples)
 
-        for idx, s in enumerate(rdd_samples, 1):
-            rel = _unique_jpeg_rel_path("rdd2022", s["orig_file"], s.get("country"), used_rel_paths)
-            rel = call_safe_rel_path(rel, data_dir)
-            cache_key = f"rdd2022:{s['orig_file']}"
-            cached = _try_cache_hit(cache_key, rel)
-            if cached is not None:
-                ow, oh, sha = cached
-            else:
-                try:
-                    ow, oh, sha = convert_image_to_jpeg(
-                        s["image_path"],
-                        data_dir / rel,
-                        short_side=cfg.short_side,
-                        quality=cfg.jpeg_quality,
-                        upscale_small=cfg.upscale_small,
-                    )
-                except (ValueError, RuntimeError):
-                    excluded_stats["excluded_unreadable_image"] += 1
-                    continue
-                converted_cache[cache_key] = {
-                    "path": rel,
-                    "orig_width": ow,
-                    "orig_height": oh,
-                    "image_sha256": sha,
-                }
-                if idx % 50 == 0:
-                    _save_progress()
-
-            rec = dict(s)
-            rec.pop("image_path", None)
-            rec.pop("annotation_path", None)
-            rec.pop("annotation_format", None)
-            rec["path"] = rel
-            rec["orig_width"] = ow
-            rec["orig_height"] = oh
-            rec["image_sha256"] = sha
-            converted_records.append(rec)
-        _save_progress()
+        tasks = []
+        for sample in rdd_samples:
+            rel = call_safe_rel_path(_unique_jpeg_rel_path(
+                "rdd2022", sample["orig_file"], sample.get("country"), used_rel_paths), data_dir)
+            cached = _try_cache_hit(f"rdd2022:{sample['orig_file']}", rel)
+            tasks.append((sample, rel, cached, sample["image_path"]))
+        _convert_tasks(tasks, "rdd2022")
 
     if not converted_records:
         raise RuntimeError("No valid samples remained after filtering and image conversion.")
@@ -1626,6 +1692,7 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
     # -----------------------------------------------------------------------
     # Stage C: Cross-source/name image SHA-256 deduplication before splitting
     # -----------------------------------------------------------------------
+    progress.stage("Deduplicate, assign splits, write manifest and checksums")
     by_sha: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for rec in sorted(converted_records, key=lambda r: (r["source"], r["orig_file"], r["path"])):
         by_sha[str(rec["image_sha256"])].append(rec)
@@ -1730,6 +1797,7 @@ def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
     }
     atomic_write_json(meta_path, dataset_meta)
 
+    progress.stage("Validate prepared manifest and images")
     validation_errors = call_validate_manifest(
         manifest_path,
         split_records,

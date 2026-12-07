@@ -97,6 +97,13 @@ def _has_explicit_data_action(args: argparse.Namespace) -> bool:
 
 def _build_delegated_data_args(args: argparse.Namespace) -> list[str]:
     forwarded = ["--data-only", "--in-process", "--data-dir", str(args.data_dir)]
+    forwarded.extend(["--workers", str(args.workers)])
+    if args.verbose:
+        forwarded.append("--verbose")
+    if args.quiet:
+        forwarded.append("--quiet")
+    if args.no_prefetch:
+        forwarded.append("--no-prefetch")
     if args.verify_data:
         forwarded.append("--verify-data")
     if args.prepare:
@@ -170,6 +177,9 @@ def _execute_data_actions(args: argparse.Namespace, set_step: Any = None) -> int
         if set_step is not None:
             set_step(name)
 
+    from roadcls.progress import ProgressReporter
+    progress = ProgressReporter(0 if args.quiet else (2 if args.verbose else 1))
+
     mark("data initialization")
     do_import = args.import_dataset is not None
     do_prepare = args.prepare or _has_data_source_options(args)
@@ -193,20 +203,22 @@ def _execute_data_actions(args: argparse.Namespace, set_step: Any = None) -> int
         mark("dataset import")
         from roadcls.bundle import import_bundle, verify_dataset_integrity
 
-        print(f"Importing dataset bundle {args.import_dataset} -> {args.data_dir}", flush=True)
+        progress.info(f"Importing dataset bundle {args.import_dataset} -> {args.data_dir}")
         import_result = import_bundle(
             args.import_dataset,
             args.data_dir,
             expected_dataset_id=args.expected_dataset_id,
+            progress=progress,
         )
         _assert_result_ok(import_result, "dataset import")
 
         mark("dataset verification")
-        print(f"Verifying imported dataset at {args.data_dir}...", flush=True)
+        progress.info(f"Verifying imported dataset at {args.data_dir}...")
         verify_result = verify_dataset_integrity(
             args.data_dir,
             check_hashes=True,
             check_readable=args.verify_data,
+            progress=progress,
         )
         _assert_result_ok(verify_result, "dataset verification")
         print(json.dumps(verify_result, indent=2, ensure_ascii=False, default=str), flush=True)
@@ -217,6 +229,9 @@ def _execute_data_actions(args: argparse.Namespace, set_step: Any = None) -> int
         from roadcls.prepare import PrepareConfig, prepare_dataset
 
         cfg_kwargs: dict[str, Any] = {
+            "workers": args.workers,
+            "verbosity": 0 if args.quiet else (2 if args.verbose else 1),
+            "prefetch": not args.no_prefetch,
             "data_dir": args.data_dir,
             "seed": args.seed,
             "short_side": args.short_side,
@@ -239,7 +254,8 @@ def _execute_data_actions(args: argparse.Namespace, set_step: Any = None) -> int
                 cfg_kwargs[key] = value
 
         cfg = PrepareConfig(**cfg_kwargs)
-        print(f"Preparing dataset in {args.data_dir}...", flush=True)
+        if not args.quiet:
+            print(f"Preparing dataset in {args.data_dir}...", file=sys.stderr, flush=True)
         prep_result = prepare_dataset(cfg)
         _assert_result_ok(prep_result, "dataset preparation")
         print(json.dumps(prep_result, indent=2, ensure_ascii=False, default=str), flush=True)
@@ -248,11 +264,12 @@ def _execute_data_actions(args: argparse.Namespace, set_step: Any = None) -> int
         mark("dataset verification")
         from roadcls.bundle import verify_dataset_integrity
 
-        print(f"Verifying dataset integrity at {args.data_dir}...", flush=True)
+        progress.info(f"Verifying dataset integrity at {args.data_dir}...")
         verify_result = verify_dataset_integrity(
             args.data_dir,
             check_hashes=True,
             check_readable=args.verify_data,
+            progress=progress,
         )
         _assert_result_ok(verify_result, "dataset verification")
         if args.expected_dataset_id is not None and isinstance(verify_result, dict):
@@ -267,8 +284,8 @@ def _execute_data_actions(args: argparse.Namespace, set_step: Any = None) -> int
         mark("bundle export")
         from roadcls.bundle import export_bundle
 
-        print(f"Exporting dataset bundle from {args.data_dir} -> {args.export_bundle}", flush=True)
-        export_result = export_bundle(args.data_dir, args.export_bundle)
+        progress.info(f"Exporting dataset bundle from {args.data_dir} -> {args.export_bundle}")
+        export_result = export_bundle(args.data_dir, args.export_bundle, progress=progress)
         _assert_result_ok(export_result, "bundle export")
         print(json.dumps(export_result, indent=2, ensure_ascii=False, default=str), flush=True)
 
@@ -340,6 +357,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=ROOT / "data",
         help="Prepared dataset root directory.",
     )
+    data.add_argument("--workers", type=int, default=0, help="Local image workers (0: auto, capped at 8; 1: serial).")
+    data.add_argument("--no-prefetch", action="store_true", help="Disable download/local-processing overlap.")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("-v", "--verbose", action="store_true", help="Show detailed cache and file logs.")
+    output.add_argument("-q", "--quiet", action="store_true", help="Suppress intermediate data progress; keep results and errors.")
     data.add_argument("--aihub-labels-dir", type=Path, help="Directory containing AIHub annotation ZIPs.")
     data.add_argument("--aihub-zips-dir", type=Path, help="Directory containing AIHub raw image ZIPs/TARs.")
     data.add_argument(
@@ -372,6 +394,8 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
 
+    if args.workers < 0:
+        parser.error("--workers must be >= 0")
     if args.env_only and args.data_only:
         parser.error("--env-only and --data-only cannot be combined")
     if args.no_cache_dir and args.pip_cache_dir is not None:
