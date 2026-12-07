@@ -1,0 +1,1766 @@
+"""Dataset selection, label normalization, image conversion, splitting, and manifest preparation."""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import inspect
+import io
+import json
+import math
+import ntpath
+import os
+import random
+import re
+import shutil
+import tempfile
+import zipfile
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import IO, Any, Mapping, Sequence
+
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from roadcls.aihub_client import (
+    DATASET_KEY,
+    DEFAULT_TREE_CACHE,
+    RemoteFile,
+    check_disk_space,
+    download_tar,
+    extract_and_merge,
+    fetch_tree,
+    human_bytes,
+    load_api_key,
+    parse_tree,
+    select_files,
+)
+from roadcls.config import CLASSES, CONFIG, ROOT, atomic_write_json, atomic_write_text
+from roadcls.data import (
+    ManifestRecord,
+    assign_group_splits,
+    compute_dataset_id,
+    load_manifest,
+    safe_rel_path,
+    validate_manifest,
+    write_manifest,
+)
+from roadcls.rdd2022 import RDD_LICENSE_NOTICE, discover_rdd2022_samples, download_rdd2022_kaggle
+
+TOA_POTHOLE = "Pothole on road"
+TOA_FILLED = "Filled pothole"
+TOA_MANHOLE = "Manhole"
+TOA_CLEAN_MARKERS = {TOA_FILLED, TOA_MANHOLE}
+CRACK_CATEGORY = "Crack"
+
+STAGE_ZIP_COUNTS = {1: 15, 2: 30, 3: 52, 4: 95}
+AIHUB_LICENSE_NOTICE = (
+    "AIHub Dataset 179 (도로장애물/표면 인지 영상(수도권)): requires approved AIHub account key "
+    "(AIHUB_APIKEY); raw AIHub files must not be redistributed outside approved terms."
+)
+
+# Example: V2F_HY_1237_20210128_075105_E_CH2_Seoul_Sun_Highway_Day_42436
+NAME_RE = re.compile(
+    r"^(?P<vehicle>[^_]+)_(?P<device>[A-Za-z]+_\d+)_(?P<date>\d{8})_(?P<time>\d{6})_(?P<deid>[A-Za-z])_"
+    r"(?P<camera>CH\w+?)_(?P<region>[A-Za-z]+)_(?P<weather>[A-Za-z]+)_(?P<road>[A-Za-z]+)_"
+    r"(?P<daytime>[A-Za-z]+)_(?P<frame>\d+)$"
+)
+FALLBACK_DRIVE_RE = re.compile(
+    r"^(?P<vehicle>[A-Za-z0-9]+)_(?:[A-Za-z0-9]+_\d+_)?(?P<date>\d{8})_(?P<time>\d{6})(?:_|$)"
+)
+
+
+@dataclasses.dataclass
+class PrepareConfig:
+    """Configuration controlling dataset acquisition, filtering, conversion, and splitting."""
+
+    data_dir: Path = ROOT / "data"
+    aihub_labels_dir: Path | None = None
+    aihub_zips_dir: Path | None = None
+    aihub_filekeys: tuple[int, ...] = ()
+    aihub_stage: int | None = None
+    download_aihub: bool = False
+    rdd_dir: Path | None = None
+    rdd_download: bool = False
+    seed: int = 123
+    ratios: tuple[float, float, float] = (0.70, 0.15, 0.15)
+    min_pothole_area: float = 0.0
+    max_per_drive: int | None = None
+    aihub_max_samples: int | None = None
+    rdd_max_samples: int | None = None
+    short_side: int = 448
+    jpeg_quality: int = 92
+    upscale_small: bool = False
+    force_stage: bool = False
+    cleanup_temp_downloads: bool = True
+    allow_pothole_with_normal_markers: bool = False
+    allow_obstacles: bool = False
+
+    def __post_init__(self) -> None:
+        self.data_dir = Path(self.data_dir)
+        if self.aihub_labels_dir is not None:
+            self.aihub_labels_dir = Path(self.aihub_labels_dir)
+        if self.aihub_zips_dir is not None:
+            self.aihub_zips_dir = Path(self.aihub_zips_dir)
+        if self.rdd_dir is not None:
+            self.rdd_dir = Path(self.rdd_dir)
+        self.aihub_filekeys = tuple(int(k) for k in self.aihub_filekeys)
+        self.ratios = tuple(float(r) for r in self.ratios)  # type: ignore[assignment]
+        if len(self.ratios) != 3 or any(r < 0 for r in self.ratios) or sum(self.ratios) <= 0:
+            raise ValueError(f"ratios must be three non-negative numbers with positive sum: {self.ratios}")
+        if self.aihub_stage is not None and self.aihub_stage not in STAGE_ZIP_COUNTS:
+            raise ValueError(f"aihub_stage must be one of {sorted(STAGE_ZIP_COUNTS)} or None")
+        if not (0.0 <= self.min_pothole_area <= 1.0):
+            raise ValueError("min_pothole_area must be in [0.0, 1.0]")
+        if self.short_side < 1:
+            raise ValueError("short_side must be >= 1")
+        if not (1 <= self.jpeg_quality <= 100):
+            raise ValueError("jpeg_quality must be in [1, 100]")
+        for name in ("max_per_drive", "aihub_max_samples", "rdd_max_samples"):
+            val = getattr(self, name)
+            if val is not None and val < 1:
+                raise ValueError(f"{name} must be >= 1 when specified")
+
+    def conversion_hash(self) -> str:
+        """Hash of image conversion settings affecting output JPEG bytes."""
+        payload = {
+            "short_side": self.short_side,
+            "jpeg_quality": self.jpeg_quality,
+            "upscale_small": self.upscale_small,
+        }
+        return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+    def policy_dict(self) -> dict[str, Any]:
+        """Return JSON-safe representation of preparation policy (excluding force flags and secrets)."""
+        return {
+            "classes": list(CLASSES),
+            "aihub_filekeys": list(self.aihub_filekeys),
+            "aihub_stage": self.aihub_stage,
+            "download_aihub": self.download_aihub,
+            "rdd_download": self.rdd_download,
+            "seed": self.seed,
+            "ratios": list(self.ratios),
+            "min_pothole_area": self.min_pothole_area,
+            "max_per_drive": self.max_per_drive,
+            "aihub_max_samples": self.aihub_max_samples,
+            "rdd_max_samples": self.rdd_max_samples,
+            "short_side": self.short_side,
+            "jpeg_quality": self.jpeg_quality,
+            "upscale_small": self.upscale_small,
+            "allow_pothole_with_normal_markers": self.allow_pothole_with_normal_markers,
+            "allow_obstacles": self.allow_obstacles,
+            "default_config_seed": CONFIG.seed,
+        }
+
+    def config_hash(self) -> str:
+        """Deterministic SHA-256 hash over preparation policy and input configuration."""
+        payload = {
+            **self.policy_dict(),
+            "data_dir": str(self.data_dir.resolve()),
+            "aihub_labels_dir": str(self.aihub_labels_dir.resolve()) if self.aihub_labels_dir else None,
+            "aihub_zips_dir": str(self.aihub_zips_dir.resolve()) if self.aihub_zips_dir else None,
+            "rdd_dir": str(self.rdd_dir.resolve()) if self.rdd_dir else None,
+        }
+        return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# Shared roadcls.data / roadcls.config contract adapters
+# ---------------------------------------------------------------------------
+
+_RECORD_FIELD_ALIASES: dict[str, tuple[str, ...]] = {
+    "orig_width": ("orig_width", "width"),
+    "orig_height": ("orig_height", "height"),
+    "image_sha256": ("image_sha256", "sha256"),
+    "road_type": ("road_type", "road"),
+    "orig_filekey": ("orig_filekey", "filekey"),
+    "orig_file": ("orig_file", "source_file"),
+    "orig_archive": ("orig_archive", "orig_zip"),
+}
+
+
+def call_safe_rel_path(rel_path: str | Path, data_dir: Path) -> str:
+    """Validate relative path stays inside data_dir via local guard and roadcls.data.safe_rel_path."""
+    raw = str(rel_path).strip()
+    if not raw or "\x00" in raw or raw.startswith(("/", "\\")) or ntpath.splitdrive(raw)[0]:
+        raise ValueError(f"Unsafe or non-relative path: {rel_path!r}")
+    parts = [p for p in re.split(r"[/\\]+", raw) if p]
+    if not parts or any(p == ".." for p in parts):
+        raise ValueError(f"Path traversal rejected: {rel_path!r}")
+    posix = "/".join(p for p in parts if p != ".")
+    root_resolved = Path(data_dir).resolve()
+    target_resolved = (root_resolved / posix).resolve()
+    if target_resolved == root_resolved or not target_resolved.is_relative_to(root_resolved):
+        raise ValueError(f"Path escapes data_dir: {rel_path!r}")
+
+    sig = inspect.signature(safe_rel_path)
+    params = list(sig.parameters.values())
+    if len(params) >= 2 and params[1].name in ("root", "base_dir", "data_dir", "base"):
+        res = safe_rel_path(posix, data_dir)
+    else:
+        res = safe_rel_path(posix)
+    if isinstance(res, Path):
+        return res.resolve().relative_to(root_resolved).as_posix() if res.is_absolute() else res.as_posix()
+    if isinstance(res, str):
+        p = Path(res)
+        return p.resolve().relative_to(root_resolved).as_posix() if p.is_absolute() else p.as_posix()
+    return posix
+
+
+def make_manifest_record(row: Mapping[str, Any]) -> ManifestRecord:
+    """Construct ManifestRecord cleanly while adapting field aliases/extra dicts if present."""
+    if dataclasses.is_dataclass(ManifestRecord):
+        field_names = [f.name for f in dataclasses.fields(ManifestRecord)]
+    else:
+        field_names = [
+            name
+            for name, param in inspect.signature(ManifestRecord).parameters.items()
+            if param.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+        ]
+
+    field_set = set(field_names)
+    kwargs: dict[str, Any] = {}
+    used_keys: set[str] = set()
+
+    for fname in field_names:
+        if fname in row:
+            kwargs[fname] = row[fname]
+            used_keys.add(fname)
+            continue
+        for canonical, aliases in _RECORD_FIELD_ALIASES.items():
+            if fname in aliases:
+                for cand in (canonical, *aliases):
+                    if cand in row:
+                        kwargs[fname] = row[cand]
+                        used_keys.add(cand)
+                        break
+                if fname in kwargs:
+                    break
+
+    for extra_field in ("extra", "meta", "metadata"):
+        if extra_field in field_set and extra_field not in kwargs:
+            kwargs[extra_field] = {k: v for k, v in row.items() if k not in used_keys}
+
+    return ManifestRecord(**kwargs)
+
+
+def record_to_dict(rec: ManifestRecord | Mapping[str, Any]) -> dict[str, Any]:
+    """Convert ManifestRecord or mapping into a normalized dictionary."""
+    if isinstance(rec, Mapping):
+        data = dict(rec)
+    elif hasattr(rec, "to_dict") and callable(rec.to_dict):
+        data = dict(rec.to_dict())
+    elif dataclasses.is_dataclass(rec):
+        data = dataclasses.asdict(rec)
+    else:
+        data = dict(vars(rec))
+
+    for extra_field in ("extra", "meta", "metadata"):
+        extra = data.get(extra_field)
+        if isinstance(extra, Mapping):
+            for k, v in extra.items():
+                data.setdefault(k, v)
+
+    for canonical, aliases in _RECORD_FIELD_ALIASES.items():
+        if canonical not in data or data[canonical] in (None, ""):
+            for alias in aliases:
+                if alias in data and data[alias] not in (None, ""):
+                    data[canonical] = data[alias]
+                    break
+    return data
+
+
+def _set_record_split(rec: ManifestRecord | dict[str, Any], split: str) -> ManifestRecord:
+    if isinstance(rec, Mapping):
+        updated = dict(rec)
+        updated["split"] = split
+        return make_manifest_record(updated)
+    if dataclasses.is_dataclass(rec):
+        return dataclasses.replace(rec, split=split)
+    setattr(rec, "split", split)
+    return rec
+
+
+def call_assign_group_splits(
+    records: Sequence[ManifestRecord],
+    *,
+    ratios: tuple[float, float, float],
+    seed: int,
+) -> tuple[list[ManifestRecord], dict[str, str]]:
+    """Call roadcls.data.assign_group_splits and normalize returned records and group mapping."""
+    res = assign_group_splits(list(records), ratios=ratios, seed=seed)
+    updated_records: list[ManifestRecord]
+    assignments: dict[str, str] = {}
+
+    if isinstance(res, tuple) and len(res) == 2:
+        first, second = res
+        if isinstance(first, Mapping):
+            assignments = {str(k): str(v) for k, v in first.items()}
+            updated_records = list(second)
+        elif isinstance(second, Mapping):
+            updated_records = list(first)
+            assignments = {str(k): str(v) for k, v in second.items()}
+        else:
+            updated_records = list(first)
+    elif isinstance(res, Mapping):
+        assignments = {str(k): str(v) for k, v in res.items()}
+        updated_records = []
+        for rec in records:
+            d = record_to_dict(rec)
+            grp = str(d["group"])
+            pth = str(d["path"])
+            assigned_split = assignments.get(grp) or assignments.get(pth)
+            if not assigned_split:
+                raise RuntimeError(f"Group {grp!r} missing from assign_group_splits output.")
+            updated_records.append(_set_record_split(rec, assigned_split))
+    else:
+        updated_records = [
+            rec if isinstance(rec, ManifestRecord) else make_manifest_record(rec)
+            for rec in res
+        ]
+
+    if not assignments:
+        for rec in updated_records:
+            d = record_to_dict(rec)
+            grp = str(d["group"])
+            sp = str(d["split"])
+            if grp in assignments and assignments[grp] != sp:
+                raise RuntimeError(f"Group leakage detected in split assignment for {grp!r}")
+            assignments[grp] = sp
+
+    return updated_records, dict(sorted(assignments.items()))
+
+
+def call_write_manifest(manifest_path: Path, records: Sequence[ManifestRecord]) -> None:
+    """Invoke roadcls.data.write_manifest handling either (path, records) or (records, path)."""
+    sig = inspect.signature(write_manifest)
+    params = list(sig.parameters.values())
+    if params and params[0].name in ("records", "rows", "items"):
+        write_manifest(list(records), manifest_path)
+    else:
+        write_manifest(manifest_path, list(records))
+
+
+def call_validate_manifest(
+    manifest_path: Path,
+    records: Sequence[ManifestRecord],
+    data_dir: Path,
+    meta_path: Path | None = None,
+) -> list[str]:
+    """Invoke roadcls.data.validate_manifest and normalize any validation failures into error strings."""
+    sig = inspect.signature(validate_manifest)
+    params = list(sig.parameters.values())
+    kwargs: dict[str, Any] = {}
+    pos_args: list[Any] = []
+
+    if params:
+        p0 = params[0]
+        if p0.name in ("records", "rows", "items"):
+            pos_args.append(list(records))
+        elif p0.name in ("data_dir", "root", "base_dir"):
+            pos_args.append(data_dir)
+        else:
+            pos_args.append(manifest_path)
+
+        for p in params[1:]:
+            if p.name in ("data_dir", "root", "base_dir"):
+                kwargs[p.name] = data_dir
+            elif p.name in ("manifest_path", "path", "csv_path"):
+                kwargs[p.name] = manifest_path
+            elif p.name in ("records", "rows", "items"):
+                kwargs[p.name] = list(records)
+            elif p.name == "meta_path" and meta_path is not None and meta_path.is_file():
+                kwargs[p.name] = meta_path
+
+    try:
+        res = validate_manifest(*pos_args, **kwargs)
+    except Exception as exc:
+        return [str(exc)]
+
+    if res is None or res is True:
+        return []
+    if res is False:
+        return ["validate_manifest returned False"]
+    if hasattr(res, "valid") and hasattr(res, "errors"):
+        err_list = [str(e) for e in (getattr(res, "errors") or [])]
+        if not getattr(res, "valid"):
+            return err_list or ["validate_manifest reported invalid manifest"]
+        return err_list
+    if isinstance(res, Mapping):
+        errs = res.get("errors") or []
+        err_list = [str(e) for e in errs]
+        if res.get("ok") is False or res.get("valid") is False or res.get("is_valid") is False:
+            return err_list or ["validate_manifest reported invalid manifest"]
+        return err_list
+    if isinstance(res, (list, tuple, set)):
+        return [str(e) for e in res]
+    return []
+
+
+def call_compute_dataset_id(
+    manifest_path: Path,
+    records: Sequence[ManifestRecord],
+    data_dir: Path,
+    manifest_sha256: str,
+    policy: Mapping[str, Any] | None = None,
+) -> str:
+    """Invoke roadcls.data.compute_dataset_id matching its parameter signature."""
+    sig = inspect.signature(compute_dataset_id)
+    params = list(sig.parameters.values())
+    args: list[Any] = []
+    kwargs: dict[str, Any] = {}
+
+    def _value_for(name: str) -> tuple[bool, Any]:
+        if name in ("manifest_path", "path", "csv_path"):
+            return True, manifest_path
+        if name in ("data_dir", "root", "base_dir"):
+            return True, data_dir
+        if name in ("records", "rows", "items"):
+            return True, list(records)
+        if name in ("manifest_sha256", "sha256"):
+            return True, manifest_sha256
+        if name in ("text", "content", "manifest_text"):
+            return True, manifest_path.read_text(encoding="utf-8")
+        if name == "policy":
+            return True, policy
+        return False, None
+
+    for idx, p in enumerate(params):
+        ok, val = _value_for(p.name)
+        if ok:
+            if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD) and idx == len(args):
+                args.append(val)
+            else:
+                kwargs[p.name] = val
+        elif p.default is inspect.Parameter.empty and idx == 0:
+            args.append(list(records))
+
+    return str(compute_dataset_id(*args, **kwargs))
+
+
+# ---------------------------------------------------------------------------
+# Image conversion
+# ---------------------------------------------------------------------------
+
+
+def convert_image_to_jpeg(
+    src: Path | bytes | IO[bytes],
+    dst: Path,
+    *,
+    short_side: int = 448,
+    quality: int = 92,
+    upscale_small: bool = False,
+) -> tuple[int, int, str]:
+    """Decode image, apply EXIF orientation, resize keeping aspect ratio, write atomic JPEG, verify, hash."""
+    if short_side < 1:
+        raise ValueError("short_side must be >= 1")
+    if not (1 <= quality <= 100):
+        raise ValueError("quality must be in [1, 100]")
+
+    src_arg: Any
+    if isinstance(src, (bytes, bytearray, memoryview)):
+        src_arg = io.BytesIO(bytes(src))
+    elif isinstance(src, (str, Path)):
+        src_arg = Path(src)
+    else:
+        src_arg = src
+
+    try:
+        with Image.open(src_arg) as raw_im:
+            raw_im.load()
+            oriented = ImageOps.exif_transpose(raw_im)
+            orig_w, orig_h = oriented.size
+            if orig_w <= 0 or orig_h <= 0:
+                raise ValueError(f"Image has invalid 0x0 dimensions: {(orig_w, orig_h)}")
+
+            rgb = oriented.convert("RGB")
+            cur_short = min(orig_w, orig_h)
+            if cur_short > short_side or (upscale_small and cur_short < short_side):
+                if orig_w <= orig_h:
+                    new_w = short_side
+                    new_h = max(1, int(round(orig_h * short_side / orig_w)))
+                else:
+                    new_h = short_side
+                    new_w = max(1, int(round(orig_w * short_side / orig_h)))
+                resample = getattr(Image, "Resampling", Image).LANCZOS
+                rgb = rgb.resize((new_w, new_h), resample=resample)
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise ValueError(f"Unreadable or invalid image: {exc}") from exc
+
+    dst = Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=dst.parent,
+            prefix=f".{dst.stem}_",
+            suffix=".jpg.tmp",
+            delete=False,
+        ) as tmp_fh:
+            tmp_path = Path(tmp_fh.name)
+            rgb.save(tmp_fh, format="JPEG", quality=quality, optimize=True)
+            tmp_fh.flush()
+            os.fsync(tmp_fh.fileno())
+        os.replace(tmp_path, dst)
+        tmp_path = None
+    finally:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+    # Verify written JPEG can be reopened and decoded cleanly.
+    try:
+        with Image.open(dst) as check_im:
+            check_im.load()
+            vw, vh = check_im.size
+            if vw <= 0 or vh <= 0:
+                raise ValueError(f"Converted JPEG has invalid dimensions: {(vw, vh)}")
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        dst.unlink(missing_ok=True)
+        raise RuntimeError(f"Converted JPEG failed verification ({dst}): {exc}") from exc
+
+    sha256_hex = hashlib.sha256(dst.read_bytes()).hexdigest()
+    return int(orig_w), int(orig_h), sha256_hex
+
+
+# ---------------------------------------------------------------------------
+# AIHub annotation parsing
+# ---------------------------------------------------------------------------
+
+
+def _infer_aihub_zip_hints(zip_path: Path) -> tuple[str | None, str | None]:
+    """Infer (kind: TOA|CRACK|None, orig_split: train|val|test|None) from annotation zip path."""
+    parts_lower = [p.lower() for p in zip_path.parts]
+    kind: str | None = None
+    split: str | None = None
+    for part in parts_lower:
+        if "toa" in part and kind is None:
+            kind = "TOA"
+        elif "crack" in part and kind is None:
+            kind = "CRACK"
+        if part.startswith("1.train") or part in ("train", "training"):
+            split = "train"
+        elif part.startswith("2.val") or part in ("val", "valid", "validation"):
+            split = "val"
+        elif part.startswith("3.test") or part in ("test", "testing"):
+            split = "test"
+    return kind, split
+
+
+def _parse_aihub_filename(file_name: str) -> dict[str, str | None]:
+    """Extract drive ID and optional environmental attributes from AIHub frame filename."""
+    stem = Path(file_name).stem
+    match = NAME_RE.match(stem)
+    if match:
+        gd = match.groupdict()
+        return {
+            "drive": f"{gd['vehicle']}_{gd['date']}_{gd['time']}",
+            "weather": gd["weather"] or None,
+            "road_type": gd["road"] or None,
+            "daytime": gd["daytime"] or None,
+        }
+    fb = FALLBACK_DRIVE_RE.match(stem)
+    if fb:
+        gd = fb.groupdict()
+        return {
+            "drive": f"{gd['vehicle']}_{gd['date']}_{gd['time']}",
+            "weather": None,
+            "road_type": None,
+            "daytime": None,
+        }
+    return {
+        "drive": stem,
+        "weather": None,
+        "road_type": None,
+        "daytime": None,
+    }
+
+
+def _validate_coco_bbox(bbox: Any, width: float, height: float) -> tuple[tuple[float, float, float, float], float] | None:
+    """Validate COCO [x, y, w, h] bbox and return (canonical_tuple, area_ratio) or None if invalid."""
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return None
+    try:
+        x, y, w, h = (float(v) for v in bbox)
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(v) for v in (x, y, w, h)):
+        return None
+    if w <= 0.0 or h <= 0.0:
+        return None
+
+    cx1 = max(0.0, min(float(width), x))
+    cy1 = max(0.0, min(float(height), y))
+    cx2 = max(0.0, min(float(width), x + w))
+    cy2 = max(0.0, min(float(height), y + h))
+    clipped_area = max(0.0, cx2 - cx1) * max(0.0, cy2 - cy1)
+    if clipped_area <= 0.0:
+        return None
+
+    area_ratio = min(1.0, max(0.0, clipped_area / (float(width) * float(height))))
+    canon = (round(x, 2), round(y, 2), round(w, 2), round(h, 2))
+    return canon, area_ratio
+
+
+def _has_valid_crack_geometry(ann: Mapping[str, Any]) -> bool:
+    """Return True if a CRACK annotation contains valid polyline points or area."""
+    polylines = ann.get("polyline")
+    if isinstance(polylines, list):
+        for line in polylines:
+            if not isinstance(line, (list, tuple)):
+                continue
+            pts = [(x, y) for x, y in zip(line[0::2], line[1::2]) if x is not None and y is not None]
+            if len(pts) >= 2:
+                return True
+    area = ann.get("area")
+    if isinstance(area, (int, float)) and not isinstance(area, bool) and math.isfinite(area) and area > 0:
+        return True
+    bbox = ann.get("bbox")
+    if isinstance(bbox, (list, tuple)) and len(bbox) == 4:
+        return True
+    return False
+
+
+@dataclasses.dataclass(frozen=True)
+class _ParsedToaEntry:
+    status: str
+    orig_split: str | None
+    width: int | None
+    height: int | None
+    zip_name: str
+    pothole_bboxes: tuple[tuple[float, float, float, float], ...]
+    pothole_ratios: tuple[float, ...]
+    has_manhole: bool
+    has_filled: bool
+    has_obstacle: bool
+
+
+def parse_aihub_annotations(
+    annotation_zips: Sequence[Path],
+    *,
+    allow_pothole_with_normal_markers: bool = False,
+    allow_obstacles: bool = False,
+    min_pothole_area: float = 0.0,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Parse AIHub TOA and CRACK annotation ZIPs into normalized candidate frames and exclusion stats."""
+    excluded: dict[str, int] = {
+        "crack_only": 0,
+        "obstacle_present": 0,
+        "label_conflict": 0,
+        "empty_annotation": 0,
+        "invalid_bbox": 0,
+        "invalid_dimensions": 0,
+        "small_pothole_area": 0,
+        "pothole_mixed_markers": 0,
+        "invalid_annotation": 0,
+    }
+
+    toa_entries: dict[str, _ParsedToaEntry | list[_ParsedToaEntry]] = {}
+    crack_seen: dict[str, bool] = {}
+
+    for zip_path in sorted((Path(p) for p in annotation_zips), key=lambda p: p.as_posix()):
+        if not zip_path.is_file():
+            raise FileNotFoundError(f"AIHub annotation zip not found: {zip_path}")
+        zip_kind, zip_split = _infer_aihub_zip_hints(zip_path)
+
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            for member in sorted(zf.namelist()):
+                if not member.lower().endswith(".json"):
+                    continue
+                try:
+                    data = json.loads(zf.read(member).decode("utf-8", errors="replace"))
+                except (json.JSONDecodeError, UnicodeDecodeError, KeyError, zipfile.BadZipFile):
+                    excluded["invalid_annotation"] += 1
+                    continue
+
+                if not isinstance(data, dict) or not isinstance(data.get("images"), dict):
+                    excluded["invalid_annotation"] += 1
+                    continue
+
+                image_info = data["images"]
+                file_name = image_info.get("file_name")
+                if not isinstance(file_name, str) or not file_name.strip():
+                    excluded["invalid_annotation"] += 1
+                    continue
+                file_name = Path(file_name).name
+
+                categories = {
+                    c["id"]: c["name"]
+                    for c in data.get("categories", [])
+                    if isinstance(c, dict) and "id" in c and "name" in c
+                }
+                annotations = data.get("annotations", [])
+                if not isinstance(annotations, list):
+                    excluded["invalid_annotation"] += 1
+                    continue
+
+                # Infer TOA vs CRACK if zip path didn't disambiguate.
+                kind = zip_kind
+                if kind is None:
+                    cat_values = set(categories.values())
+                    desc = str((data.get("info") or {}).get("description", ""))
+                    if cat_values & {TOA_POTHOLE, TOA_MANHOLE, TOA_FILLED} or "_BBOX" in desc:
+                        kind = "TOA"
+                    elif CRACK_CATEGORY in cat_values or "_PLINE" in desc:
+                        kind = "CRACK"
+                    elif any(isinstance(a, dict) and a.get("polyline") for a in annotations):
+                        kind = "CRACK"
+                    else:
+                        kind = "TOA"
+
+                if kind == "CRACK":
+                    has_crack_here = any(
+                        isinstance(ann, dict)
+                        and categories.get(ann.get("category_id"), CRACK_CATEGORY) == CRACK_CATEGORY
+                        and _has_valid_crack_geometry(ann)
+                        for ann in annotations
+                    )
+                    crack_seen[file_name] = crack_seen.get(file_name, False) or has_crack_here
+                    continue
+
+                width = image_info.get("width")
+                height = image_info.get("height")
+                dims_valid = (
+                    isinstance(width, (int, float))
+                    and isinstance(height, (int, float))
+                    and not isinstance(width, bool)
+                    and not isinstance(height, bool)
+                    and math.isfinite(width)
+                    and math.isfinite(height)
+                    and width > 0
+                    and height > 0
+                )
+
+                if not dims_valid:
+                    entry = _ParsedToaEntry(
+                        status="invalid_dimensions",
+                        orig_split=zip_split,
+                        width=None,
+                        height=None,
+                        zip_name=zip_path.name,
+                        pothole_bboxes=(),
+                        pothole_ratios=(),
+                        has_manhole=False,
+                        has_filled=False,
+                        has_obstacle=False,
+                    )
+                else:
+                    w_int = int(width)
+                    h_int = int(height)
+                    pothole_bboxes: list[tuple[float, float, float, float]] = []
+                    pothole_ratios: list[float] = []
+                    has_manhole = False
+                    has_filled = False
+                    has_obstacle = False
+                    has_invalid_bbox = False
+
+                    for ann in annotations:
+                        if not isinstance(ann, dict):
+                            has_invalid_bbox = True
+                            continue
+                        cat_name = categories.get(ann.get("category_id"), str(ann.get("category_id")))
+                        if cat_name == TOA_POTHOLE:
+                            parsed_box = _validate_coco_bbox(ann.get("bbox"), w_int, h_int)
+                            if parsed_box is None:
+                                has_invalid_bbox = True
+                            else:
+                                canon, ratio = parsed_box
+                                pothole_bboxes.append(canon)
+                                pothole_ratios.append(ratio)
+                        elif cat_name == TOA_MANHOLE:
+                            has_manhole = True
+                            if ann.get("bbox"):
+                                if _validate_coco_bbox(ann.get("bbox"), w_int, h_int) is None:
+                                    has_invalid_bbox = True
+                        elif cat_name == TOA_FILLED:
+                            has_filled = True
+                            if ann.get("bbox"):
+                                if _validate_coco_bbox(ann.get("bbox"), w_int, h_int) is None:
+                                    has_invalid_bbox = True
+                        else:
+                            has_obstacle = True
+
+                    if has_invalid_bbox:
+                        status = "invalid_bbox"
+                    elif len(annotations) == 0:
+                        status = "empty"
+                    elif has_obstacle and not allow_obstacles:
+                        status = "obstacle"
+                    elif pothole_bboxes:
+                        if (has_manhole or has_filled) and not allow_pothole_with_normal_markers:
+                            status = "pothole_mixed"
+                        else:
+                            status = "pothole"
+                    elif has_manhole or has_filled:
+                        status = "normal"
+                    else:
+                        status = "empty"
+
+                    entry = _ParsedToaEntry(
+                        status=status,
+                        orig_split=zip_split,
+                        width=w_int,
+                        height=h_int,
+                        zip_name=zip_path.name,
+                        pothole_bboxes=tuple(pothole_bboxes),
+                        pothole_ratios=tuple(pothole_ratios),
+                        has_manhole=has_manhole,
+                        has_filled=has_filled,
+                        has_obstacle=has_obstacle,
+                    )
+
+                existing = toa_entries.get(file_name)
+                if existing is None:
+                    toa_entries[file_name] = entry
+                elif isinstance(existing, list):
+                    existing.append(entry)
+                else:
+                    toa_entries[file_name] = [existing, entry]
+
+    for fn in crack_seen:
+        if fn not in toa_entries:
+            excluded["crack_only"] += 1
+
+    samples: list[dict[str, Any]] = []
+    for file_name in sorted(toa_entries):
+        raw_entry = toa_entries[file_name]
+        entries = raw_entry if isinstance(raw_entry, list) else [raw_entry]
+
+        splits = {e.orig_split for e in entries if e.orig_split is not None}
+        if len(splits) > 1:
+            excluded["label_conflict"] += 1
+            continue
+
+        dims = {(e.width, e.height) for e in entries if e.width is not None and e.height is not None}
+        if len(dims) > 1:
+            excluded["label_conflict"] += 1
+            continue
+
+        statuses = {e.status for e in entries}
+        if len(statuses) > 1:
+            excluded["label_conflict"] += 1
+            continue
+
+        status = next(iter(statuses))
+        if status == "invalid_dimensions":
+            excluded["invalid_dimensions"] += 1
+            continue
+        if status == "invalid_bbox":
+            excluded["invalid_bbox"] += 1
+            continue
+        if status == "empty":
+            excluded["empty_annotation"] += 1
+            continue
+        if status == "obstacle":
+            excluded["obstacle_present"] += 1
+            continue
+        if status == "pothole_mixed":
+            excluded["pothole_mixed_markers"] += 1
+            continue
+
+        if status == "pothole":
+            dedup_boxes: dict[tuple[float, float, float, float], float] = {}
+            for e in entries:
+                for box, ratio in zip(e.pothole_bboxes, e.pothole_ratios):
+                    dedup_boxes[box] = max(dedup_boxes.get(box, 0.0), ratio)
+            max_ratio = float(max(dedup_boxes.values()))
+            if max_ratio < min_pothole_area:
+                excluded["small_pothole_area"] += 1
+                continue
+            label = 1
+            pothole_count = len(dedup_boxes)
+        elif status == "normal":
+            label = 0
+            pothole_count = 0
+            max_ratio = 0.0
+        else:
+            excluded["invalid_annotation"] += 1
+            continue
+
+        meta_name = _parse_aihub_filename(file_name)
+        drive = meta_name["drive"] or Path(file_name).stem
+        orig_split = next(iter(splits), None)
+        orig_w, orig_h = next(iter(dims))
+        zip_names = sorted({e.zip_name for e in entries})
+
+        samples.append(
+            {
+                "source": "aihub",
+                "orig_file": file_name,
+                "orig_zip": zip_names[0],
+                "candidate_zips": tuple(zip_names),
+                "orig_filekey": None,
+                "orig_split": orig_split,
+                "country": "KR",
+                "drive": drive,
+                "group": f"aihub:{drive}",
+                "label": label,
+                "orig_width": orig_w,
+                "orig_height": orig_h,
+                "weather": meta_name["weather"],
+                "daytime": meta_name["daytime"],
+                "road_type": meta_name["road_type"],
+                "has_manhole": any(e.has_manhole for e in entries),
+                "has_filled": any(e.has_filled for e in entries),
+                "has_crack": crack_seen[file_name] if file_name in crack_seen else None,
+                "pothole_count": pothole_count,
+                "max_pothole_area_ratio": max_ratio,
+            }
+        )
+
+    return samples, excluded
+
+
+# ---------------------------------------------------------------------------
+# Sampling, input fingerprinting, and pipeline orchestration
+# ---------------------------------------------------------------------------
+
+
+def _normalize_zip_key(zip_name: str) -> str:
+    """Normalize AIHub annotation/image zip name mismatches (e.g., C.Mainroad -> C_Mainroad)."""
+    if zip_name.startswith("C."):
+        return "C_" + zip_name[2:]
+    return zip_name
+
+
+def _balanced_cap(items: Sequence[dict[str, Any]], limit: int, rng: random.Random) -> list[dict[str, Any]]:
+    """Deterministically cap items to at most `limit` while preserving class balance."""
+    if len(items) <= limit:
+        return list(items)
+    ordered = sorted(items, key=lambda s: (str(s.get("orig_file", "")), int(s["label"])))
+    neg = [s for s in ordered if int(s["label"]) == 0]
+    pos = [s for s in ordered if int(s["label"]) == 1]
+    rng.shuffle(neg)
+    rng.shuffle(pos)
+
+    half = limit // 2
+    take_pos = min(len(pos), half)
+    take_neg = min(len(neg), half)
+    selected_pos = pos[:take_pos]
+    selected_neg = neg[:take_neg]
+
+    rem = limit - (len(selected_pos) + len(selected_neg))
+    if rem > 0:
+        leftover_pos = pos[take_pos:]
+        leftover_neg = neg[take_neg:]
+        if len(leftover_pos) >= len(leftover_neg):
+            extra_pos = min(rem, len(leftover_pos))
+            selected_pos.extend(leftover_pos[:extra_pos])
+            rem -= extra_pos
+            if rem > 0:
+                selected_neg.extend(leftover_neg[:rem])
+        else:
+            extra_neg = min(rem, len(leftover_neg))
+            selected_neg.extend(leftover_neg[:extra_neg])
+            rem -= extra_neg
+            if rem > 0:
+                selected_pos.extend(leftover_pos[:rem])
+
+    combined = selected_pos + selected_neg
+    combined.sort(key=lambda s: (str(s.get("orig_file", "")), int(s["label"])))
+    return combined
+
+
+def _apply_max_per_drive(
+    samples: Sequence[dict[str, Any]],
+    max_per_drive: int | None,
+    rng: random.Random,
+) -> tuple[list[dict[str, Any]], int]:
+    """Deterministically limit AIHub frames per drive group."""
+    if max_per_drive is None:
+        return list(samples), 0
+    by_drive: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for item in samples:
+        by_drive[str(item["group"])].append(item)
+    kept: list[dict[str, Any]] = []
+    dropped = 0
+    for grp in sorted(by_drive):
+        grp_items = sorted(by_drive[grp], key=lambda s: (str(s.get("orig_file", "")), int(s["label"])))
+        if len(grp_items) > max_per_drive:
+            rng.shuffle(grp_items)
+            dropped += len(grp_items) - max_per_drive
+            grp_items = grp_items[:max_per_drive]
+        kept.extend(grp_items)
+    kept.sort(key=lambda s: (str(s.get("orig_file", "")), int(s["label"])))
+    return kept, dropped
+
+
+def _load_stage_filekeys(stage: int) -> tuple[int, ...]:
+    """Load top filekeys for AIHub stage 1..4 from download_order_pothole_only.json."""
+    order_path = ROOT / "data" / "aihub" / "analysis" / "download_order_pothole_only.json"
+    if not order_path.is_file():
+        raise FileNotFoundError(f"AIHub download order file not found: {order_path}")
+    entries = json.loads(order_path.read_text(encoding="utf-8"))
+    if not isinstance(entries, list):
+        raise ValueError(f"Invalid download order format in {order_path}")
+    entries = sorted(entries, key=lambda item: int(item.get("rank", 0)))
+    count = STAGE_ZIP_COUNTS[stage]
+    return tuple(int(item["filekey"]) for item in entries[:count])
+
+
+def _is_annotation_zip_path(path: Path) -> bool:
+    return any("1.annotations" in part.lower() for part in path.parts)
+
+
+def _discover_local_aihub_zips(
+    zips_dir: Path,
+) -> tuple[dict[tuple[str | None, str], Path], dict[str, list[Path]], dict[str, list[tuple[Path, str]]]]:
+    """Index local AIHub image zips by (split, name), normalized zip name, and member basename."""
+    by_split_name: dict[tuple[str | None, str], Path] = {}
+    by_name: dict[str, list[Path]] = defaultdict(list)
+    by_member_name: dict[str, list[tuple[Path, str]]] = defaultdict(list)
+
+    for zpath in sorted(zips_dir.rglob("*.zip")):
+        if not zpath.is_file() or _is_annotation_zip_path(zpath):
+            continue
+        _, split_hint = _infer_aihub_zip_hints(zpath)
+        norm_name = _normalize_zip_key(zpath.name)
+        by_split_name[(split_hint, norm_name)] = zpath
+        by_name[norm_name].append(zpath)
+        try:
+            with zipfile.ZipFile(zpath, "r") as zf:
+                for member in zf.namelist():
+                    lower = member.lower()
+                    if lower.endswith((".png", ".jpg", ".jpeg", ".bmp", ".webp")):
+                        by_member_name[Path(member).name].append((zpath, member))
+        except zipfile.BadZipFile:
+            continue
+    return by_split_name, by_name, by_member_name
+
+
+def _compute_input_fingerprint(
+    cfg: PrepareConfig,
+    annotation_zips: Sequence[Path],
+    resolved_filekeys: Sequence[int],
+) -> str:
+    """Compute fingerprint of all local/remote inputs so state invalidates when inputs change."""
+    payload: dict[str, Any] = {
+        "annotation_zips": [
+            [p.as_posix(), p.stat().st_size, p.stat().st_mtime_ns]
+            for p in sorted(annotation_zips, key=lambda x: x.as_posix())
+            if p.is_file()
+        ],
+        "aihub_zips": [],
+        "aihub_filekeys": list(resolved_filekeys),
+        "rdd_files": [],
+    }
+    if cfg.aihub_zips_dir and cfg.aihub_zips_dir.is_dir():
+        payload["aihub_zips"] = [
+            [p.relative_to(cfg.aihub_zips_dir).as_posix(), p.stat().st_size, p.stat().st_mtime_ns]
+            for p in sorted(cfg.aihub_zips_dir.rglob("*.zip"))
+            if p.is_file() and not _is_annotation_zip_path(p)
+        ]
+    if cfg.rdd_dir and cfg.rdd_dir.is_dir():
+        payload["rdd_files"] = [
+            [p.relative_to(cfg.rdd_dir).as_posix(), p.stat().st_size, p.stat().st_mtime_ns]
+            for p in sorted(cfg.rdd_dir.rglob("*"))
+            if p.is_file() and not p.name.startswith(".")
+        ]
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _safe_zip_member_name(member_name: str) -> None:
+    """Reject zip members with absolute paths, drive prefixes, or path traversal."""
+    if not member_name or "\x00" in member_name or member_name.startswith(("/", "\\")):
+        raise ValueError(f"Unsafe zip member path: {member_name!r}")
+    if ntpath.splitdrive(member_name)[0]:
+        raise ValueError(f"Drive-prefixed zip member path rejected: {member_name!r}")
+    parts = [p for p in re.split(r"[/\\]+", member_name) if p]
+    if any(p == ".." or ":" in p for p in parts):
+        raise ValueError(f"Path traversal in zip member rejected: {member_name!r}")
+
+
+def _unique_jpeg_rel_path(source: str, orig_file: str, country: str | None, used_paths: set[str]) -> str:
+    """Create collision-free relative JPEG path under images/<source>/."""
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(orig_file).stem).strip("._") or "frame"
+    if source == "rdd2022":
+        sub = re.sub(r"[^A-Za-z0-9._-]+", "_", country or "unknown")
+        candidate = f"images/rdd2022/{sub}/{stem}.jpg"
+    else:
+        candidate = f"images/{source}/{stem}.jpg"
+
+    if candidate in used_paths:
+        digest = hashlib.sha256(f"{source}:{orig_file}".encode("utf-8")).hexdigest()[:8]
+        parent = candidate.rsplit("/", 1)[0]
+        candidate = f"{parent}/{stem}_{digest}.jpg"
+    used_paths.add(candidate)
+    return candidate
+
+
+def _find_zip_member_for_sample(
+    file_name: str,
+    member_lookup: Mapping[str, str],
+) -> str | None:
+    """Resolve exact zip member path for a frame filename."""
+    return member_lookup.get(file_name)
+
+
+def _write_checksums(data_dir: Path, manifest_path: Path, rel_paths: Sequence[str]) -> tuple[Path, str]:
+    """Write checksums.sha256 for manifest.csv and all referenced image files."""
+    checksums_path = data_dir / "checksums.sha256"
+    targets = ["manifest.csv", *sorted(set(rel_paths))]
+    lines: list[str] = []
+    for rel in targets:
+        target = (data_dir / rel).resolve()
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+        lines.append(f"{digest}  {rel}")
+    text = "\n".join(lines) + ("\n" if lines else "")
+    atomic_write_text(checksums_path, text)
+    checksums_sha = hashlib.sha256(checksums_path.read_bytes()).hexdigest()
+    return checksums_path, checksums_sha
+
+
+def _cleanup_stale_images(images_dir: Path, keep_rel_paths: set[str], data_dir: Path) -> None:
+    """Remove stale files under data_dir/images not referenced in final manifest."""
+    if not images_dir.is_dir():
+        return
+    for item in sorted(images_dir.rglob("*"), reverse=True):
+        if item.is_file():
+            rel = item.relative_to(data_dir).as_posix()
+            if rel not in keep_rel_paths:
+                item.unlink(missing_ok=True)
+        elif item.is_dir():
+            try:
+                item.rmdir()
+            except OSError:
+                pass
+
+
+def _try_reuse_completed_state(
+    cfg: PrepareConfig,
+    state: Mapping[str, Any],
+    config_hash: str,
+    input_fp: str,
+) -> dict[str, Any] | None:
+    """Return existing summary if state, config, inputs, and on-disk outputs all match and validate."""
+    if cfg.force_stage:
+        return None
+    if not (
+        state.get("completed") is True
+        and state.get("config_hash") == config_hash
+        and state.get("input_fingerprint") == input_fp
+    ):
+        return None
+
+    data_dir = cfg.data_dir
+    manifest_path = data_dir / "manifest.csv"
+    meta_path = data_dir / "dataset_meta.json"
+    checksums_path = data_dir / "checksums.sha256"
+    if not (manifest_path.is_file() and meta_path.is_file() and checksums_path.is_file()):
+        return None
+
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        records = load_manifest(manifest_path)
+    except Exception:
+        return None
+
+    actual_manifest_sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    if meta.get("manifest_sha256") != actual_manifest_sha:
+        return None
+
+    errors = call_validate_manifest(manifest_path, records, data_dir, meta_path=meta_path)
+    if errors:
+        return None
+
+    # Existence and SHA-256 verification for all referenced images.
+    for rec in records:
+        d = record_to_dict(rec)
+        rel = d.get("path")
+        if not rel:
+            return None
+        img_file = data_dir / str(rel)
+        if not img_file.is_file():
+            return None
+        expected_sha = d.get("image_sha256")
+        if expected_sha and hashlib.sha256(img_file.read_bytes()).hexdigest() != str(expected_sha).lower():
+            return None
+
+    return {
+        "dataset_id": meta.get("dataset_id"),
+        "manifest_sha256": actual_manifest_sha,
+        "manifest_path": str(manifest_path),
+        "meta_path": str(meta_path),
+        "checksums_path": str(checksums_path),
+        "counts": meta.get("counts", {}),
+        "excluded_stats": meta.get("excluded_stats", {}),
+        "reused": True,
+    }
+
+
+def prepare_dataset(cfg: PrepareConfig) -> dict[str, Any]:
+    """Run resumable dataset preparation: download/load, filter, convert, dedup, split, validate."""
+    data_dir = cfg.data_dir
+    data_dir.mkdir(parents=True, exist_ok=True)
+    state_path = data_dir / ".prep_state.json"
+    temp_root = data_dir / ".prep_tmp"
+
+    if (
+        cfg.aihub_labels_dir is None
+        and cfg.aihub_zips_dir is None
+        and not cfg.download_aihub
+        and cfg.rdd_dir is None
+        and not cfg.rdd_download
+    ):
+        raise ValueError("No data sources configured: provide AIHub and/or RDD2022 options.")
+
+    # Resolve target AIHub filekeys from explicit filekeys and/or stage.
+    target_filekeys: list[int] = list(cfg.aihub_filekeys)
+    if cfg.aihub_stage is not None:
+        for fk in _load_stage_filekeys(cfg.aihub_stage):
+            if fk not in target_filekeys:
+                target_filekeys.append(fk)
+
+    effective_download_aihub = cfg.download_aihub or (cfg.aihub_zips_dir is None and bool(target_filekeys))
+
+    # Resolve AIHub tree and annotation zips if AIHub is enabled.
+    aihub_enabled = bool(
+        cfg.aihub_labels_dir is not None
+        or cfg.aihub_zips_dir is not None
+        or effective_download_aihub
+        or target_filekeys
+    )
+    remote_by_key: dict[int, RemoteFile] = {}
+    remote_by_split_name: dict[tuple[str | None, str], RemoteFile] = {}
+    remote_by_name: dict[str, list[RemoteFile]] = defaultdict(list)
+
+    if aihub_enabled and (effective_download_aihub or target_filekeys):
+        tree_text, _, _ = fetch_tree(
+            DATASET_KEY,
+            allow_cache=True,
+            cache_path=DEFAULT_TREE_CACHE if DEFAULT_TREE_CACHE.is_file() else None,
+        )
+        all_remote = parse_tree(tree_text)
+        for rf in all_remote:
+            remote_by_key[rf.filekey] = rf
+            if "/2.Images" in rf.path or "2.Images" in rf.path.split("/"):
+                split_hint = "train" if rf.path.startswith("1.") else ("val" if rf.path.startswith("2.") else None)
+                norm = _normalize_zip_key(Path(rf.path).name)
+                remote_by_split_name[(split_hint, norm)] = rf
+                remote_by_name[norm].append(rf)
+
+        if effective_download_aihub and not target_filekeys and cfg.aihub_zips_dir is None:
+            raise ValueError(
+                "download_aihub=True requires aihub_filekeys, aihub_stage, or local aihub_zips_dir."
+            )
+
+    # Locate or download AIHub annotation zips.
+    annotation_zips: list[Path] = []
+    if cfg.aihub_labels_dir is not None:
+        if not cfg.aihub_labels_dir.is_dir():
+            raise FileNotFoundError(f"aihub_labels_dir does not exist: {cfg.aihub_labels_dir}")
+        annotation_zips = sorted(p for p in cfg.aihub_labels_dir.rglob("*.zip") if p.is_file())
+        if not annotation_zips:
+            raise FileNotFoundError(f"No AIHub annotation zip files found in {cfg.aihub_labels_dir}.")
+    elif aihub_enabled:
+        default_labels_dir = data_dir / "aihub" / "labels"
+        if default_labels_dir.is_dir():
+            annotation_zips = sorted(p for p in default_labels_dir.rglob("*.zip") if p.is_file())
+        if not annotation_zips and effective_download_aihub:
+            api_key = load_api_key(ROOT)
+            all_remote = list(remote_by_key.values())
+            ann_remotes = select_files(all_remote, pattern=r"1\.Annotations/")
+            default_labels_dir.mkdir(parents=True, exist_ok=True)
+            marker_dir = default_labels_dir / ".done"
+            marker_dir.mkdir(exist_ok=True)
+            for rf in ann_remotes:
+                marker = marker_dir / str(rf.filekey)
+                if marker.exists():
+                    continue
+                ok, free = check_disk_space(default_labels_dir, max(1, int(rf.size_bytes * 2.5)))
+                if not ok:
+                    raise OSError(
+                        f"Insufficient disk space for annotation {rf.path}: "
+                        f"need ~{human_bytes(rf.size_bytes * 2.5)}, available {human_bytes(free)}"
+                    )
+                tar_tmp = default_labels_dir / f"download_{rf.filekey}.tar"
+                download_tar(rf, api_key, tar_tmp)
+                extract_and_merge(tar_tmp, default_labels_dir)
+                tar_tmp.unlink(missing_ok=True)
+                marker.write_text("ok\n", encoding="utf-8")
+            annotation_zips = sorted(p for p in default_labels_dir.rglob("*.zip") if p.is_file())
+            if not annotation_zips:
+                raise FileNotFoundError(f"No AIHub annotation zip files found in {default_labels_dir}.")
+
+    # Resolve RDD2022 source.
+    rdd_dir = cfg.rdd_dir
+    if cfg.rdd_download:
+        if rdd_dir is None:
+            rdd_dir = data_dir / "rdd2022"
+        has_existing = rdd_dir.is_dir() and any(rdd_dir.iterdir())
+        if cfg.force_stage or not has_existing:
+            download_rdd2022_kaggle(rdd_dir)
+
+    config_hash = cfg.config_hash()
+    conv_hash = cfg.conversion_hash()
+    input_fp = _compute_input_fingerprint(cfg, annotation_zips, target_filekeys)
+
+    existing_state: dict[str, Any] = {}
+    if state_path.is_file():
+        try:
+            loaded = json.loads(state_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                existing_state = loaded
+        except (OSError, json.JSONDecodeError):
+            existing_state = {}
+
+    reused = _try_reuse_completed_state(cfg, existing_state, config_hash, input_fp)
+    if reused is not None:
+        return reused
+
+    # Determine reusable converted-image cache from interrupted or compatible prior run.
+    can_reuse_converted = (
+        not cfg.force_stage
+        and existing_state.get("conversion_hash") == conv_hash
+        and existing_state.get("input_fingerprint") == input_fp
+    )
+    converted_cache: dict[str, dict[str, Any]] = {}
+    if can_reuse_converted and isinstance(existing_state.get("converted"), dict):
+        converted_cache = dict(existing_state["converted"])
+
+    state_payload: dict[str, Any] = {
+        "completed": False,
+        "config_hash": config_hash,
+        "conversion_hash": conv_hash,
+        "input_fingerprint": input_fp,
+        "converted": converted_cache,
+    }
+    atomic_write_json(state_path, state_payload)
+
+    rng = random.Random(cfg.seed)
+    excluded_stats: dict[str, int] = defaultdict(int)
+    converted_records: list[dict[str, Any]] = []
+    used_rel_paths: set[str] = set()
+
+    def _save_progress() -> None:
+        state_payload["converted"] = converted_cache
+        atomic_write_json(state_path, state_payload)
+
+    def _try_cache_hit(cache_key: str, expected_rel: str) -> tuple[int, int, str] | None:
+        cached = converted_cache.get(cache_key)
+        if not isinstance(cached, dict):
+            return None
+        cached_rel = str(cached.get("path", ""))
+        cached_sha = str(cached.get("image_sha256", ""))
+        if cached_rel != expected_rel or not cached_sha:
+            return None
+        disk_path = data_dir / cached_rel
+        if not disk_path.is_file():
+            return None
+        actual_sha = hashlib.sha256(disk_path.read_bytes()).hexdigest()
+        if actual_sha != cached_sha:
+            return None
+        return int(cached["orig_width"]), int(cached["orig_height"]), cached_sha
+
+    # -----------------------------------------------------------------------
+    # Stage A: AIHub candidates -> match zips -> sample -> convert sequentially
+    # -----------------------------------------------------------------------
+    if annotation_zips:
+        aihub_samples, aihub_excl = parse_aihub_annotations(
+            annotation_zips,
+            allow_pothole_with_normal_markers=cfg.allow_pothole_with_normal_markers,
+            allow_obstacles=cfg.allow_obstacles,
+            min_pothole_area=cfg.min_pothole_area,
+        )
+        for k, v in aihub_excl.items():
+            excluded_stats[k] += v
+
+        local_by_sn, local_by_name, local_by_member = (
+            _discover_local_aihub_zips(cfg.aihub_zips_dir)
+            if (cfg.aihub_zips_dir and cfg.aihub_zips_dir.is_dir())
+            else ({}, {}, {})
+        )
+        selected_remote_keys = set(target_filekeys) if effective_download_aihub else set()
+
+        matched_aihub: list[tuple[dict[str, Any], tuple[str, Any]]] = []
+        for s in aihub_samples:
+            orig_split = s["orig_split"]
+            cand_zips = [_normalize_zip_key(z) for z in s["candidate_zips"]]
+            fn = s["orig_file"]
+
+            # 1) Prefer local image zip matching (split, zip_name) or zip_name
+            chosen_local: Path | None = None
+            for zname in cand_zips:
+                if (orig_split, zname) in local_by_sn:
+                    chosen_local = local_by_sn[(orig_split, zname)]
+                    break
+                if len(local_by_name.get(zname, [])) == 1:
+                    chosen_local = local_by_name[zname][0]
+                    break
+            if chosen_local is None and fn in local_by_member:
+                chosen_local = local_by_member[fn][0][0]
+
+            if chosen_local is not None:
+                matched_aihub.append((s, ("local", chosen_local)))
+                continue
+
+            # 2) Otherwise match a scheduled remote filekey if download_aihub=True
+            chosen_remote: RemoteFile | None = None
+            if selected_remote_keys:
+                for zname in cand_zips:
+                    rf = remote_by_split_name.get((orig_split, zname))
+                    if rf is None and len(remote_by_name.get(zname, [])) == 1:
+                        rf = remote_by_name[zname][0]
+                    if rf is not None and rf.filekey in selected_remote_keys:
+                        chosen_remote = rf
+                        break
+
+            if chosen_remote is not None:
+                s["orig_filekey"] = chosen_remote.filekey
+                matched_aihub.append((s, ("remote", chosen_remote)))
+            else:
+                excluded_stats["missing_image_zip"] += 1
+
+        # Apply max_per_drive and aihub_max_samples deterministically
+        matched_dicts = [m[0] for m in matched_aihub]
+        source_by_file = {m[0]["orig_file"]: m[1] for m in matched_aihub}
+
+        capped_drive, dropped_drive = _apply_max_per_drive(matched_dicts, cfg.max_per_drive, rng)
+        excluded_stats["max_per_drive"] += dropped_drive
+
+        if cfg.aihub_max_samples is not None and len(capped_drive) > cfg.aihub_max_samples:
+            before = len(capped_drive)
+            capped_drive = _balanced_cap(capped_drive, cfg.aihub_max_samples, rng)
+            excluded_stats["aihub_max_samples"] += before - len(capped_drive)
+
+        # Group selected frames by image zip source so each zip is processed sequentially.
+        by_local_zip: dict[Path, list[dict[str, Any]]] = defaultdict(list)
+        by_remote_key: dict[int, tuple[RemoteFile, list[dict[str, Any]]]] = {}
+        for s in capped_drive:
+            kind, target = source_by_file[s["orig_file"]]
+            if kind == "local":
+                by_local_zip[target].append(s)
+            else:
+                rf: RemoteFile = target
+                if rf.filekey not in by_remote_key:
+                    by_remote_key[rf.filekey] = (rf, [])
+                by_remote_key[rf.filekey][1].append(s)
+
+        def _process_zip_frames(
+            zip_path: Path,
+            frames: Sequence[dict[str, Any]],
+            filekey: int | None,
+            *,
+            ignore_missing: bool = False,
+        ) -> list[dict[str, Any]]:
+            unresolved: list[dict[str, Any]] = []
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                member_lookup: dict[str, str] = {}
+                for m in zf.namelist():
+                    if not m.endswith("/"):
+                        _safe_zip_member_name(m)
+                        member_lookup[Path(m).name] = m
+
+                for idx, s in enumerate(frames, 1):
+                    cache_key = f"aihub:{s['orig_file']}"
+                    member = _find_zip_member_for_sample(s["orig_file"], member_lookup)
+                    if member is None and ignore_missing:
+                        unresolved.append(s)
+                        continue
+                    rel = _unique_jpeg_rel_path("aihub", s["orig_file"], s.get("country"), used_rel_paths)
+                    rel = call_safe_rel_path(rel, data_dir)
+                    cached = _try_cache_hit(cache_key, rel)
+                    if cached is not None:
+                        ow, oh, sha = cached
+                    else:
+                        if member is None:
+                            excluded_stats["missing_image_in_zip"] += 1
+                            continue
+                        try:
+                            img_bytes = zf.read(member)
+                            ow, oh, sha = convert_image_to_jpeg(
+                                img_bytes,
+                                data_dir / rel,
+                                short_side=cfg.short_side,
+                                quality=cfg.jpeg_quality,
+                                upscale_small=cfg.upscale_small,
+                            )
+                        except (ValueError, RuntimeError, zipfile.BadZipFile):
+                            excluded_stats["unreadable_image"] += 1
+                            continue
+                        converted_cache[cache_key] = {
+                            "path": rel,
+                            "orig_width": ow,
+                            "orig_height": oh,
+                            "image_sha256": sha,
+                        }
+                        if idx % 50 == 0:
+                            _save_progress()
+
+                    rec = dict(s)
+                    rec.pop("candidate_zips", None)
+                    rec["path"] = rel
+                    rec["orig_width"] = ow
+                    rec["orig_height"] = oh
+                    rec["image_sha256"] = sha
+                    if filekey is not None:
+                        rec["orig_filekey"] = filekey
+                    converted_records.append(rec)
+            return unresolved
+
+        for zpath in sorted(by_local_zip):
+            _process_zip_frames(zpath, by_local_zip[zpath], filekey=None)
+            _save_progress()
+
+        if by_remote_key:
+            api_key = load_api_key(ROOT)
+            temp_root.mkdir(parents=True, exist_ok=True)
+            for fkey in sorted(by_remote_key):
+                rf, frames = by_remote_key[fkey]
+                # Skip download completely if every frame in this zip is already cached & verified.
+                probe_used = set(used_rel_paths)
+                probe_hits: list[tuple[dict[str, Any], str, tuple[int, int, str]] | None] = []
+                for s in frames:
+                    probe_rel = call_safe_rel_path(
+                        _unique_jpeg_rel_path("aihub", s["orig_file"], s.get("country"), probe_used),
+                        data_dir,
+                    )
+                    hit = _try_cache_hit(f"aihub:{s['orig_file']}", probe_rel)
+                    probe_hits.append((s, probe_rel, hit) if hit is not None else None)
+                if all(item is not None for item in probe_hits):
+                    used_rel_paths.update(probe_used)
+                    for item in probe_hits:
+                        assert item is not None
+                        s, rel, (ow, oh, sha) = item
+                        rec = dict(s)
+                        rec.pop("candidate_zips", None)
+                        rec["path"] = rel
+                        rec["orig_width"] = ow
+                        rec["orig_height"] = oh
+                        rec["image_sha256"] = sha
+                        rec["orig_filekey"] = fkey
+                        converted_records.append(rec)
+                    continue
+
+                stage_dir = temp_root / f"key_{fkey}"
+                stage_dir.mkdir(parents=True, exist_ok=True)
+                estimated = max(1024 * 1024, int(rf.size_bytes * 2.5))
+                ok, free = check_disk_space(stage_dir, estimated)
+                if not ok:
+                    raise OSError(
+                        f"Insufficient disk space to download and extract {rf.path}: "
+                        f"need ~{human_bytes(estimated)}, available {human_bytes(free)}"
+                    )
+                tar_path = stage_dir / f"download_{fkey}.tar"
+                download_tar(rf, api_key, tar_path)
+                merged_outputs = extract_and_merge(tar_path, stage_dir / "merged")
+                if cfg.cleanup_temp_downloads:
+                    tar_path.unlink(missing_ok=True)
+                zip_outputs = [p for p in merged_outputs if p.suffix.lower() == ".zip"]
+                pending_frames = list(frames)
+                for idx_z, zp in enumerate(zip_outputs):
+                    is_last = idx_z == len(zip_outputs) - 1
+                    pending_frames = _process_zip_frames(
+                        zp,
+                        pending_frames,
+                        filekey=fkey,
+                        ignore_missing=not is_last,
+                    )
+                _save_progress()
+                if cfg.cleanup_temp_downloads:
+                    shutil.rmtree(stage_dir, ignore_errors=True)
+
+    # -----------------------------------------------------------------------
+    # Stage B: RDD2022 discovery and conversion
+    # -----------------------------------------------------------------------
+    if rdd_dir is not None:
+        rdd_samples, rdd_stats = discover_rdd2022_samples(rdd_dir)
+        for key in ("excluded_missing_label", "excluded_invalid_label", "excluded_unreadable_image"):
+            excluded_stats[key] += rdd_stats.get(key, 0)
+
+        if cfg.min_pothole_area > 0.0:
+            kept_rdd: list[dict[str, Any]] = []
+            for s in rdd_samples:
+                if s["label"] == 1 and s["max_pothole_area_ratio"] < cfg.min_pothole_area:
+                    excluded_stats["small_pothole_area"] += 1
+                    continue
+                kept_rdd.append(s)
+            rdd_samples = kept_rdd
+
+        if cfg.rdd_max_samples is not None and len(rdd_samples) > cfg.rdd_max_samples:
+            before = len(rdd_samples)
+            rdd_samples = _balanced_cap(rdd_samples, cfg.rdd_max_samples, rng)
+            excluded_stats["rdd_max_samples"] += before - len(rdd_samples)
+
+        for idx, s in enumerate(rdd_samples, 1):
+            rel = _unique_jpeg_rel_path("rdd2022", s["orig_file"], s.get("country"), used_rel_paths)
+            rel = call_safe_rel_path(rel, data_dir)
+            cache_key = f"rdd2022:{s['orig_file']}"
+            cached = _try_cache_hit(cache_key, rel)
+            if cached is not None:
+                ow, oh, sha = cached
+            else:
+                try:
+                    ow, oh, sha = convert_image_to_jpeg(
+                        s["image_path"],
+                        data_dir / rel,
+                        short_side=cfg.short_side,
+                        quality=cfg.jpeg_quality,
+                        upscale_small=cfg.upscale_small,
+                    )
+                except (ValueError, RuntimeError):
+                    excluded_stats["excluded_unreadable_image"] += 1
+                    continue
+                converted_cache[cache_key] = {
+                    "path": rel,
+                    "orig_width": ow,
+                    "orig_height": oh,
+                    "image_sha256": sha,
+                }
+                if idx % 50 == 0:
+                    _save_progress()
+
+            rec = dict(s)
+            rec.pop("image_path", None)
+            rec.pop("annotation_path", None)
+            rec.pop("annotation_format", None)
+            rec["path"] = rel
+            rec["orig_width"] = ow
+            rec["orig_height"] = oh
+            rec["image_sha256"] = sha
+            converted_records.append(rec)
+        _save_progress()
+
+    if not converted_records:
+        raise RuntimeError("No valid samples remained after filtering and image conversion.")
+
+    # -----------------------------------------------------------------------
+    # Stage C: Cross-source/name image SHA-256 deduplication before splitting
+    # -----------------------------------------------------------------------
+    by_sha: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for rec in sorted(converted_records, key=lambda r: (r["source"], r["orig_file"], r["path"])):
+        by_sha[str(rec["image_sha256"])].append(rec)
+
+    deduped_rows: list[dict[str, Any]] = []
+    for sha, group_recs in sorted(by_sha.items()):
+        labels = {int(r["label"]) for r in group_recs}
+        if len(labels) > 1:
+            excluded_stats["duplicate_image_label_conflict"] += len(group_recs)
+            continue
+        deduped_rows.append(group_recs[0])
+        if len(group_recs) > 1:
+            excluded_stats["duplicate_image_sha256"] += len(group_recs) - 1
+
+    if not deduped_rows:
+        raise RuntimeError("No valid samples remained after duplicate image resolution.")
+
+    # Prune any images on disk not referenced by final deduplicated records.
+    keep_paths = {str(r["path"]) for r in deduped_rows}
+    _cleanup_stale_images(data_dir / "images", keep_paths, data_dir)
+
+    # -----------------------------------------------------------------------
+    # Stage D: Group-level split assignment, manifest/meta/checksums, validation
+    # -----------------------------------------------------------------------
+    pre_split_records = [make_manifest_record({**row, "split": ""}) for row in deduped_rows]
+    split_records, split_assignments = call_assign_group_splits(
+        pre_split_records,
+        ratios=cfg.ratios,
+        seed=cfg.seed,
+    )
+
+    policy = cfg.policy_dict()
+    manifest_path = data_dir / "manifest.csv"
+    call_write_manifest(manifest_path, split_records)
+    manifest_sha256 = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    dataset_id = call_compute_dataset_id(
+        manifest_path,
+        split_records,
+        data_dir,
+        manifest_sha256,
+        policy=policy,
+    )
+
+    final_dicts = [record_to_dict(r) for r in split_records]
+    final_rel_paths = [call_safe_rel_path(str(d["path"]), data_dir) for d in final_dicts]
+    checksums_path, checksums_sha256 = _write_checksums(data_dir, manifest_path, final_rel_paths)
+
+    by_split: dict[str, int] = defaultdict(int)
+    by_label: dict[str, int] = defaultdict(int)
+    by_source: dict[str, int] = defaultdict(int)
+    by_source_split_label: dict[str, dict[str, dict[str, int]]] = {}
+    rdd_countries: dict[str, int] = defaultdict(int)
+    groups: set[str] = set()
+
+    for d in final_dicts:
+        sp = str(d["split"])
+        lbl_int = int(d["label"])
+        lbl_name = CLASSES[lbl_int] if 0 <= lbl_int < len(CLASSES) else str(lbl_int)
+        src = str(d["source"])
+        grp = str(d["group"])
+        groups.add(grp)
+        by_split[sp] += 1
+        by_label[lbl_name] += 1
+        by_source[src] += 1
+        src_bucket = by_source_split_label.setdefault(src, {})
+        sp_bucket = src_bucket.setdefault(sp, {name: 0 for name in CLASSES})
+        sp_bucket[lbl_name] = sp_bucket.get(lbl_name, 0) + 1
+        if src == "rdd2022":
+            rdd_countries[str(d.get("country") or "unknown")] += 1
+
+    counts = {
+        "total": len(final_dicts),
+        "by_split": dict(sorted(by_split.items())),
+        "by_label": dict(sorted(by_label.items())),
+        "by_source": dict(sorted(by_source.items())),
+        "by_source_split_label": by_source_split_label,
+        "group_count": len(groups),
+        "rdd2022_by_country": dict(sorted(rdd_countries.items())),
+    }
+
+    notices: list[str] = []
+    if by_source.get("aihub"):
+        notices.append(AIHUB_LICENSE_NOTICE)
+    if by_source.get("rdd2022"):
+        notices.append(RDD_LICENSE_NOTICE)
+
+    meta_path = data_dir / "dataset_meta.json"
+    dataset_meta = {
+        "dataset_id": dataset_id,
+        "manifest_sha256": manifest_sha256,
+        "checksums_sha256": checksums_sha256,
+        "classes": list(CLASSES),
+        "positive_label": 1,
+        "positive_class": CLASSES[1],
+        "policy": policy,
+        "config_hash": config_hash,
+        "counts": counts,
+        "excluded_stats": dict(sorted(excluded_stats.items())),
+        "split_assignments": split_assignments,
+        "notices": notices,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    atomic_write_json(meta_path, dataset_meta)
+
+    validation_errors = call_validate_manifest(
+        manifest_path,
+        split_records,
+        data_dir,
+        meta_path=meta_path,
+    )
+    if validation_errors:
+        raise RuntimeError(
+            "Prepared dataset failed manifest validation: " + "; ".join(validation_errors)
+        )
+
+    if cfg.cleanup_temp_downloads and temp_root.is_dir():
+        shutil.rmtree(temp_root, ignore_errors=True)
+
+    state_payload.update(
+        {
+            "completed": True,
+            "dataset_id": dataset_id,
+            "manifest_sha256": manifest_sha256,
+            "converted": converted_cache,
+        }
+    )
+    atomic_write_json(state_path, state_payload)
+
+    return {
+        "dataset_id": dataset_id,
+        "manifest_sha256": manifest_sha256,
+        "manifest_path": str(manifest_path),
+        "meta_path": str(meta_path),
+        "checksums_path": str(checksums_path),
+        "counts": counts,
+        "excluded_stats": dict(sorted(excluded_stats.items())),
+        "reused": False,
+    }

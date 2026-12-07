@@ -1,452 +1,468 @@
-"""Create a local environment, install dependencies, and optionally train."""
+"""Unified environment setup and dataset preparation/verification entrypoint.
+
+Works regardless of current working directory and never starts training.
+Use `jobs.py` to launch and manage training experiments.
+"""
+
+from __future__ import annotations
 
 import argparse
-import ctypes
 import json
 import os
 from pathlib import Path
-import platform
-import re
-import shutil
 import subprocess
 import sys
-import tempfile
+from typing import Any
 from urllib.error import URLError
-from urllib.request import urlopen
 
 
 ROOT = Path(__file__).resolve().parent
-TORCH_INDEX = "https://download.pytorch.org/whl"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from roadcls.env import (  # noqa: E402
+    ROOT as ENV_ROOT,
+    setup_environment,
+    validate_backend,
+    venv_python_path,
+)
 
 
-CUDA_VERSION_RE = re.compile(r"CUDA\s+Version\s*:\s*(\d+)\.(\d+)", re.IGNORECASE)
-
-
-def nvidia_smi_paths():
-    """PATH에 없더라도 OS별 기본 설치 위치의 nvidia-smi를 찾는다."""
-    candidates = [shutil.which("nvidia-smi")]
-    if sys.platform == "win32":
-        system_root = os.environ.get("SystemRoot", r"C:\Windows")
-        program_files = os.environ.get("ProgramFiles", r"C:\Program Files")
-        candidates += [Path(system_root) / "System32" / "nvidia-smi.exe",
-                       Path(program_files) / "NVIDIA Corporation" / "NVSMI" / "nvidia-smi.exe"]
-    else:
-        candidates += ["/usr/bin/nvidia-smi", "/usr/lib/wsl/lib/nvidia-smi",
-                       "/usr/local/nvidia/bin/nvidia-smi"]
-    paths = []
-    for candidate in candidates:
-        if candidate and Path(candidate).is_file():
-            resolved = str(Path(candidate).resolve())
-            if resolved not in paths:
-                paths.append(resolved)
-    return paths
-
-
-def cuda_from_nvidia_smi(notes):
-    paths = nvidia_smi_paths()
-    if not paths:
-        notes.append("nvidia-smi not found on PATH or default locations")
-    for executable in paths:
-        # 기본 표 형식과 -q 상세 형식을 모두 시도한다.
-        for extra in ([], ["-q"]):
-            command = [executable, *extra]
+def _parse_filekeys(raw_values: list[str] | None) -> tuple[int, ...] | None:
+    if not raw_values:
+        return None
+    keys: list[int] = []
+    for item in raw_values:
+        for token in item.split(","):
+            part = token.strip()
+            if not part:
+                continue
             try:
-                result = subprocess.run(command, capture_output=True, text=True, timeout=30,
-                                        errors="replace", check=False)
-            except (OSError, subprocess.TimeoutExpired) as exc:
-                notes.append(f"{subprocess.list2cmdline(command)}: {exc}")
-                continue
-            # 경고로 종료 코드가 0이 아니어도 버전이 출력됐다면 사용한다.
-            match = CUDA_VERSION_RE.search(result.stdout + result.stderr)
-            if match:
-                if result.returncode != 0:
-                    print(f"nvidia-smi exited with {result.returncode}, "
-                          "but reported a CUDA version; using it.", flush=True)
-                return tuple(map(int, match.groups()))
-            output = (result.stdout + result.stderr).strip().splitlines()
-            notes.append(f"{subprocess.list2cmdline(command)} (exit {result.returncode}): "
-                         f"{output[0] if output else 'no output'}")
-    return None
+                key = int(part)
+            except ValueError as exc:
+                raise ValueError(f"Invalid filekey '{part}' in --aihub-filekeys (expected integer)") from exc
+            if key <= 0:
+                raise ValueError(f"Filekey must be positive, got {key}")
+            if key not in keys:
+                keys.append(key)
+    if not keys:
+        raise ValueError("--aihub-filekeys was provided without any valid integer keys")
+    return tuple(keys)
 
 
-def cuda_from_driver_library(notes):
-    """nvidia-smi 없이 드라이버 라이브러리의 cuDriverGetVersion으로 확인한다."""
+def _resolve_optional_path(path: Path | None) -> Path | None:
+    return path.resolve() if path is not None else None
+
+
+def _norm_exe(path: Path) -> str:
+    resolved = os.path.abspath(str(path))
+    return os.path.normcase(resolved) if sys.platform == "win32" else resolved
+
+
+def _running_in_venv(project_root: Path) -> bool:
+    venv_py = venv_python_path(project_root)
+    if _norm_exe(Path(sys.executable)) == _norm_exe(venv_py):
+        return True
+    venv_dir = os.path.abspath(str(project_root / ".venv"))
+    prefix_dir = os.path.abspath(sys.prefix)
     if sys.platform == "win32":
-        names = ["nvcuda.dll"]
-        loader = getattr(ctypes, "WinDLL", ctypes.CDLL)
-    else:
-        names = ["libcuda.so.1", "libcuda.so", "/usr/lib/wsl/lib/libcuda.so.1"]
-        loader = ctypes.CDLL
-    for name in names:
-        try:
-            library = loader(name)
-        except OSError:
-            continue
-        version = ctypes.c_int()
-        status = library.cuDriverGetVersion(ctypes.byref(version))
-        if status == 0 and version.value > 0:
-            return version.value // 1000, (version.value % 1000) // 10
-        notes.append(f"{name}: cuDriverGetVersion returned {status}")
-    notes.append(f"CUDA driver library not loadable ({', '.join(names)})")
-    return None
+        return os.path.normcase(prefix_dir) == os.path.normcase(venv_dir)
+    return prefix_dir == venv_dir
 
 
-def detect_cuda_limit():
-    """드라이버가 지원하는 최대 CUDA 버전을 반환한다. nvidia-smi → 드라이버 라이브러리 순."""
-    notes = []
-    limit = cuda_from_nvidia_smi(notes) or cuda_from_driver_library(notes)
-    if limit is None:
-        print("CUDA detection details:", *(f"  - {note}" for note in notes),
-              sep="\n", flush=True)
-    return limit
+def _has_data_source_options(args: argparse.Namespace) -> bool:
+    return any(
+        [
+            args.aihub_labels_dir is not None,
+            args.aihub_zips_dir is not None,
+            args.aihub_filekeys is not None,
+            args.aihub_stage is not None,
+            args.rdd_dir is not None,
+            args.rdd_download,
+        ]
+    )
 
 
-def cuda_tags_for_driver():
-    """드라이버가 지원하는 공식 CUDA 인덱스 태그를 최신순으로 반환한다."""
-    limit = detect_cuda_limit()
-    if limit is None:
-        return None
-    print(f"Driver supports CUDA up to {limit[0]}.{limit[1]}", flush=True)
-    with urlopen(f"{TORCH_INDEX}/", timeout=30) as response:
-        listing = response.read().decode("utf-8")
-    tags = set(re.findall(r'href=[\"\'](?:[^\"\']*/)?(cu\d{2,})/?[\"\']', listing))
-
-    def version(tag):
-        digits = tag[2:]
-        return int(digits[:-1]), int(digits[-1])
-    tags = [tag for tag in sorted(tags, key=version, reverse=True) if version(tag) <= limit]
-    if not tags:
-        raise RuntimeError("No official CUDA index matches the driver. Update the driver "
-                           "or explicitly select --torch-backend cpu.")
-    return tags
+def _has_explicit_data_action(args: argparse.Namespace) -> bool:
+    return any(
+        [
+            args.import_dataset is not None,
+            args.prepare,
+            _has_data_source_options(args),
+            args.export_bundle is not None,
+            args.verify_data,
+        ]
+    )
 
 
-def torch_candidates(backend):
-    """(태그, 인덱스 URL, 휠 파일명의 로컬 버전 태그) 후보를 우선순위 순으로 반환한다."""
-    if backend == "cpu":
-        if sys.platform == "darwin":
-            return [("cpu", "https://pypi.org/simple", None)]
-        return [("cpu", f"{TORCH_INDEX}/cpu", "cpu")]
-    if backend != "auto":
-        return [(backend, f"{TORCH_INDEX}/{backend}", backend)]
-    tags = cuda_tags_for_driver() if sys.platform != "darwin" else None
-    if tags is None:
-        print("NVIDIA CUDA driver not detected; selecting CPU/default platform wheels. "
-              "If a GPU is installed, pass --torch-backend cuXXX (e.g. cu130).", flush=True)
-        return torch_candidates("cpu")
-    return [(tag, f"{TORCH_INDEX}/{tag}", tag) for tag in tags]
+def _build_delegated_data_args(args: argparse.Namespace) -> list[str]:
+    forwarded = ["--data-only", "--in-process", "--data-dir", str(args.data_dir)]
+    if args.verify_data:
+        forwarded.append("--verify-data")
+    if args.prepare:
+        forwarded.append("--prepare")
+    if args.export_bundle is not None:
+        forwarded.extend(["--export-bundle", str(args.export_bundle)])
+    if args.import_dataset is not None:
+        forwarded.extend(["--import-dataset", str(args.import_dataset)])
+    if args.expected_dataset_id is not None:
+        forwarded.extend(["--expected-dataset-id", args.expected_dataset_id])
+    if args.aihub_labels_dir is not None:
+        forwarded.extend(["--aihub-labels-dir", str(args.aihub_labels_dir)])
+    if args.aihub_zips_dir is not None:
+        forwarded.extend(["--aihub-zips-dir", str(args.aihub_zips_dir)])
+    if args.aihub_filekeys is not None:
+        forwarded.extend(["--aihub-filekeys", ",".join(str(k) for k in args.aihub_filekeys)])
+    if args.aihub_stage is not None:
+        forwarded.extend(["--aihub-stage", str(args.aihub_stage)])
+    if args.rdd_dir is not None:
+        forwarded.extend(["--rdd-dir", str(args.rdd_dir)])
+    if args.rdd_download:
+        forwarded.append("--rdd-download")
+    forwarded.extend(["--seed", str(args.seed)])
+    if args.min_pothole_area is not None:
+        forwarded.extend(["--min-pothole-area", str(args.min_pothole_area)])
+    if args.max_per_drive is not None:
+        forwarded.extend(["--max-per-drive", str(args.max_per_drive)])
+    forwarded.extend(["--short-side", str(args.short_side)])
+    forwarded.extend(["--jpeg-quality", str(args.jpeg_quality)])
+    if args.upscale_small:
+        forwarded.append("--upscale-small")
+    if args.force_stage:
+        forwarded.append("--force-stage")
+    return forwarded
 
 
-# ------------------------------------------------------------ platform / wheels
-def version_key(text):
-    return tuple(int(part) for part in re.findall(r"\d+", text))
+def _assert_result_ok(result: Any, step_name: str) -> None:
+    if isinstance(result, dict):
+        if result.get("ok") is False or result.get("valid") is False:
+            detail = result.get("errors") or result.get("error") or result.get("reason") or result
+            raise RuntimeError(f"Step '{step_name}' failed: {detail}")
 
 
-def platform_supports(platform_tag):
-    """휠의 플랫폼 태그를 이 OS·아키텍처에서 설치할 수 있는지 판단한다."""
-    machine = platform.machine().lower()
-    if sys.platform == "win32":
-        expected = {"amd64": "win_amd64", "x86_64": "win_amd64", "arm64": "win_arm64"}
-        return platform_tag == expected.get(machine)
-    if sys.platform.startswith("linux"):
-        arch = {"amd64": "x86_64", "arm64": "aarch64"}.get(machine, machine)
-        legacy = {"manylinux1": (2, 5), "manylinux2010": (2, 12), "manylinux2014": (2, 17)}
-        match = re.fullmatch(rf"manylinux_(\d+)_(\d+)_{arch}", platform_tag)
-        if match:
-            required = tuple(map(int, match.groups()))
+def _print_env_summary(state: dict[str, Any]) -> None:
+    ver = state["verification"]
+    py = ver["python"]
+    torch_info = ver["torch"]
+    smoke = ver["tensor_smoke"]
+    gpu_desc = ", ".join(torch_info.get("device_names") or []) or "CPU"
+    print(
+        f"Environment {state['action']}: Python {py['version']} ({py['abi']}), "
+        f"PyTorch {torch_info['torch_version']}, CUDA={torch_info['cuda_version']}, "
+        f"device={smoke['device']} ({gpu_desc})",
+        flush=True,
+    )
+    print(f"Environment state written to: {Path(state['project_root']) / 'logs' / 'env_state.json'}", flush=True)
+
+
+def _print_next_steps(data_dir: Path) -> None:
+    print(f"No prepared dataset manifest found at: {data_dir / 'manifest.csv'}", flush=True)
+    print("Next steps (build.py never invents data or starts training):", flush=True)
+    print("  1. Prepare dataset from raw sources:", flush=True)
+    print("     python build.py --prepare --aihub-stage 1 --rdd-download", flush=True)
+    print("  2. Or import a prepared dataset bundle:", flush=True)
+    print("     python build.py --import-dataset <BUNDLE_PATH>", flush=True)
+
+
+def _execute_data_actions(args: argparse.Namespace, set_step: Any = None) -> int:
+    """Execute requested data actions in-process and return exit code."""
+    def mark(name: str) -> None:
+        if set_step is not None:
+            set_step(name)
+
+    mark("data initialization")
+    do_import = args.import_dataset is not None
+    do_prepare = args.prepare or _has_data_source_options(args)
+    do_export = args.export_bundle is not None
+    do_verify = args.verify_data
+    manifest_path = args.data_dir / "manifest.csv"
+
+    if not any((do_import, do_prepare, do_export, do_verify)):
+        if manifest_path.is_file():
+            do_verify = True
+        elif args.data_only:
+            raise RuntimeError(
+                f"No dataset manifest found at {manifest_path} and no data action was specified. "
+                "Pass `--prepare` (with source flags) or `--import-dataset <PATH>`."
+            )
         else:
-            name, _, tag_arch = platform_tag.partition("_")
-            if name not in legacy or tag_arch != arch:
-                return False
-            required = legacy[name]
-        libc, glibc = platform.libc_ver()
-        return libc == "glibc" and version_key(glibc)[:2] >= required
-    if sys.platform == "darwin":
-        match = re.fullmatch(r"macosx_(\d+)_(\d+)_(\w+)", platform_tag)
-        if not match:
-            return False
-        arch = "arm64" if machine == "arm64" else "x86_64"
-        current = version_key(platform.mac_ver()[0])[:2]
-        return (match.group(3) in (arch, "universal2")
-                and current >= (int(match.group(1)), int(match.group(2))))
-    return False
-
-
-WHEEL_RE = re.compile(
-    r"(?P<name>torch|torchvision)-(?P<version>\d+(?:\.\d+)*)(?:\+(?P<local>[\w.]+))?"
-    r"-(?P<python>cp\d+)-(?P<abi>cp\d+t?)-(?P<platform>[\w.]+)\.whl")
-
-
-def available_wheels(index, local):
-    """{패키지: {abi: [버전...]}} — 이 플랫폼에 설치 가능한 휠만 모은다."""
-    wheels = {}
-    for package in ("torch", "torchvision"):
-        with urlopen(f"{index}/{package}/", timeout=60) as response:
-            listing = response.read().decode("utf-8", errors="replace")
-        found = {}
-        for match in WHEEL_RE.finditer(listing):
-            if (match["name"] != package or match["local"] != local
-                    or not any(platform_supports(tag) for tag in match["platform"].split("."))):
-                continue
-            found.setdefault(match["abi"], set()).add(match["version"])
-        wheels[package] = found
-    return wheels
-
-
-def torch_pair(wheels, abi):
-    """해당 ABI에서 서로 맞는 최신 (torch, torchvision) 버전 쌍.
-
-    torchvision 0.N은 torch 2.(N-15)와 짝을 이룬다 (0.15 <-> 2.0부터 유지되는 규칙).
-    """
-    torch_versions = wheels["torch"].get(abi, set())
-    for tv in sorted(wheels["torchvision"].get(abi, set()), key=version_key, reverse=True):
-        major, minor = version_key(tv)[:2]
-        if major != 0 or minor < 15:
-            continue
-        matches = [t for t in torch_versions if version_key(t)[:2] == (2, minor - 15)]
-        if matches:
-            return max(matches, key=version_key), tv
-    return None
-
-
-# ------------------------------------------------------------ Python interpreters
-PROBE = ("import json, struct, sys, sysconfig, importlib.util as u; "
-         "print(json.dumps({'version': list(sys.version_info[:2]), "
-         "'abi': 'cp%d%d' % sys.version_info[:2] + ('t' if sysconfig.get_config_var('Py_GIL_DISABLED') else ''), "
-         "'bits': struct.calcsize('P') * 8, "
-         "'venv': bool(u.find_spec('venv') and u.find_spec('ensurepip')), "
-         "'executable': sys.executable}))")
-
-
-def probe_python(executable):
-    try:
-        result = subprocess.run([str(executable), "-I", "-c", PROBE], capture_output=True,
-                                text=True, timeout=30, check=False)
-        info = json.loads(result.stdout) if result.returncode == 0 else None
-    except (OSError, subprocess.TimeoutExpired, ValueError):
-        return None
-    if info:
-        info["executable"] = str(Path(info["executable"]).resolve())
-    return info
-
-
-def find_pythons(preferred=None):
-    """설치된 CPython 인터프리터를 찾는다. 첫 항목이 선호 인터프리터."""
-    candidates = [preferred or sys.executable]
-    if sys.platform == "win32" and shutil.which("py"):
-        try:
-            listing = subprocess.run(["py", "-0p"], capture_output=True, text=True,
-                                     timeout=30, check=False).stdout
-            candidates += re.findall(r"([A-Za-z]:\\.*?python(?:\d+(?:\.\d+)?)?t?\.exe)", listing,
-                                     flags=re.IGNORECASE)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-    names = ["python3", "python"] + [f"python3.{minor}{suffix}" for minor in range(8, 20)
-                                     for suffix in ("", "t")]
-    candidates += [shutil.which(name) for name in names]
-    pythons, seen = [], set()
-    for candidate in candidates:
-        if not candidate:
-            continue
-        info = probe_python(candidate)
-        if info and info["executable"] not in seen and info["bits"] == 64:
-            seen.add(info["executable"])
-            pythons.append(info)
-    return pythons
-
-
-def describe(info):
-    return f"Python {info['version'][0]}.{info['version'][1]} ({info['abi']}) {info['executable']}"
-
-
-def plan_install(backend, venv_python, python_choice, recreate):
-    """CUDA 태그·Python·torch/torchvision 버전을 함께 고른다.
-
-    우선순위: 최신 CUDA 태그 > 지정/기존/현재 Python > 높은 Python 버전(GIL 빌드 우선).
-    기존 .venv는 --recreate-venv 없이는 그 Python으로 고정한다.
-    """
-    keep_venv = venv_python.is_file() and not recreate
-    if keep_venv:
-        info = probe_python(venv_python)
-        if info is None:
-            raise RuntimeError(f"Cannot run the existing environment's Python: {venv_python}")
-        pythons = [info]
-        print(f"Existing environment: {describe(info)}", flush=True)
-    else:
-        preferred = None
-        if python_choice:
-            preferred = shutil.which(python_choice) or python_choice
-            if re.fullmatch(r"\d+\.\d+t?", python_choice):
-                preferred = shutil.which(f"python{python_choice}") or preferred
-                if sys.platform == "win32" and shutil.which("py"):
-                    result = subprocess.run(["py", f"-{python_choice}", "-c",
-                                             "import sys; print(sys.executable)"],
-                                            capture_output=True, text=True, check=False)
-                    preferred = result.stdout.strip() or preferred
-            if probe_python(preferred) is None:
-                raise RuntimeError(f"--python {python_choice} is not a runnable Python")
-        pythons = find_pythons(preferred)
-        if python_choice:
-            pythons = pythons[:1]
-        print("Python interpreters found:", *(f"  - {describe(i)}" for i in pythons),
-              sep="\n", flush=True)
-
-    supported_by_tag = {}
-    for tag, index, local in torch_candidates(backend):
-        print(f"Checking {tag} wheels for this platform...", flush=True)
-        wheels = available_wheels(index, local)
-        compatible = []
-        for rank, info in enumerate(pythons):
-            pair = torch_pair(wheels, info["abi"])
-            if pair and (keep_venv or info["venv"]):
-                compatible.append((rank, info, pair))
-        supported_by_tag[tag] = sorted(
-            {abi for abi in wheels["torch"] if torch_pair(wheels, abi)}, key=version_key)
-        if not compatible:
-            print(f"No usable torch/torchvision pair in {tag} for the Python(s) above.", flush=True)
-            continue
-        # 선호 인터프리터(목록 첫 항목)가 맞으면 그대로, 아니면 높은 버전(GIL 빌드 우선)을 고른다.
-        rank, info, pair = min(compatible, key=lambda item: (
-            item[0] != 0, item[1]["abi"].endswith("t"), [-n for n in item[1]["version"]]))
-        return {"tag": tag, "index": index, "python": info, "torch": pair[0], "torchvision": pair[1]}
-
-    hints = "; ".join(f"{tag}: {', '.join(abis) or 'none'}" for tag, abis in supported_by_tag.items())
-    if keep_venv:
-        raise RuntimeError(
-            "The existing .venv Python has no compatible torch/torchvision wheels "
-            f"(supported per index -> {hints}). Rerun with --recreate-venv "
-            "(optionally --python 3.12) to rebuild it with a compatible Python.")
-    raise RuntimeError(
-        f"No installed Python matches the available wheels (supported -> {hints}). "
-        "Install one of those Python versions (with venv/ensurepip), or use --torch-backend cpu.")
-
-
-def install_dependencies(python, requirements, plan):
-    tag, index = plan["tag"], plan["index"]
-    pins = {"torch": plan["torch"], "torchvision": plan["torchvision"]}
-    subprocess.run([str(python), "-m", "pip", "install", "--upgrade", "pip"],
-                   cwd=ROOT, check=True)
-    print(f"Selected PyTorch backend: {tag} ({index}) "
-          f"torch {pins['torch']}, torchvision {pins['torchvision']}", flush=True)
-    # 재사용 환경에 CPU/CUDA의 다른 빌드가 남지 않도록 두 휠을 교체한다.
-    # 하위 의존성은 아래 requirements 설치에서 함께 해결한다.
-    local = f"+{tag}" if "pytorch.org" in index else ""
-    subprocess.run(
-        [str(python), "-m", "pip", "install", "--upgrade", "--force-reinstall",
-         "--no-deps", "--only-binary", ":all:",
-         *(f"{name}=={version}{local}" for name, version in pins.items()),
-         "--index-url", index], cwd=ROOT, check=True,
-    )
-    # 나머지 패키지를 갱신할 때 선택한 빌드가 다른 빌드로 바뀌지 않게 한다.
-    versions = subprocess.run(
-        [str(python), "-c", "import importlib.metadata as m, json; "
-         "print(json.dumps({p: m.version(p) for p in ('torch', 'torchvision')}))"],
-        cwd=ROOT, check=True, capture_output=True, text=True,
-    )
-    with tempfile.TemporaryDirectory(prefix="week10-torch-") as directory:
-        constraints = Path(directory) / "torch-constraints.txt"
-        constraints.write_text("".join(f"{name}=={version}\n"
-                                       for name, version in json.loads(versions.stdout).items()),
-                               encoding="utf-8")
-        subprocess.run(
-            [str(python), "-m", "pip", "install", "--upgrade", "--upgrade-strategy",
-             "eager", "-r", str(requirements), "-c", str(constraints),
-             "--extra-index-url", index], cwd=ROOT, check=True,
-        )
-    subprocess.run([str(python), "-m", "pip", "check"], cwd=ROOT, check=True)
-    subprocess.run(
-        [str(python), "-c", "import torch; "
-         "print('PyTorch:', torch.__version__); "
-         "print('CUDA runtime:', torch.version.cuda); "
-         "print('cuDNN:', torch.backends.cudnn.version()); "
-         "print('CUDA available:', torch.cuda.is_available())"], cwd=ROOT, check=True,
-    )
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--setup-only", action="store_true",
-        help="Install the environment and exit without running training.",
-    )
-    parser.add_argument(
-        "--script", default="train.py",
-        help="Training script relative to this directory (default: train.py).",
-    )
-    parser.add_argument(
-        "--torch-backend", default="auto",
-        help="auto (driver + Python wheel detection), cpu, or a CUDA tag such as cu128.",
-    )
-    parser.add_argument(
-        "--python",
-        help="Interpreter for a new .venv: a version such as 3.12 or a path. "
-             "Default: this Python if compatible, otherwise the newest compatible one found.",
-    )
-    parser.add_argument(
-        "--recreate-venv", action="store_true",
-        help="Delete and rebuild .venv (needed to change the Python of an existing environment).",
-    )
-    parser.add_argument(
-        "training_args", nargs=argparse.REMAINDER,
-        help="Arguments passed to training after --.",
-    )
-    args = parser.parse_args(argv)
-    if args.torch_backend not in ("auto", "cpu") and not re.fullmatch(r"cu\d{2,}", args.torch_backend):
-        parser.error("--torch-backend must be auto, cpu, or a CUDA tag such as cu128")
-    training_args = args.training_args
-    if training_args[:1] == ["--"]:
-        training_args = training_args[1:]
-    if args.setup_only and training_args:
-        parser.error("--setup-only cannot be combined with training arguments")
-
-    requirements = ROOT / "requirements.txt"
-    script = ROOT / args.script
-    if not requirements.is_file():
-        parser.error(f"Requirements file not found: {requirements}")
-    if not args.setup_only and not script.is_file():
-        parser.error(
-            f"Training script not found: {script}. "
-            "Add train.py, select --script FILE, or use --setup-only for notebooks."
-        )
-
-    env_dir = ROOT / ".venv"
-    python = env_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
-    try:
-        plan = plan_install(args.torch_backend, python, args.python, args.recreate_venv)
-        base = plan["python"]
-        print(f"Selected {describe(base)}", flush=True)
-        if args.recreate_venv and env_dir.exists():
-            print(f"Removing environment: {env_dir}", flush=True)
-            shutil.rmtree(env_dir)
-        if not env_dir.exists():
-            print(f"Creating environment: {env_dir}", flush=True)
-            subprocess.run([base["executable"], "-m", "venv", str(env_dir)], cwd=ROOT, check=True)
-        if not (env_dir / "pyvenv.cfg").is_file() or not python.is_file():
-            raise RuntimeError(f"Incomplete virtual environment: {env_dir}")
-
-        print(f"Installing dependencies with {python}", flush=True)
-        install_dependencies(python, requirements, plan)
-        if args.setup_only:
-            print(f"Environment ready: {env_dir}")
-            print(f"Notebook interpreter: {python}")
-            print("Select this interpreter in your editor, or launch Jupyter with:")
-            print(subprocess.list2cmdline([str(python), "-m", "jupyterlab"]))
-            print("JupyterLab uses this environment's Python 3 (ipykernel) kernel.")
+            _print_next_steps(args.data_dir)
             return 0
 
-        print(f"Running training: {script}", flush=True)
-        subprocess.run(
-            [str(python), str(script), *training_args], cwd=ROOT, check=True,
+    if do_import:
+        mark("dataset import")
+        from roadcls.bundle import import_bundle, verify_dataset_integrity
+
+        print(f"Importing dataset bundle {args.import_dataset} -> {args.data_dir}", flush=True)
+        import_result = import_bundle(
+            args.import_dataset,
+            args.data_dir,
+            expected_dataset_id=args.expected_dataset_id,
         )
-        return 0
+        _assert_result_ok(import_result, "dataset import")
+
+        mark("dataset verification")
+        print(f"Verifying imported dataset at {args.data_dir}...", flush=True)
+        verify_result = verify_dataset_integrity(
+            args.data_dir,
+            check_hashes=True,
+            check_readable=args.verify_data,
+        )
+        _assert_result_ok(verify_result, "dataset verification")
+        print(json.dumps(verify_result, indent=2, ensure_ascii=False, default=str), flush=True)
+        do_verify = False
+
+    if do_prepare:
+        mark("dataset preparation")
+        from roadcls.prepare import PrepareConfig, prepare_dataset
+
+        cfg_kwargs: dict[str, Any] = {
+            "data_dir": args.data_dir,
+            "seed": args.seed,
+            "short_side": args.short_side,
+            "jpeg_quality": args.jpeg_quality,
+            "upscale_small": args.upscale_small,
+            "force_stage": args.force_stage,
+            "rdd_download": args.rdd_download,
+        }
+        optional_fields = {
+            "aihub_labels_dir": args.aihub_labels_dir,
+            "aihub_zips_dir": args.aihub_zips_dir,
+            "aihub_filekeys": args.aihub_filekeys,
+            "aihub_stage": args.aihub_stage,
+            "rdd_dir": args.rdd_dir,
+            "min_pothole_area": args.min_pothole_area,
+            "max_per_drive": args.max_per_drive,
+        }
+        for key, value in optional_fields.items():
+            if value is not None:
+                cfg_kwargs[key] = value
+
+        cfg = PrepareConfig(**cfg_kwargs)
+        print(f"Preparing dataset in {args.data_dir}...", flush=True)
+        prep_result = prepare_dataset(cfg)
+        _assert_result_ok(prep_result, "dataset preparation")
+        print(json.dumps(prep_result, indent=2, ensure_ascii=False, default=str), flush=True)
+
+    if do_verify:
+        mark("dataset verification")
+        from roadcls.bundle import verify_dataset_integrity
+
+        print(f"Verifying dataset integrity at {args.data_dir}...", flush=True)
+        verify_result = verify_dataset_integrity(
+            args.data_dir,
+            check_hashes=True,
+            check_readable=args.verify_data,
+        )
+        _assert_result_ok(verify_result, "dataset verification")
+        if args.expected_dataset_id is not None and isinstance(verify_result, dict):
+            actual_id = verify_result.get("dataset_id")
+            if actual_id != args.expected_dataset_id:
+                raise RuntimeError(
+                    f"Dataset ID mismatch: expected '{args.expected_dataset_id}', found '{actual_id}'."
+                )
+        print(json.dumps(verify_result, indent=2, ensure_ascii=False, default=str), flush=True)
+
+    if do_export:
+        mark("bundle export")
+        from roadcls.bundle import export_bundle
+
+        print(f"Exporting dataset bundle from {args.data_dir} -> {args.export_bundle}", flush=True)
+        export_result = export_bundle(args.data_dir, args.export_bundle)
+        _assert_result_ok(export_result, "bundle export")
+        print(json.dumps(export_result, indent=2, ensure_ascii=False, default=str), flush=True)
+
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+
+    mode = parser.add_argument_group("Mode options")
+    mode.add_argument("--env-only", action="store_true", help="Only set up and verify .venv, then exit.")
+    mode.add_argument("--data-only", action="store_true", help="Skip environment setup and run data steps only.")
+    mode.add_argument("--verify-data", action="store_true", help="Verify manifest, hashes, and image readability.")
+    mode.add_argument("--prepare", action="store_true", help="Prepare dataset from AIHub / RDD2022 sources.")
+    mode.add_argument("--export-bundle", type=Path, metavar="PATH", help="Export prepared dataset bundle archive.")
+    mode.add_argument("--import-dataset", type=Path, metavar="PATH", help="Import prepared dataset bundle archive.")
+    mode.add_argument("--expected-dataset-id", type=str, metavar="ID", help="Expected dataset ID when importing/verifying.")
+    mode.add_argument("--in-process", action="store_true", help=argparse.SUPPRESS)
+
+    env = parser.add_argument_group("Environment options")
+    env.add_argument(
+        "--torch-backend",
+        default="auto",
+        help="auto (driver + Python wheel detection), cpu, or a CUDA tag such as cu128.",
+    )
+    env.add_argument(
+        "--python",
+        dest="python_choice",
+        help="Interpreter for a new .venv: version such as 3.12 or path to python executable.",
+    )
+    env.add_argument(
+        "--recreate-venv",
+        action="store_true",
+        help="Delete and rebuild .venv (required when switching Python version).",
+    )
+    env.add_argument(
+        "--upgrade",
+        action="store_true",
+        help="Upgrade PyTorch/torchvision and requirements inside existing .venv.",
+    )
+    env.add_argument(
+        "--with-jupyter",
+        action="store_true",
+        help="Also install notebook/visualization packages from requirements-notebooks.txt.",
+    )
+    env.add_argument(
+        "--no-cache-dir",
+        action="store_true",
+        help="Pass --no-cache-dir to pip install commands.",
+    )
+    env.add_argument(
+        "--pip-cache-dir",
+        type=Path,
+        help="Explicit pip cache directory passed via --cache-dir.",
+    )
+    env.add_argument(
+        "--prefetch-model",
+        action="store_true",
+        help="Prefetch google/vit-base-patch16-224 weights inside .venv after verification.",
+    )
+
+    data = parser.add_argument_group("Data options")
+    data.add_argument(
+        "--data-dir",
+        type=Path,
+        default=ROOT / "data",
+        help="Prepared dataset root directory.",
+    )
+    data.add_argument("--aihub-labels-dir", type=Path, help="Directory containing AIHub annotation ZIPs.")
+    data.add_argument("--aihub-zips-dir", type=Path, help="Directory containing AIHub raw image ZIPs/TARs.")
+    data.add_argument(
+        "--aihub-filekeys",
+        action="append",
+        default=None,
+        help="AIHub filekey(s) to download/process (comma-separated or repeated).",
+    )
+    data.add_argument("--aihub-stage", type=int, help="AIHub download stage preset (1..4).")
+    data.add_argument("--rdd-dir", type=Path, help="Local RDD2022 dataset directory.")
+    data.add_argument("--rdd-download", action="store_true", help="Download RDD2022 via Kaggle if missing.")
+    data.add_argument("--seed", type=int, default=123, help="Random seed for deterministic split/sampling.")
+    data.add_argument("--min-pothole-area", type=float, help="Minimum pothole bbox area ratio (0..1).")
+    data.add_argument("--max-per-drive", type=int, help="Maximum sampled frames per AIHub drive.")
+    data.add_argument("--short-side", type=int, default=448, help="Target resized JPEG short side in pixels.")
+    data.add_argument("--jpeg-quality", type=int, default=92, help="Output JPEG quality (1..100).")
+    data.add_argument("--upscale-small", action="store_true", help="Upscale images smaller than --short-side.")
+    data.add_argument("--force-stage", action="store_true", help="Re-run preparation stages ignoring cached stage markers.")
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    try:
+        validate_backend(args.torch_backend)
+        args.aihub_filekeys = _parse_filekeys(args.aihub_filekeys)
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    if args.env_only and args.data_only:
+        parser.error("--env-only and --data-only cannot be combined")
+    if args.no_cache_dir and args.pip_cache_dir is not None:
+        parser.error("--no-cache-dir and --pip-cache-dir cannot be combined")
+    if args.env_only and _has_explicit_data_action(args):
+        parser.error("--env-only cannot be combined with data actions (--prepare/--verify-data/--import-dataset/--export-bundle)")
+    if args.import_dataset is not None and (args.prepare or _has_data_source_options(args)):
+        parser.error("--import-dataset cannot be combined with --prepare or raw data source options")
+
+    # Resolve paths against caller's CWD before any delegated subprocess executes under ROOT.
+    args.data_dir = args.data_dir.resolve()
+    args.export_bundle = _resolve_optional_path(args.export_bundle)
+    args.import_dataset = _resolve_optional_path(args.import_dataset)
+    args.aihub_labels_dir = _resolve_optional_path(args.aihub_labels_dir)
+    args.aihub_zips_dir = _resolve_optional_path(args.aihub_zips_dir)
+    args.rdd_dir = _resolve_optional_path(args.rdd_dir)
+    args.pip_cache_dir = _resolve_optional_path(args.pip_cache_dir)
+
+    step_holder = ["environment setup"]
+
+    def set_step(name: str) -> None:
+        step_holder[0] = name
+
+    try:
+        if not args.data_only:
+            state = setup_environment(
+                ENV_ROOT,
+                backend=args.torch_backend,
+                python_choice=args.python_choice,
+                recreate_venv=args.recreate_venv,
+                upgrade=args.upgrade,
+                with_jupyter=args.with_jupyter,
+                no_cache_dir=args.no_cache_dir,
+                pip_cache_dir=args.pip_cache_dir,
+                prefetch_model=args.prefetch_model,
+            )
+            _print_env_summary(state)
+            if args.env_only:
+                return 0
+
+        manifest_exists = (args.data_dir / "manifest.csv").is_file()
+        has_explicit = _has_explicit_data_action(args)
+        if not has_explicit and not manifest_exists:
+            if args.data_only:
+                set_step("data initialization")
+                raise RuntimeError(
+                    f"No dataset manifest found at {args.data_dir / 'manifest.csv'} and no data action was specified. "
+                    "Pass `--prepare` (with source flags) or `--import-dataset <PATH>`."
+                )
+            _print_next_steps(args.data_dir)
+            return 0
+
+        venv_py = venv_python_path(ROOT)
+        if not args.in_process and not _running_in_venv(ROOT) and venv_py.is_file():
+            set_step("delegated data execution in .venv")
+            delegated_cmd = [str(venv_py), str(Path(__file__).resolve()), *_build_delegated_data_args(args)]
+            proc = subprocess.run(delegated_cmd, cwd=ROOT, check=False)
+            return proc.returncode if proc.returncode != 0 else 0
+
+        return _execute_data_actions(args, set_step)
+
     except subprocess.CalledProcessError as exc:
-        print(f"Command failed (exit {exc.returncode}): {exc.cmd}", file=sys.stderr)
-        return exc.returncode if exc.returncode > 0 else 128 - exc.returncode
-    except (OSError, RuntimeError, URLError, ValueError) as exc:
-        print(f"Setup failed: {exc}", file=sys.stderr)
+        print(
+            f"[ERROR] Step '{step_holder[0]}' failed (exit {exc.returncode}): {exc.cmd}\n"
+            "Remediation: inspect the command output above, check `.venv` with `python build.py --env-only`, "
+            "or verify data inputs.",
+            file=sys.stderr,
+        )
+        return exc.returncode if exc.returncode > 0 else 1
+    except (ImportError, ModuleNotFoundError) as exc:
+        venv_py = venv_python_path(ROOT)
+        hint = (
+            "Run `python build.py --env-only` first so `.venv` dependencies are installed."
+            if not venv_py.is_file()
+            else f"Verify `roadcls` modules and `.venv` packages at {venv_py}."
+        )
+        print(
+            f"[ERROR] Step '{step_holder[0]}' failed due to missing module/dependency: {exc}\n"
+            f"Remediation: {hint}",
+            file=sys.stderr,
+        )
+        return 1
+    except (OSError, RuntimeError, ValueError, URLError) as exc:
+        print(
+            f"[ERROR] Step '{step_holder[0]}' failed: {exc}\n"
+            "Remediation: address the cause above and rerun `python build.py`.",
+            file=sys.stderr,
+        )
         return 1
     except KeyboardInterrupt:
-        print("Interrupted.", file=sys.stderr)
+        print(f"[ERROR] Interrupted during '{step_holder[0]}'.", file=sys.stderr)
         return 130
 
 

@@ -5,6 +5,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ipynb_checkpoints/
+.tmp_pip/
 
 # Local credentials
 .env
@@ -12,16 +13,21 @@ __pycache__/
 !.env.example
 *.pem
 *.key
+kaggle.json
 
 # Datasets, model weights, and training outputs
-# AIHub 데이터는 재배포 불가 -> 원격 환경에서 직접 다운로드 (data/README.md만 추적)
+# AIHub 데이터는 재배포 불가 -> 각 PC에서 직접 취득하거나 준비된 데이터만 로컬 배치
 data/*
 !data/README.md
 datasets/
 models/
 checkpoints/
+ckpts/
+histories/
 outputs/
 runs/
+jobs/
+logs/
 wandb/
 *.pt
 *.pth
@@ -35,5 +41,5 @@ wandb/
 Thumbs.db
 *:Zone.Identifier
 
-# watchdog notebook outputs
+# watchdog legacy outputs
 .watchdog/
