@@ -305,3 +305,44 @@ def test_valid_zip_fast_check_accepts_valid_and_rejects_truncated(tmp_path):
     with zipfile.ZipFile(empty_zip, "w"):
         pass
     assert not _valid_zip(empty_zip)
+
+
+def test_remote_image_cache_recovers_on_disk_jpegs_when_prep_state_is_missing(tmp_path, monkeypatch):
+    import shutil
+    from test_prepare_and_bundle import _build_synthetic_sources
+    import roadcls.prepare as prepare
+
+    labels, zips, _, _ = _build_synthetic_sources(tmp_path / "sources")
+    source = next(zips.rglob("*.zip"))
+    data = tmp_path / "data"
+    merged = data / ".prep_tmp" / "key_77" / "merged"
+    merged.mkdir(parents=True)
+    shutil.copy2(source, merged / source.name)
+
+    remote = RemoteFile(f"1.Training/2.Images/{source.name}", "1 MB", 77)
+    monkeypatch.setattr(prepare, "fetch_tree", lambda *a, **k: ("tree", "cache", 200))
+    monkeypatch.setattr(prepare, "parse_tree", lambda text: [remote])
+    monkeypatch.setattr(prepare, "load_api_key", lambda *a: "key")
+    def no_network(*a, **k):
+        pytest.fail("Already-converted JPEGs on disk must skip re-downloading archive")
+    monkeypatch.setattr(prepare, "download_tar", no_network)
+
+    first = prepare.prepare_dataset(prepare.PrepareConfig(
+        data_dir=data, aihub_labels_dir=labels, aihub_filekeys=(77,),
+        download_aihub=True, verbosity=0,
+    ))
+    assert first["counts"]["total"] == 9
+
+    # Simulate an interrupted/reset state where .prep_state.json and manifest.csv are gone
+    # and temporary raw archives were cleaned, leaving only data/images/aihub/*.jpg on disk.
+    (data / ".prep_state.json").unlink()
+    (data / "manifest.csv").unlink()
+    (data / "dataset_meta.json").unlink()
+    assert not (data / ".prep_tmp").exists()
+
+    recovered = prepare.prepare_dataset(prepare.PrepareConfig(
+        data_dir=data, aihub_labels_dir=labels, aihub_filekeys=(77,),
+        download_aihub=True, verbosity=0,
+    ))
+    assert recovered["dataset_id"] == first["dataset_id"]
+    assert recovered["counts"] == first["counts"]
