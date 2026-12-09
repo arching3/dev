@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import math
+import ntpath
 import os
 import re
 import shutil
@@ -16,6 +17,7 @@ from urllib.request import Request, urlopen
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from roadcls.acquisition import ordered_map
 from roadcls.aihub_client import check_disk_space, human_bytes, safe_extract_zip
 from roadcls.config import ROOT, atomic_write_json
 from roadcls.progress import ProgressReporter, ensure_progress
@@ -323,11 +325,119 @@ def _parse_yolo_txt(
     return label, pothole_ratios, has_crack, True
 
 
+def _scan_rdd_files_fast(root: Path) -> dict[str, int]:
+    """Fast single-pass os.scandir inventory returning {rel_posix: size_bytes}."""
+    inventory: dict[str, int] = {}
+    stack: list[tuple[str, str]] = [(str(root), "")]
+    while stack:
+        cur_dir, rel_prefix = stack.pop()
+        try:
+            with os.scandir(cur_dir) as entries:
+                for entry in entries:
+                    name = entry.name
+                    if name in (".kaggle_download", ".rdd2022_source_meta.json", "__MACOSX") or name.startswith(".kaggle_tmp_"):
+                        continue
+                    rel = f"{rel_prefix}/{name}" if rel_prefix else name
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            stack.append((entry.path, rel))
+                        elif entry.is_file(follow_symlinks=False):
+                            inventory[rel] = int(entry.stat(follow_symlinks=False).st_size)
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return inventory
+
+
+def _inspect_rdd2022_image(
+    img_path: Path,
+    rdd_root: Path,
+    effective_classes: tuple[str, ...],
+) -> tuple[str, dict[str, Any] | None]:
+    """Validate annotation + image dimensions for a single RDD2022 image."""
+    xml_path, txt_path = _find_annotation_files(img_path, rdd_root)
+    if xml_path is None and txt_path is None:
+        return "excluded_missing_label", None
+
+    xml_objects: list[tuple[str, tuple[float, float, float, float] | None]] | None = None
+    if xml_path is not None:
+        xml_objects, xml_ok = _parse_voc_xml_structure(xml_path)
+        if not xml_ok:
+            return "excluded_invalid_label", None
+
+    txt_parsed: tuple[int, list[float], bool, bool] | None = None
+    if txt_path is not None:
+        txt_parsed = _parse_yolo_txt(txt_path, effective_classes)
+        if not txt_parsed[3]:
+            return "excluded_invalid_label", None
+
+    dims = _read_image_dimensions(img_path)
+    if dims is None:
+        return "excluded_unreadable_image", None
+    orig_width, orig_height = dims
+
+    xml_parsed: tuple[int, list[float], bool, bool] | None = None
+    if xml_objects is not None:
+        xml_parsed = _eval_voc_objects(xml_objects, orig_width, orig_height)
+        if not xml_parsed[3]:
+            return "excluded_invalid_label", None
+
+    if xml_parsed is not None and txt_parsed is not None:
+        if xml_parsed[0] != txt_parsed[0]:
+            return "excluded_invalid_label", None
+        chosen_label, pothole_ratios, has_crack, _ = xml_parsed
+        has_crack = has_crack or txt_parsed[2]
+        ann_path = xml_path
+        ann_fmt = "xml"
+    elif xml_parsed is not None:
+        chosen_label, pothole_ratios, has_crack, _ = xml_parsed
+        ann_path = xml_path
+        ann_fmt = "xml"
+    else:
+        assert txt_parsed is not None
+        chosen_label, pothole_ratios, has_crack, _ = txt_parsed
+        ann_path = txt_path
+        ann_fmt = "txt"
+
+    rel = img_path.relative_to(rdd_root)
+    country, orig_split = _extract_country_and_split(rel)
+    group = f"rdd2022:{country or 'unknown'}:{orig_split or 'unknown'}:{img_path.stem}"
+    pothole_count = len(pothole_ratios)
+    max_ratio = float(max(pothole_ratios)) if pothole_ratios else 0.0
+
+    return "kept", {
+        "source": "rdd2022",
+        "image_path": img_path,
+        "orig_file": rel.as_posix(),
+        "orig_zip": None,
+        "orig_filekey": None,
+        "orig_split": orig_split,
+        "country": country,
+        "drive": None,
+        "group": group,
+        "label": int(chosen_label),
+        "orig_width": orig_width,
+        "orig_height": orig_height,
+        "weather": None,
+        "daytime": None,
+        "road_type": None,
+        "has_manhole": None,
+        "has_filled": None,
+        "has_crack": bool(has_crack),
+        "pothole_count": pothole_count,
+        "max_pothole_area_ratio": max_ratio,
+        "annotation_path": ann_path.relative_to(rdd_root).as_posix() if ann_path else None,
+        "annotation_format": ann_fmt,
+    }
+
+
 def discover_rdd2022_samples(
     rdd_dir: Path,
     *,
     yolo_class_names: Sequence[str] = RDD_DEFAULT_YOLO_CLASSES,
     progress: ProgressReporter | None = None,
+    workers: int = 1,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Discover RDD2022 samples (VOC XML or YOLO TXT), excluding missing/invalid labels and bad images."""
     rdd_root = Path(rdd_dir)
@@ -349,103 +459,57 @@ def discover_rdd2022_samples(
     }
     samples: list[dict[str, Any]] = []
 
-    image_paths = sorted(
-        p
-        for p in rdd_root.rglob("*")
-        if p.is_file()
-        and p.suffix.lower() in IMAGE_EXTS
-        and not any(part.startswith(".") or part == "__MACOSX" for part in p.relative_to(rdd_root).parts)
-    )
-
-    for img_path in ensure_progress(progress).track(image_paths, desc="RDD2022 scan", unit="images"):
-        stats["total_images"] += 1
-        xml_path, txt_path = _find_annotation_files(img_path, rdd_root)
-        if xml_path is None and txt_path is None:
-            stats["excluded_missing_label"] += 1
+    image_paths: list[Path] = []
+    stack: list[Path] = [rdd_root]
+    while stack:
+        cur = stack.pop()
+        try:
+            with os.scandir(cur) as entries:
+                for entry in entries:
+                    name = entry.name
+                    if name.startswith(".") or name == "__MACOSX":
+                        continue
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            stack.append(Path(entry.path))
+                        elif entry.is_file(follow_symlinks=False) and Path(name).suffix.lower() in IMAGE_EXTS:
+                            image_paths.append(Path(entry.path))
+                    except OSError:
+                        continue
+        except OSError:
             continue
+    image_paths.sort()
 
-        xml_objects: list[tuple[str, tuple[float, float, float, float] | None]] | None = None
-        if xml_path is not None:
-            xml_objects, xml_ok = _parse_voc_xml_structure(xml_path)
-            if not xml_ok:
-                stats["excluded_invalid_label"] += 1
-                continue
-
-        txt_parsed: tuple[int, list[float], bool, bool] | None = None
-        if txt_path is not None:
-            txt_parsed = _parse_yolo_txt(txt_path, effective_classes)
-            if not txt_parsed[3]:
-                stats["excluded_invalid_label"] += 1
-                continue
-
-        dims = _read_image_dimensions(img_path)
-        if dims is None:
-            stats["excluded_unreadable_image"] += 1
-            continue
-        orig_width, orig_height = dims
-
-        xml_parsed: tuple[int, list[float], bool, bool] | None = None
-        if xml_objects is not None:
-            xml_parsed = _eval_voc_objects(xml_objects, orig_width, orig_height)
-            if not xml_parsed[3]:
-                stats["excluded_invalid_label"] += 1
-                continue
-
-        if xml_parsed is not None and txt_parsed is not None:
-            if xml_parsed[0] != txt_parsed[0]:
-                stats["excluded_invalid_label"] += 1
-                continue
-            chosen_label, pothole_ratios, has_crack, _ = xml_parsed
-            has_crack = has_crack or txt_parsed[2]
-            ann_path = xml_path
-            ann_fmt = "xml"
-        elif xml_parsed is not None:
-            chosen_label, pothole_ratios, has_crack, _ = xml_parsed
-            ann_path = xml_path
-            ann_fmt = "xml"
-        else:
-            assert txt_parsed is not None
-            chosen_label, pothole_ratios, has_crack, _ = txt_parsed
-            ann_path = txt_path
-            ann_fmt = "txt"
-
-        rel = img_path.relative_to(rdd_root)
-        country, orig_split = _extract_country_and_split(rel)
-        group = f"rdd2022:{country or 'unknown'}:{orig_split or 'unknown'}:{img_path.stem}"
-        pothole_count = len(pothole_ratios)
-        max_ratio = float(max(pothole_ratios)) if pothole_ratios else 0.0
-
-        samples.append(
-            {
-                "source": "rdd2022",
-                "image_path": img_path,
-                "orig_file": rel.as_posix(),
-                "orig_zip": None,
-                "orig_filekey": None,
-                "orig_split": orig_split,
-                "country": country,
-                "drive": None,
-                "group": group,
-                "label": int(chosen_label),
-                "orig_width": orig_width,
-                "orig_height": orig_height,
-                "weather": None,
-                "daytime": None,
-                "road_type": None,
-                "has_manhole": None,
-                "has_filled": None,
-                "has_crack": bool(has_crack),
-                "pothole_count": pothole_count,
-                "max_pothole_area_ratio": max_ratio,
-                "annotation_path": ann_path.relative_to(rdd_root).as_posix() if ann_path else None,
-                "annotation_format": ann_fmt,
-            }
+    reporter = ensure_progress(progress)
+    if workers > 1 and len(image_paths) > 1:
+        inspected = ordered_map(
+            lambda p: _inspect_rdd2022_image(p, rdd_root, effective_classes),
+            image_paths,
+            workers,
         )
-        stats["kept"] += 1
-        if chosen_label == 1:
-            stats["positive"] += 1
-        else:
-            stats["normal"] += 1
+        iterable = reporter.track(inspected, total=len(image_paths), desc="RDD2022 scan", unit="images")
+    else:
+        inspected = None
+        iterable = (
+            _inspect_rdd2022_image(img_path, rdd_root, effective_classes)
+            for img_path in reporter.track(image_paths, desc="RDD2022 scan", unit="images")
+        )
+
+    try:
+        for outcome, sample in iterable:
+            stats["total_images"] += 1
+            if outcome != "kept" or sample is None:
+                stats[outcome] += 1
+                continue
+            samples.append(sample)
+            stats["kept"] += 1
+            if sample["label"] == 1:
+                stats["positive"] += 1
+            else:
+                stats["normal"] += 1
+    finally:
+        if inspected is not None:
+            inspected.close()
 
     return samples, stats
 
@@ -584,12 +648,15 @@ def _download_via_rest_v1(
     auth_headers: dict[str, str],
     tmp_zip: Path,
     out_dir: Path,
+    *,
+    progress: ProgressReporter | None = None,
 ) -> None:
     owner, _, name = dataset_slug.partition("/")
     if not owner or not name:
         raise ValueError(f"Invalid Kaggle dataset slug: {dataset_slug!r}")
     download_url = f"https://www.kaggle.com/api/v1/datasets/download/{owner}/{name}"
     req = Request(download_url, headers={**auth_headers, "User-Agent": "roadcls/1.0"})
+    reporter = ensure_progress(progress)
     try:
         with urlopen(req, timeout=300) as resp:
             content_type = (resp.headers.get("Content-Type") or "").lower()
@@ -598,15 +665,25 @@ def _download_via_rest_v1(
                     f"Kaggle returned {content_type!r} instead of a zip archive for {dataset_slug}."
                 )
             content_len = resp.headers.get("Content-Length")
-            if content_len and content_len.isdigit():
-                ok, free = check_disk_space(out_dir, int(int(content_len) * 2.2))
+            total_bytes = int(content_len) if (content_len and content_len.isdigit()) else None
+            if total_bytes is not None:
+                ok, free = check_disk_space(out_dir, int(total_bytes * 2.2))
                 if not ok:
                     raise OSError(
                         f"Insufficient disk space for {dataset_slug}: available {human_bytes(free)}"
                     )
-            with open(tmp_zip, "wb") as fh:
-                while chunk := resp.read(1 << 20):
-                    fh.write(chunk)
+            with reporter.bar(
+                total=total_bytes,
+                unit="B",
+                unit_scale=True,
+                desc=f"Kaggle {name}.zip",
+                position=0,
+                leave=False,
+            ) as bar:
+                with open(tmp_zip, "wb") as fh:
+                    while chunk := resp.read(1 << 20):
+                        fh.write(chunk)
+                        bar.update(len(chunk))
     except HTTPError as exc:
         raise RuntimeError(f"Failed to download {dataset_slug} from Kaggle (HTTP {exc.code}).") from exc
 
@@ -619,6 +696,7 @@ def download_rdd2022_kaggle(
     progress: ProgressReporter | None = None,
 ) -> Path:
     """Download RDD2022 via the official Kaggle API (with REST fallback) and safely extract."""
+    reporter = ensure_progress(progress)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -627,12 +705,13 @@ def download_rdd2022_kaggle(
         raise ValueError(f"Invalid Kaggle dataset slug: {dataset_slug!r}")
 
     from roadcls.acquisition import _valid_zip
+    reporter.stage(f"RDD2022 acquisition ({dataset_slug} -> {out_dir})")
     cache = out_dir / ".kaggle_download"
     cache.mkdir(exist_ok=True)
     cached_zip = cache / f"{name}.zip"
     if cached_zip.is_file() and _valid_zip(cached_zip):
-        ensure_progress(progress).info(f"Reusing completed Kaggle ZIP: {cached_zip.name}")
-        outputs = safe_extract_zip(cached_zip, out_dir, progress=progress)
+        reporter.info(f"Reusing completed Kaggle ZIP: {cached_zip.name}")
+        outputs = safe_extract_zip(cached_zip, out_dir, progress=reporter)
         atomic_write_json(out_dir / ".rdd2022_source_meta.json", {
             "dataset_slug": dataset_slug, "download_backend": "cached_zip",
             "license": "verify on Kaggle", "notice": RDD_LICENSE_NOTICE,
@@ -641,7 +720,7 @@ def download_rdd2022_kaggle(
         shutil.rmtree(cache)
         return out_dir
     if cached_zip.is_file():
-        ensure_progress(progress).warn("Incomplete Kaggle ZIP; restarting archive download")
+        reporter.warn("Incomplete Kaggle ZIP; restarting archive download")
         cached_zip.unlink()
     creds = _resolve_kaggle_credentials(project_root)
 
@@ -661,13 +740,14 @@ def download_rdd2022_kaggle(
         try:
             for k, v in creds.items():
                 os.environ[k] = v
+            reporter.info(f"Downloading {dataset_slug} via Kaggle API...")
             api = KaggleApi()
             api.authenticate()
             api.dataset_download_files(
                 dataset_slug,
                 path=str(tmp_path),
                 unzip=False,
-                quiet=not ensure_progress(progress).enabled,
+                quiet=not reporter.enabled,
             )
             zips = sorted(p for p in tmp_path.glob("*.zip") if p.is_file())
             if not zips:
@@ -694,6 +774,7 @@ def download_rdd2022_kaggle(
                     os.environ[k] = orig
 
     if archive_path is None:
+        reporter.info(f"Downloading {dataset_slug} via Kaggle REST v1...")
         auth_headers = _resolve_kaggle_auth_header(project_root)
         meta = _fetch_kaggle_dataset_metadata(dataset_slug, auth_headers)
         license_name = meta.get("licenseName") or meta.get("licenseNameNullable") or "verify on Kaggle"
@@ -707,10 +788,11 @@ def download_rdd2022_kaggle(
                     f"need ~{human_bytes(needed)}, available {human_bytes(free)}"
                 )
         archive_path = tmp_path / f"{name}.zip"
-        _download_via_rest_v1(dataset_slug, auth_headers, archive_path, out_dir)
+        _download_via_rest_v1(dataset_slug, auth_headers, archive_path, out_dir, progress=reporter)
         backend_used = "kaggle_rest_v1"
 
-    outputs = safe_extract_zip(archive_path, out_dir, progress=progress)
+    reporter.info(f"Extracting {archive_path.name} -> {out_dir}...")
+    outputs = safe_extract_zip(archive_path, out_dir, progress=reporter)
 
     atomic_write_json(
         out_dir / ".rdd2022_source_meta.json",
@@ -726,15 +808,63 @@ def download_rdd2022_kaggle(
     return out_dir
 
 
-def rdd_cache_complete(root: Path) -> bool:
-    """Only a completed extraction inventory proves a managed Kaggle cache complete."""
-    try:
-        meta = json.loads((root / ".rdd2022_source_meta.json").read_text(encoding="utf-8"))
-        files = meta["files"]
-        return bool(files) and all(
-            (root / rel).resolve().is_relative_to(root.resolve())
-            and (root / rel).is_file() and (root / rel).stat().st_size == size
-            for rel, size in files.items()
-        )
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+def _is_safe_rel_key(rel: str) -> bool:
+    if not rel or "\x00" in rel or rel.startswith(("/", "\\")) or ntpath.splitdrive(rel)[0]:
         return False
+    parts = [p for p in re.split(r"[/\\]+", rel) if p]
+    return bool(parts) and all(p != ".." for p in parts)
+
+
+def rdd_cache_complete(root: Path, *, progress: ProgressReporter | None = None) -> bool:
+    """Verify managed Kaggle cache quickly via os.scandir, upgrading legacy metadata when intact."""
+    root = Path(root)
+    meta_path = root / ".rdd2022_source_meta.json"
+    if not root.is_dir() or not meta_path.is_file():
+        return False
+    reporter = ensure_progress(progress) if progress is not None else None
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if not isinstance(meta, dict):
+            return False
+    except (OSError, ValueError):
+        return False
+
+    with os.scandir(root) as root_entries:
+        has_incomplete_tmp = (root / ".kaggle_download").exists() or any(
+            entry.name.startswith(".kaggle_tmp_") for entry in root_entries
+        )
+    if has_incomplete_tmp:
+        return False
+
+    if reporter is not None:
+        reporter.info(f"Checking cached RDD2022 directory: {root}")
+    disk_files = _scan_rdd_files_fast(root)
+
+    files = meta.get("files")
+    if isinstance(files, dict):
+        if not files:
+            return False
+        for rel, expected_size in files.items():
+            if not isinstance(rel, str) or not _is_safe_rel_key(rel):
+                return False
+            actual_size = disk_files.get(rel)
+            if actual_size is None or actual_size != expected_size:
+                return False
+        if reporter is not None:
+            reporter.info(f"RDD2022 cache verified ({len(files)} files); skipping download")
+        return True
+
+    # Legacy pilot metadata created before per-file inventory tracking: if intact images exist
+    # and no partial temp directory remains, backfill the inventory and skip re-downloading.
+    has_images = any(Path(rel).suffix.lower() in IMAGE_EXTS for rel in disk_files)
+    if not has_images:
+        return False
+    upgraded = dict(meta)
+    upgraded["files"] = disk_files
+    try:
+        atomic_write_json(meta_path, upgraded)
+    except OSError:
+        pass
+    if reporter is not None:
+        reporter.info(f"Upgraded legacy RDD2022 cache inventory ({len(disk_files)} files); skipping download")
+    return True

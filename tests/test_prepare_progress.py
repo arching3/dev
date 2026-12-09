@@ -223,3 +223,85 @@ def test_remote_preparation_reuses_extracted_zip_after_interruption(tmp_path, mo
         download_aihub=True, verbosity=0,
     ))
     assert extended["counts"] == result["counts"]
+
+
+def test_rdd_cache_complete_upgrades_legacy_meta_and_rejects_incomplete(tmp_path):
+    import json
+    from roadcls.rdd2022 import rdd_cache_complete
+
+    img = tmp_path / "Japan" / "train" / "images" / "Japan_001.jpg"
+    img.parent.mkdir(parents=True)
+    img.write_bytes(b"fake-jpg-bytes")
+    meta_path = tmp_path / ".rdd2022_source_meta.json"
+    meta_path.write_text(json.dumps({"download_backend": "kaggle_api", "dataset_slug": "aliabdelmenam/rdd-2022"}))
+
+    # Incomplete marker blocks legacy upgrade.
+    dl_dir = tmp_path / ".kaggle_download"
+    dl_dir.mkdir()
+    assert not rdd_cache_complete(tmp_path)
+    dl_dir.rmdir()
+
+    # Intact legacy pilot cache upgrades inventory and skips re-download.
+    assert rdd_cache_complete(tmp_path)
+    upgraded = json.loads(meta_path.read_text(encoding="utf-8"))
+    assert upgraded["files"]["Japan/train/images/Japan_001.jpg"] == len(b"fake-jpg-bytes")
+
+    # Size mismatch or path traversal fails verification.
+    img.write_bytes(b"changed")
+    assert not rdd_cache_complete(tmp_path)
+
+    meta_path.write_text(json.dumps({"files": {"../escape.jpg": 5}}))
+    assert not rdd_cache_complete(tmp_path)
+
+
+def test_load_stage_filekeys_uses_tracked_scripts_fallback(tmp_path, monkeypatch):
+    import roadcls.prepare as prepare
+
+    # Simulate a fresh research PC where gitignored data/aihub/analysis/ does not exist.
+    fake_root = tmp_path / "repo"
+    scripts_dir = fake_root / "scripts"
+    scripts_dir.mkdir(parents=True)
+    tracked_order = Path(__file__).resolve().parents[1] / "scripts" / "aihub_stage_order.json"
+    assert tracked_order.is_file()
+    (scripts_dir / "aihub_stage_order.json").write_bytes(tracked_order.read_bytes())
+
+    monkeypatch.setattr(prepare, "ROOT", fake_root)
+    s1 = prepare._load_stage_filekeys(1)
+    s2 = prepare._load_stage_filekeys(2)
+    assert len(s1) == 15
+    assert len(s2) == 30
+    assert s2[:15] == s1
+
+
+def test_discover_rdd2022_parallel_matches_serial(tmp_path):
+    from test_prepare_and_bundle import _build_synthetic_sources
+    from roadcls.rdd2022 import discover_rdd2022_samples
+
+    _, _, rdd_dir, _ = _build_synthetic_sources(tmp_path / "sources")
+    s_serial, st_serial = discover_rdd2022_samples(rdd_dir, progress=ProgressReporter(0), workers=1)
+    s_par, st_par = discover_rdd2022_samples(rdd_dir, progress=ProgressReporter(0), workers=4)
+    assert st_par == st_serial
+    assert [(x["orig_file"], x["label"], x["group"]) for x in s_par] == [
+        (x["orig_file"], x["label"], x["group"]) for x in s_serial
+    ]
+
+
+def test_valid_zip_fast_check_accepts_valid_and_rejects_truncated(tmp_path):
+    import zipfile
+    from roadcls.acquisition import _valid_zip
+
+    good = tmp_path / "good.zip"
+    with zipfile.ZipFile(good, "w") as zf:
+        zf.writestr("a.txt", b"hello")
+        zf.writestr("b.txt", b"world")
+    assert _valid_zip(good)
+
+    truncated = tmp_path / "truncated.zip"
+    raw = good.read_bytes()
+    truncated.write_bytes(raw[: len(raw) // 2])
+    assert not _valid_zip(truncated)
+
+    empty_zip = tmp_path / "empty.zip"
+    with zipfile.ZipFile(empty_zip, "w"):
+        pass
+    assert not _valid_zip(empty_zip)

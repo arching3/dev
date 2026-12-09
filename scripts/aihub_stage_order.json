@@ -1,0 +1,857 @@
+[
+ {
+  "rank": 1,
+  "split": "Train",
+  "zip": "Industrialroads_B01.zip",
+  "filekey": "36799",
+  "gb": 0.01,
+  "pothole_only": 11,
+  "normal_mf": 0
+ },
+ {
+  "rank": 2,
+  "split": "Train",
+  "zip": "2.Highway_Y01.zip",
+  "filekey": "36868",
+  "gb": 0.19,
+  "pothole_only": 172,
+  "normal_mf": 5
+ },
+ {
+  "rank": 3,
+  "split": "Train",
+  "zip": "3.Industrialroads_J01.zip",
+  "filekey": "36791",
+  "gb": 0.01,
+  "pothole_only": 6,
+  "normal_mf": 0
+ },
+ {
+  "rank": 4,
+  "split": "Train",
+  "zip": "2.Highway_A01.zip",
+  "filekey": "36860",
+  "gb": 0.02,
+  "pothole_only": 11,
+  "normal_mf": 1
+ },
+ {
+  "rank": 5,
+  "split": "Train",
+  "zip": "2.Highway_V01.zip",
+  "filekey": "36867",
+  "gb": 0.03,
+  "pothole_only": 16,
+  "normal_mf": 4
+ },
+ {
+  "rank": 6,
+  "split": "Train",
+  "zip": "2.Highway_H01.zip",
+  "filekey": "36863",
+  "gb": 0.14,
+  "pothole_only": 77,
+  "normal_mf": 22
+ },
+ {
+  "rank": 7,
+  "split": "Train",
+  "zip": "2.Highway_K01.zip",
+  "filekey": "36866",
+  "gb": 0.32,
+  "pothole_only": 163,
+  "normal_mf": 29
+ },
+ {
+  "rank": 8,
+  "split": "Train",
+  "zip": "2.Highway_I01.zip",
+  "filekey": "36864",
+  "gb": 0.31,
+  "pothole_only": 128,
+  "normal_mf": 53
+ },
+ {
+  "rank": 9,
+  "split": "Val",
+  "zip": "2.Highway_F01.zip",
+  "filekey": "36738",
+  "gb": 0.0,
+  "pothole_only": 4,
+  "normal_mf": 0
+ },
+ {
+  "rank": 10,
+  "split": "Train",
+  "zip": "2.Highway_E01.zip",
+  "filekey": "36861",
+  "gb": 0.87,
+  "pothole_only": 347,
+  "normal_mf": 153
+ },
+ {
+  "rank": 11,
+  "split": "Train",
+  "zip": "2.Highway_G01.zip",
+  "filekey": "36862",
+  "gb": 0.15,
+  "pothole_only": 44,
+  "normal_mf": 74
+ },
+ {
+  "rank": 12,
+  "split": "Train",
+  "zip": "1.Frontback_J03.zip",
+  "filekey": "36854",
+  "gb": 10.0,
+  "pothole_only": 2190,
+  "normal_mf": 367
+ },
+ {
+  "rank": 13,
+  "split": "Train",
+  "zip": "Mainroad_B02.zip",
+  "filekey": "36756",
+  "gb": 11.0,
+  "pothole_only": 1874,
+  "normal_mf": 2141
+ },
+ {
+  "rank": 14,
+  "split": "Train",
+  "zip": "2.Highway_J01.zip",
+  "filekey": "36865",
+  "gb": 0.3,
+  "pothole_only": 43,
+  "normal_mf": 80
+ },
+ {
+  "rank": 15,
+  "split": "Train",
+  "zip": "1.Frontback_J02.zip",
+  "filekey": "36853",
+  "gb": 12.0,
+  "pothole_only": 1223,
+  "normal_mf": 782
+ },
+ {
+  "rank": 16,
+  "split": "Train",
+  "zip": "1.Frontback_I02.zip",
+  "filekey": "36851",
+  "gb": 9.0,
+  "pothole_only": 871,
+  "normal_mf": 1599
+ },
+ {
+  "rank": 17,
+  "split": "Train",
+  "zip": "5.Mainroad_J02.zip",
+  "filekey": "36746",
+  "gb": 11.0,
+  "pothole_only": 920,
+  "normal_mf": 2194
+ },
+ {
+  "rank": 18,
+  "split": "Train",
+  "zip": "5.Mainroad_K01.zip",
+  "filekey": "36748",
+  "gb": 11.0,
+  "pothole_only": 848,
+  "normal_mf": 2129
+ },
+ {
+  "rank": 19,
+  "split": "Train",
+  "zip": "5.Mainroad_A03.zip",
+  "filekey": "170980",
+  "gb": 3.0,
+  "pothole_only": 214,
+  "normal_mf": 315
+ },
+ {
+  "rank": 20,
+  "split": "Train",
+  "zip": "5.Mainroad_J03.zip",
+  "filekey": "36747",
+  "gb": 0.38,
+  "pothole_only": 27,
+  "normal_mf": 108
+ },
+ {
+  "rank": 21,
+  "split": "Train",
+  "zip": "Highway_B01.zip",
+  "filekey": "36787",
+  "gb": 0.07,
+  "pothole_only": 5,
+  "normal_mf": 0
+ },
+ {
+  "rank": 22,
+  "split": "Train",
+  "zip": "5.Mainroad_A02.zip",
+  "filekey": "170979",
+  "gb": 12.0,
+  "pothole_only": 809,
+  "normal_mf": 1365
+ },
+ {
+  "rank": 23,
+  "split": "Val",
+  "zip": "1.Frontback_F01.zip",
+  "filekey": "36737",
+  "gb": 6.0,
+  "pothole_only": 393,
+  "normal_mf": 1628
+ },
+ {
+  "rank": 24,
+  "split": "Train",
+  "zip": "1.Frontback_K03.zip",
+  "filekey": "37161",
+  "gb": 5.0,
+  "pothole_only": 324,
+  "normal_mf": 627
+ },
+ {
+  "rank": 25,
+  "split": "Train",
+  "zip": "5.Mainroad_E03.zip",
+  "filekey": "36814",
+  "gb": 0.68,
+  "pothole_only": 44,
+  "normal_mf": 320
+ },
+ {
+  "rank": 26,
+  "split": "Train",
+  "zip": "5.Mainroad_K03.zip",
+  "filekey": "36750",
+  "gb": 4.0,
+  "pothole_only": 249,
+  "normal_mf": 986
+ },
+ {
+  "rank": 27,
+  "split": "Train",
+  "zip": "4.Kidzone_L01.zip",
+  "filekey": "36808",
+  "gb": 1.0,
+  "pothole_only": 62,
+  "normal_mf": 265
+ },
+ {
+  "rank": 28,
+  "split": "Train",
+  "zip": "5.Mainroad_I04.zip",
+  "filekey": "36825",
+  "gb": 3.0,
+  "pothole_only": 184,
+  "normal_mf": 1126
+ },
+ {
+  "rank": 29,
+  "split": "Train",
+  "zip": "5.Mainroad_K02.zip",
+  "filekey": "36749",
+  "gb": 11.0,
+  "pothole_only": 593,
+  "normal_mf": 2218
+ },
+ {
+  "rank": 30,
+  "split": "Train",
+  "zip": "Mainroad_B01.zip",
+  "filekey": "36755",
+  "gb": 11.0,
+  "pothole_only": 584,
+  "normal_mf": 948
+ },
+ {
+  "rank": 31,
+  "split": "Train",
+  "zip": "5.Mainroad_H03.zip",
+  "filekey": "36821",
+  "gb": 1.0,
+  "pothole_only": 53,
+  "normal_mf": 512
+ },
+ {
+  "rank": 32,
+  "split": "Train",
+  "zip": "5.Mainroad_E02.zip",
+  "filekey": "36813",
+  "gb": 11.0,
+  "pothole_only": 548,
+  "normal_mf": 4551
+ },
+ {
+  "rank": 33,
+  "split": "Train",
+  "zip": "5.Mainroad_Y01.zip",
+  "filekey": "36754",
+  "gb": 11.0,
+  "pothole_only": 547,
+  "normal_mf": 827
+ },
+ {
+  "rank": 34,
+  "split": "Train",
+  "zip": "1.Frontback_E01.zip",
+  "filekey": "36843",
+  "gb": 10.0,
+  "pothole_only": 477,
+  "normal_mf": 2362
+ },
+ {
+  "rank": 35,
+  "split": "Train",
+  "zip": "5.Mainroad_I03.zip",
+  "filekey": "36824",
+  "gb": 11.0,
+  "pothole_only": 485,
+  "normal_mf": 3424
+ },
+ {
+  "rank": 36,
+  "split": "Train",
+  "zip": "1.Frontback_K02.zip",
+  "filekey": "37200",
+  "gb": 11.0,
+  "pothole_only": 475,
+  "normal_mf": 1370
+ },
+ {
+  "rank": 37,
+  "split": "Train",
+  "zip": "1.Frontback_G01.zip",
+  "filekey": "36846",
+  "gb": 11.0,
+  "pothole_only": 468,
+  "normal_mf": 2911
+ },
+ {
+  "rank": 38,
+  "split": "Train",
+  "zip": "1.Frontback_E02.zip",
+  "filekey": "36844",
+  "gb": 11.0,
+  "pothole_only": 450,
+  "normal_mf": 3242
+ },
+ {
+  "rank": 39,
+  "split": "Train",
+  "zip": "4.Kidzone_V01.zip",
+  "filekey": "36809",
+  "gb": 0.37,
+  "pothole_only": 15,
+  "normal_mf": 195
+ },
+ {
+  "rank": 40,
+  "split": "Train",
+  "zip": "1.Frontback_H02.zip",
+  "filekey": "36849",
+  "gb": 8.0,
+  "pothole_only": 296,
+  "normal_mf": 1631
+ },
+ {
+  "rank": 41,
+  "split": "Train",
+  "zip": "5.Mainroad_J01.zip",
+  "filekey": "36826",
+  "gb": 12.0,
+  "pothole_only": 434,
+  "normal_mf": 1668
+ },
+ {
+  "rank": 42,
+  "split": "Train",
+  "zip": "Mainroad_B03.zip",
+  "filekey": "36757",
+  "gb": 11.0,
+  "pothole_only": 396,
+  "normal_mf": 643
+ },
+ {
+  "rank": 43,
+  "split": "Train",
+  "zip": "1.Frontback_E03.zip",
+  "filekey": "36845",
+  "gb": 0.23,
+  "pothole_only": 8,
+  "normal_mf": 63
+ },
+ {
+  "rank": 44,
+  "split": "Train",
+  "zip": "5.Mainroad_V01.zip",
+  "filekey": "36753",
+  "gb": 10.0,
+  "pothole_only": 334,
+  "normal_mf": 3301
+ },
+ {
+  "rank": 45,
+  "split": "Val",
+  "zip": "5.Mainroad_F02.zip",
+  "filekey": "36670",
+  "gb": 9.0,
+  "pothole_only": 289,
+  "normal_mf": 2343
+ },
+ {
+  "rank": 46,
+  "split": "Train",
+  "zip": "1.Frontback_A01.zip",
+  "filekey": "36842",
+  "gb": 11.0,
+  "pothole_only": 350,
+  "normal_mf": 493
+ },
+ {
+  "rank": 47,
+  "split": "Train",
+  "zip": "5.Mainroad_G04.zip",
+  "filekey": "36818",
+  "gb": 7.0,
+  "pothole_only": 222,
+  "normal_mf": 2042
+ },
+ {
+  "rank": 48,
+  "split": "Train",
+  "zip": "1.Frontback_K01.zip",
+  "filekey": "36855",
+  "gb": 12.0,
+  "pothole_only": 336,
+  "normal_mf": 2646
+ },
+ {
+  "rank": 49,
+  "split": "Train",
+  "zip": "1.Frontback_I01.zip",
+  "filekey": "36850",
+  "gb": 11.0,
+  "pothole_only": 307,
+  "normal_mf": 2389
+ },
+ {
+  "rank": 50,
+  "split": "Train",
+  "zip": "1.Frontback_V01.zip",
+  "filekey": "36950",
+  "gb": 13.0,
+  "pothole_only": 346,
+  "normal_mf": 780
+ },
+ {
+  "rank": 51,
+  "split": "Train",
+  "zip": "5.Mainroad_G03.zip",
+  "filekey": "36817",
+  "gb": 11.0,
+  "pothole_only": 291,
+  "normal_mf": 3258
+ },
+ {
+  "rank": 52,
+  "split": "Train",
+  "zip": "5.Mainroad_H02.zip",
+  "filekey": "36820",
+  "gb": 11.0,
+  "pothole_only": 286,
+  "normal_mf": 3902
+ },
+ {
+  "rank": 53,
+  "split": "Train",
+  "zip": "5.Mainroad_I02.zip",
+  "filekey": "36823",
+  "gb": 11.0,
+  "pothole_only": 286,
+  "normal_mf": 2992
+ },
+ {
+  "rank": 54,
+  "split": "Train",
+  "zip": "5.Mainroad_I01.zip",
+  "filekey": "36822",
+  "gb": 11.0,
+  "pothole_only": 272,
+  "normal_mf": 2676
+ },
+ {
+  "rank": 55,
+  "split": "Train",
+  "zip": "1.Frontback_G02.zip",
+  "filekey": "36847",
+  "gb": 6.0,
+  "pothole_only": 147,
+  "normal_mf": 1117
+ },
+ {
+  "rank": 56,
+  "split": "Train",
+  "zip": "4.Kidzone_I01.zip",
+  "filekey": "36805",
+  "gb": 3.0,
+  "pothole_only": 73,
+  "normal_mf": 1209
+ },
+ {
+  "rank": 57,
+  "split": "Train",
+  "zip": "1.Frontback_L04.zip",
+  "filekey": "36991",
+  "gb": 9.0,
+  "pothole_only": 217,
+  "normal_mf": 1213
+ },
+ {
+  "rank": 58,
+  "split": "Train",
+  "zip": "5.Mainroad_G02.zip",
+  "filekey": "36816",
+  "gb": 11.0,
+  "pothole_only": 251,
+  "normal_mf": 3339
+ },
+ {
+  "rank": 59,
+  "split": "Train",
+  "zip": "5.Mainroad_A01.zip",
+  "filekey": "36811",
+  "gb": 26.0,
+  "pothole_only": 591,
+  "normal_mf": 986
+ },
+ {
+  "rank": 60,
+  "split": "Train",
+  "zip": "5.Mainroad_G01.zip",
+  "filekey": "36815",
+  "gb": 11.0,
+  "pothole_only": 242,
+  "normal_mf": 3134
+ },
+ {
+  "rank": 61,
+  "split": "Train",
+  "zip": "1.Frontback_H01.zip",
+  "filekey": "36848",
+  "gb": 11.0,
+  "pothole_only": 240,
+  "normal_mf": 2113
+ },
+ {
+  "rank": 62,
+  "split": "Train",
+  "zip": "5.Mainroad_E01.zip",
+  "filekey": "36812",
+  "gb": 10.0,
+  "pothole_only": 217,
+  "normal_mf": 3485
+ },
+ {
+  "rank": 63,
+  "split": "Train",
+  "zip": "5.Mainroad_L02.zip",
+  "filekey": "36752",
+  "gb": 10.0,
+  "pothole_only": 217,
+  "normal_mf": 742
+ },
+ {
+  "rank": 64,
+  "split": "Train",
+  "zip": "3.Industrialroads_K01.zip",
+  "filekey": "36792",
+  "gb": 1.0,
+  "pothole_only": 21,
+  "normal_mf": 22
+ },
+ {
+  "rank": 65,
+  "split": "Train",
+  "zip": "5.Mainroad_L01.zip",
+  "filekey": "36751",
+  "gb": 11.0,
+  "pothole_only": 195,
+  "normal_mf": 1811
+ },
+ {
+  "rank": 66,
+  "split": "Train",
+  "zip": "1.Frontback_L01.zip",
+  "filekey": "37122",
+  "gb": 14.0,
+  "pothole_only": 243,
+  "normal_mf": 418
+ },
+ {
+  "rank": 67,
+  "split": "Train",
+  "zip": "4.Kidzone_Y01.zip",
+  "filekey": "36810",
+  "gb": 2.0,
+  "pothole_only": 32,
+  "normal_mf": 76
+ },
+ {
+  "rank": 68,
+  "split": "Train",
+  "zip": "4.Kidzone_K01.zip",
+  "filekey": "36807",
+  "gb": 5.0,
+  "pothole_only": 76,
+  "normal_mf": 617
+ },
+ {
+  "rank": 69,
+  "split": "Train",
+  "zip": "1.Frontback_J01.zip",
+  "filekey": "36852",
+  "gb": 13.0,
+  "pothole_only": 184,
+  "normal_mf": 1047
+ },
+ {
+  "rank": 70,
+  "split": "Val",
+  "zip": "4.Kidzone_F01.zip",
+  "filekey": "36668",
+  "gb": 1.0,
+  "pothole_only": 14,
+  "normal_mf": 270
+ },
+ {
+  "rank": 71,
+  "split": "Train",
+  "zip": "4.Kidzone_A01.zip",
+  "filekey": "36800",
+  "gb": 4.0,
+  "pothole_only": 53,
+  "normal_mf": 155
+ },
+ {
+  "rank": 72,
+  "split": "Train",
+  "zip": "1.Frontback_Y01.zip",
+  "filekey": "36858",
+  "gb": 13.0,
+  "pothole_only": 167,
+  "normal_mf": 94
+ },
+ {
+  "rank": 73,
+  "split": "Train",
+  "zip": "3.Industrialroads_V04.zip",
+  "filekey": "36798",
+  "gb": 0.18,
+  "pothole_only": 2,
+  "normal_mf": 11
+ },
+ {
+  "rank": 74,
+  "split": "Train",
+  "zip": "5.Mainroad_H01.zip",
+  "filekey": "36819",
+  "gb": 11.0,
+  "pothole_only": 120,
+  "normal_mf": 3725
+ },
+ {
+  "rank": 75,
+  "split": "Train",
+  "zip": "3.Industrialroads_V03.zip",
+  "filekey": "36797",
+  "gb": 11.0,
+  "pothole_only": 114,
+  "normal_mf": 547
+ },
+ {
+  "rank": 76,
+  "split": "Train",
+  "zip": "4.Kidzone_G01.zip",
+  "filekey": "36803",
+  "gb": 7.0,
+  "pothole_only": 65,
+  "normal_mf": 2156
+ },
+ {
+  "rank": 77,
+  "split": "Train",
+  "zip": "1.Frontback_V02.zip",
+  "filekey": "36909",
+  "gb": 12.0,
+  "pothole_only": 106,
+  "normal_mf": 355
+ },
+ {
+  "rank": 78,
+  "split": "Train",
+  "zip": "4.Kidzone_J01.zip",
+  "filekey": "36806",
+  "gb": 6.0,
+  "pothole_only": 51,
+  "normal_mf": 887
+ },
+ {
+  "rank": 79,
+  "split": "Train",
+  "zip": "1.Frontback_Y02.zip",
+  "filekey": "36859",
+  "gb": 11.0,
+  "pothole_only": 89,
+  "normal_mf": 32
+ },
+ {
+  "rank": 80,
+  "split": "Train",
+  "zip": "4.Kidzone_H01.zip",
+  "filekey": "36804",
+  "gb": 5.0,
+  "pothole_only": 36,
+  "normal_mf": 1091
+ },
+ {
+  "rank": 81,
+  "split": "Train",
+  "zip": "1.Frontback_V03.zip",
+  "filekey": "36856",
+  "gb": 12.0,
+  "pothole_only": 84,
+  "normal_mf": 343
+ },
+ {
+  "rank": 82,
+  "split": "Train",
+  "zip": "3.Industrialroads_V01.zip",
+  "filekey": "36795",
+  "gb": 12.0,
+  "pothole_only": 59,
+  "normal_mf": 595
+ },
+ {
+  "rank": 83,
+  "split": "Train",
+  "zip": "4.Kidzone_E01.zip",
+  "filekey": "36802",
+  "gb": 3.0,
+  "pothole_only": 13,
+  "normal_mf": 985
+ },
+ {
+  "rank": 84,
+  "split": "Train",
+  "zip": "3.Industrialroads_V02.zip",
+  "filekey": "36796",
+  "gb": 12.0,
+  "pothole_only": 50,
+  "normal_mf": 595
+ },
+ {
+  "rank": 85,
+  "split": "Train",
+  "zip": "1.Frontback_L03.zip",
+  "filekey": "37037",
+  "gb": 13.0,
+  "pothole_only": 50,
+  "normal_mf": 52
+ },
+ {
+  "rank": 86,
+  "split": "Train",
+  "zip": "4.Kidzone_B01.zip",
+  "filekey": "36801",
+  "gb": 2.0,
+  "pothole_only": 7,
+  "normal_mf": 62
+ },
+ {
+  "rank": 87,
+  "split": "Train",
+  "zip": "1.Frontback_L02.zip",
+  "filekey": "37083",
+  "gb": 13.0,
+  "pothole_only": 45,
+  "normal_mf": 57
+ },
+ {
+  "rank": 88,
+  "split": "Train",
+  "zip": "3.Industrialroads_L01.zip",
+  "filekey": "36793",
+  "gb": 12.0,
+  "pothole_only": 29,
+  "normal_mf": 369
+ },
+ {
+  "rank": 89,
+  "split": "Train",
+  "zip": "3.Industrialroads_L02.zip",
+  "filekey": "36794",
+  "gb": 3.0,
+  "pothole_only": 6,
+  "normal_mf": 85
+ },
+ {
+  "rank": 90,
+  "split": "Val",
+  "zip": "3.Industrialroads_F04.zip",
+  "filekey": "36742",
+  "gb": 11.0,
+  "pothole_only": 8,
+  "normal_mf": 39
+ },
+ {
+  "rank": 91,
+  "split": "Val",
+  "zip": "3.Industrialroads_F03.zip",
+  "filekey": "36741",
+  "gb": 11.0,
+  "pothole_only": 6,
+  "normal_mf": 37
+ },
+ {
+  "rank": 92,
+  "split": "Val",
+  "zip": "5.Mainroad_F01.zip",
+  "filekey": "36669",
+  "gb": 11.0,
+  "pothole_only": 6,
+  "normal_mf": 404
+ },
+ {
+  "rank": 93,
+  "split": "Val",
+  "zip": "3.Industrialroads_F06.zip",
+  "filekey": "36744",
+  "gb": 10.0,
+  "pothole_only": 5,
+  "normal_mf": 35
+ },
+ {
+  "rank": 94,
+  "split": "Val",
+  "zip": "3.Industrialroads_F05.zip",
+  "filekey": "36743",
+  "gb": 11.0,
+  "pothole_only": 4,
+  "normal_mf": 32
+ },
+ {
+  "rank": 95,
+  "split": "Train",
+  "zip": "1.Frontback_V04.zip",
+  "filekey": "36857",
+  "gb": 7.0,
+  "pothole_only": 2,
+  "normal_mf": 6
+ }
+]
