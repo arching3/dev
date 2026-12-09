@@ -474,7 +474,7 @@ def _try_recover_disk_jpeg(
     short_side: int,
     upscale_small: bool,
 ) -> tuple[int, int, str] | None:
-    """Verify an already-written JPEG on disk matches expected resized dimensions and return its hash."""
+    """Verify an already-written JPEG on disk satisfies resize policy and return its hash."""
     if not disk_path.is_file():
         return None
     try:
@@ -482,13 +482,27 @@ def _try_recover_disk_jpeg(
         oh = int(orig_h)
         if ow <= 0 or oh <= 0:
             return None
-        exp_w, exp_h = _expected_resized_size(ow, oh, short_side, upscale_small)
         with Image.open(disk_path) as im:
             im.load()
             if im.format != "JPEG":
                 return None
-            if im.size not in {(exp_w, exp_h), (exp_h, exp_w)}:
+            w, h = im.size
+        if w <= 0 or h <= 0:
+            return None
+        actual_short = min(w, h)
+        if upscale_small:
+            if actual_short != short_side:
                 return None
+        else:
+            # Either resized down so short side == short_side (even if annotation metadata
+            # width/height differed slightly from decoded pixels), or smaller than short_side
+            # and left unscaled.
+            if actual_short > short_side:
+                return None
+            if actual_short < short_side:
+                exp_w, exp_h = _expected_resized_size(ow, oh, short_side, False)
+                if (w, h) not in {(exp_w, exp_h), (exp_h, exp_w)}:
+                    return None
         sha = hashlib.sha256(disk_path.read_bytes()).hexdigest()
         return ow, oh, sha
     except (UnidentifiedImageError, OSError, ValueError, TypeError):
