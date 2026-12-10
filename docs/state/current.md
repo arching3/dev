@@ -1,7 +1,7 @@
 <!-- knowledge: {"id":"doc_4b4be1e7-54e7-43bf-b913-9d9b95f8ff41","status":"확정","checked":"2026-12-10","sources":["open-items.md","../INDEX.md","../research/DATASETS.md","../research/DECISIONS.md","../research/EXPERIMENT_LOG.md"],"aliases":["현재 상태","current state"],"supersedes":[],"references":[{"id":"doc_b759ff7a-5b02-48f7-acdd-9daed19fa782","relation":"based_on"},{"id":"doc_e113ac18-5c81-46be-aca5-5b0d5d254c23","relation":"based_on"},{"id":"doc_4781d68e-c3a0-4b0f-8a6d-9b64443b2240","relation":"based_on"},{"id":"doc_70ff1d21-9ed8-42d6-84ef-97851bfde64b","relation":"based_on"},{"id":"doc_12b0bc42-412f-4569-8439-b2003bd337aa","relation":"based_on"},{"id":"doc_7d95bfab-b7b3-41f8-a625-7aa7bc69d853","relation":"links_to"},{"id":"doc_359f8cbc-5edd-4f4e-801c-582fc00013b2","relation":"links_to"}]} -->
 # RoadCls 현재 상태
 
-기준일: 2026-12-10
+기준일: 2026-12-11
 
 이 파일은 6 KiB 이하로 유지합니다. 과거 이력은 `docs/logs/` 또는 `docs/archive/`로 옮깁니다.
 
@@ -22,13 +22,17 @@
   - WS 4: `roadcls/metrics.py`(PR-AUC/ROC-AUC/ECE/슬라이스/부트스트랩 95% CI/McNemar), `scripts/record_run.py`, `notebooks/analyze.ipynb`, 신규 테스트 3종.
   - WS 5: `roadcls/xai.py`(6모델 통합 XAI·`viz_anchors.json`·`extract_embeddings`), `roadcls/viz.py`(11개 주제별 통합 Subplot), `scripts/generate_figures.py`.
   - 로컬 검증: `.venv` `pytest` **`175 passed, 15 skipped`**(`timm` 미설치 분만 스킵), `roadcls.__all__` 82개 심볼 로드, `py_compile`, `git diff --check` 통과; 연구 PC 전체 검증(`timm` 포함) 통과 완료.
-- **추가 결정 ([D10](../research/DECISIONS.md))**: `roadcls/bundle.py` 및 `scripts/extract_bboxes.py`를 확장해 `data/bboxes.json`을 `roadcls_stage2.tar`와 `checksums.sha256`에 자동 편입(`dataset_id` 불변); 직접 촬영 데이터(`학교.zip` 64장 + `data.zip` 381장)는 DS-02 본 실험과 분리된 **외부 현장 OOD 테스트셋**으로 비교 평가해 후속 실험 결정.
+- **추가 결정 ([D10](../research/DECISIONS.md))**: `roadcls/bundle.py`·`scripts/extract_bboxes.py`·`build.py` 확장(`bboxes.json` 번들 편입, 기존 `.tar` 자동 탐지·해제), `jobs.py logs -f`/`status --watch` 추가, 발표용 학습과정 스크린샷(`logs_images/`) 커밋, 레거시 루트 6개 스크립트 삭제 완료(`U01`~`U03` 해결).
+- **실전 GPU 스모크 통과 및 3대 연구 PC 본 실험 가동 중 ([EXPERIMENT_LOG.md](../research/EXPERIMENT_LOG.md))**:
+  - 10개 실험 pretrained 1-step `bf16` VRAM 피크 전부 통과(최대 `4.96 GB` Swin-B / `3.94 GB` ViT-384).
+  - 1-epoch E2E(`vit_b16_full_bbox_crop`): Overall F1 `0.7408`, PR-AUC `0.8279`, ROC-AUC `0.9303`, ECE `0.0221`, AIHub Normal FPR `5.45%`(맨홀 `2.29%`, 보수 `21.89%`), 7종 산출물 + XAI/Subplot 검수 완료.
+  - 현재 3대 PC에서 15 epochs 본 실험 병렬 학습 진행 중 (`CVMAIN`: `3 9`, `CVSUB1`: `4 5 6 7`, `CVSUB2`: `1 2 8 10`).
 
 ## 다음 작업
 
-1. 연구 PC 1대에서 `extract_bboxes.py --preview-grid` 실행 후 `roadcls_stage2.tar`(`bboxes.json` 포함) 배포 및 `build.py` 자동 번들 해제 확인.
-2. 연구 PC 1대에서 실전 GPU 스모크(10개 백본 pretrained 1-step VRAM 피크 + 1-epoch 격리 `runs_smoke/` E2E) 통과 확인.
-3. 3대 연구 PC 병렬 본 실험 실행 — `CVMAIN`(`3 9`) · `CVSUB1`(`4 5 6 7`) · `CVSUB2`(`1 2 8 10`) — 및 병행하여 외부 OOD 테스트셋 라벨 정리([U04](open-items.md)).
+1. *(학습 중 병행 가능)* 직접 촬영 OOD 평가셋(`학교.zip` 64장 + `data.zip/crack` 69장) 라벨 확정 및 `scripts/eval_ood.py` 준비([U04](open-items.md)).
+2. *(학습 완료 후)* 각 PC에서 `record_run.py --all --include-predictions` 취합 + 10개 `best.pth`를 `CVMAIN`에 집결해 `scripts/generate_figures.py --suites all` 일괄 생성.
+3. DS-02 F1 vs 직접 촬영 OOD 점수 비교 후 후속 실험 여부 결정 및 [EXPERIMENT_LOG.md](../research/EXPERIMENT_LOG.md) 최종 결론 작성.
 
 ## 미확인·미결정 항목
 
