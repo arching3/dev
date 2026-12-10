@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 from typing import Any
 from urllib.error import URLError
 
@@ -162,13 +163,70 @@ def _print_env_summary(state: dict[str, Any]) -> None:
     print(f"Environment state written to: {Path(state['project_root']) / 'logs' / 'env_state.json'}", flush=True)
 
 
+def _is_dataset_bundle_tar(path: Path, *, max_headers: int = 32) -> bool:
+    """Fast header-only check (<1ms even on multi-GB tars) for a RoadCls dataset bundle."""
+    if not path.is_file() or path.stat().st_size == 0:
+        return False
+    try:
+        with tarfile.open(path, "r:*") as tf:
+            seen: set[str] = set()
+            for _ in range(max_headers):
+                member = tf.next()
+                if member is None:
+                    break
+                name = member.name.lstrip("./").replace("\\", "/")
+                if name in ("manifest.csv", "dataset_meta.json"):
+                    seen.add(name)
+                    if len(seen) == 2:
+                        return True
+    except (tarfile.TarError, OSError):
+        return False
+    return False
+
+
+def _find_existing_dataset_tar(data_dir: Path, project_root: Path) -> Path | None:
+    """Locate an existing dataset .tar/.tar.gz/.tgz bundle in data_dir (or project_root for default data_dir)."""
+    search_dirs: list[Path] = []
+    if data_dir.is_dir():
+        search_dirs.append(data_dir)
+    if data_dir.resolve() == (project_root / "data").resolve() and project_root.is_dir():
+        if project_root.resolve() != data_dir.resolve():
+            search_dirs.append(project_root)
+
+    candidates: list[Path] = []
+    seen_paths: set[Path] = set()
+    for directory in search_dirs:
+        for entry in sorted(directory.iterdir()):
+            if not entry.is_file():
+                continue
+            low = entry.name.lower()
+            if not low.endswith((".tar", ".tar.gz", ".tgz")):
+                continue
+            resolved = entry.resolve()
+            if resolved in seen_paths:
+                continue
+            seen_paths.add(resolved)
+            if _is_dataset_bundle_tar(resolved):
+                candidates.append(resolved)
+
+    if not candidates:
+        return None
+    # Prefer canonical stage2 bundle name if present, else newest bundle.
+    for preferred_name in ("roadcls_stage2.tar", "roadcls_stage2.tar.gz"):
+        for cand in candidates:
+            if cand.name.lower() == preferred_name:
+                return cand
+    candidates.sort(key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
+    return candidates[0]
+
+
 def _print_next_steps(data_dir: Path) -> None:
     print(f"No prepared dataset manifest found at: {data_dir / 'manifest.csv'}", flush=True)
     print("Next steps (build.py never invents data or starts training):", flush=True)
     print("  1. Prepare dataset from raw sources:", flush=True)
     print("     python build.py --prepare --aihub-stage 1 --rdd-download", flush=True)
-    print("  2. Or import a prepared dataset bundle:", flush=True)
-    print("     python build.py --import-dataset <BUNDLE_PATH>", flush=True)
+    print("  2. Or place a dataset bundle (.tar) in data/ or the project root and rerun `python build.py`,", flush=True)
+    print("     or import explicitly: python build.py --import-dataset <BUNDLE_PATH>", flush=True)
 
 
 def _execute_data_actions(args: argparse.Namespace, set_step: Any = None) -> int:
@@ -190,14 +248,20 @@ def _execute_data_actions(args: argparse.Namespace, set_step: Any = None) -> int
     if not any((do_import, do_prepare, do_export, do_verify)):
         if manifest_path.is_file():
             do_verify = True
-        elif args.data_only:
-            raise RuntimeError(
-                f"No dataset manifest found at {manifest_path} and no data action was specified. "
-                "Pass `--prepare` (with source flags) or `--import-dataset <PATH>`."
-            )
         else:
-            _print_next_steps(args.data_dir)
-            return 0
+            auto_tar = _find_existing_dataset_tar(args.data_dir, ROOT)
+            if auto_tar is not None:
+                progress.info(f"Detected existing dataset bundle: {auto_tar}")
+                args.import_dataset = auto_tar
+                do_import = True
+            elif args.data_only:
+                raise RuntimeError(
+                    f"No dataset manifest found at {manifest_path} and no dataset bundle (.tar) was detected. "
+                    "Pass `--prepare` (with source flags) or `--import-dataset <PATH>`."
+                )
+            else:
+                _print_next_steps(args.data_dir)
+                return 0
 
     if do_import:
         mark("dataset import")
@@ -439,14 +503,23 @@ def main(argv: list[str] | None = None) -> int:
         manifest_exists = (args.data_dir / "manifest.csv").is_file()
         has_explicit = _has_explicit_data_action(args)
         if not has_explicit and not manifest_exists:
-            if args.data_only:
+            auto_tar = _find_existing_dataset_tar(args.data_dir, ROOT)
+            if auto_tar is not None:
+                print(
+                    f"Detected existing dataset bundle: {auto_tar} -> importing into {args.data_dir}",
+                    flush=True,
+                )
+                args.import_dataset = auto_tar
+                has_explicit = True
+            elif args.data_only:
                 set_step("data initialization")
                 raise RuntimeError(
-                    f"No dataset manifest found at {args.data_dir / 'manifest.csv'} and no data action was specified. "
+                    f"No dataset manifest found at {args.data_dir / 'manifest.csv'} and no dataset bundle (.tar) was detected. "
                     "Pass `--prepare` (with source flags) or `--import-dataset <PATH>`."
                 )
-            _print_next_steps(args.data_dir)
-            return 0
+            else:
+                _print_next_steps(args.data_dir)
+                return 0
 
         venv_py = venv_python_path(ROOT)
         if not args.in_process and not _running_in_venv(ROOT) and venv_py.is_file():

@@ -90,6 +90,13 @@ def main() -> None:
     index = extract_manifest_bboxes(args.manifest or args.data_dir / "manifest.csv", args.data_dir,
                                     aihub_labels_dir=args.aihub_labels_dir, rdd_raw_dir=args.rdd_raw_dir,
                                     output_path=output)
+    checksums_path = output.parent / "checksums.sha256"
+    if output.name == "bboxes.json" and checksums_path.is_file():
+        import hashlib
+        from roadcls.bundle import upsert_checksum_entry
+
+        digest = hashlib.sha256(output.read_bytes()).hexdigest()
+        upsert_checksum_entry(checksums_path, "bboxes.json", digest)
     if args.preview_grid:
         preview_grid(index, args.data_dir, args.preview_grid, args.seed)
     print(json.dumps(index["stats"], ensure_ascii=False, indent=2) if args.json else f"Wrote {output}: {index['stats']}")

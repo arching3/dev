@@ -75,3 +75,12 @@
   1. `CombinedRoadDataset`이 내부에 출처별 `ManifestDataset`(`.aihub`, `.rdd`, 확장 가능한 `.datasets[source]`)을 보유하고, 학습 시 통합 `Dataset`/`EpochSampler` 인터페이스를 유지하며, 분석 시 `.make_loader(source=...)`·`.get_by_path()`·`.subset_by_paths()`를 제공([IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)).
   2. XAI 및 6모델 한 줄 비교(세트 4·11)는 `test` split에서 결정론적으로 선정해 저장한 `viz_anchors.json` 경로 목록을 `subset_by_paths()`로 로드해 모든 모델이 동일 이미지에 가중치를 중첩하도록 고정.
   3. 직접 촬영 사진(~700장) 통합은 구현 범위에서 보류([U04](../state/open-items.md))하고, `CombinedRoadDataset`이 추후 신규 출처를 자연스럽게 수용하도록 확장 구조만 유지.
+
+## D10 (2026-12-11): DS-02 `bboxes.json` 번들 편입 및 직접 촬영 사진 외부 OOD 평가 채택
+
+- **배경**:
+  1. `roadcls_stage2.tar`를 복원한 타 연구 PC에는 원본 AIHub/RDD 라벨 아카이브가 없으므로, `bboxes.json`을 번들에 함께 포함하면 `--import-dataset` 한 번으로 Part 4(`Exp 10`)까지 바로 실행 가능함.
+  2. 직접 촬영·추가 데이터(`학교.zip` 64장 스마트폰 세로 우천 노면 + `data.zip` 381장 한국 블랙박스 도심 도로)는 `학교.zip`의 종횡비(`3:4` EXIF 회전 6)·보행자 시점·우천 반사로 인해 DS-02와 도메인 차이가 크며, 62,951장에 단순 합산(0.1%) 시 가중치 희석 및 기존 벤치마크 오염 우려가 있음.
+- **결정**:
+  1. **번들 편입**: `scripts/extract_bboxes.py`가 `data/bboxes.json` 생성 시 `checksums.sha256`을 자동 갱신하고, `roadcls/bundle.py`(`export_bundle`/`import_bundle`)가 `bboxes.json`을 `roadcls_stage2.tar`에 자동 포함·SHA-256 검증·복원하도록 확장 (`dataset_id` 불변).
+  2. **직접 촬영 데이터 활용 (`U04` 방향 확정)**: 본 실험 10종은 DS-02(`62,951장`) 그대로 학습하고, 직접 촬영 사진은 라벨을 부여한 **외부 현장 OOD 테스트셋**으로 10개 모델을 일괄 평가한다. DS-02 전체 통합 F1과 현장 OOD 평가 점수를 비교한 뒤, 도메인 갭이 확인되면 후속 실험(세로 사진 크롭 추론 보정 또는 소량 도메인 적응 파인튜닝) 진행 여부를 결정한다.

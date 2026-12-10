@@ -10,7 +10,7 @@
 - **생성·검증일**: 2026-12-10 (연구 PC `D:\dev`, `build.py --data-only --verify-data` 통과)
 - **`dataset_id`**: `a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e`
 - **`manifest_sha256`**: `ae8fc811fcde73148531fc538f122429e1e1e5e8b6dcb73bd09a5d48cb6ccbc5`
-- **번들**: `roadcls_stage2.tar` (`5,453,527,040 bytes` ≈ 5.45 GB / 5.08 GiB, `62,954`파일 = 이미지 62,951 + 메타 3)
+- **번들**: `roadcls_stage2.tar` (`5,453,527,040 bytes` ≈ 5.45 GB / 5.08 GiB, `62,954`파일 = 이미지 62,951 + 메타 3; `D10`에 따라 `data/bboxes.json` 추출 후 재번들링 시 `bboxes.json`과 갱신된 `checksums.sha256`이 함께 포함되며 `dataset_id`는 불변)
 - **전처리 정책**: 짧은 변 448px JPEG Q92, 소형 미확대(`upscale_small=False`), `seed=123`, `ratios=(0.70, 0.15, 0.15)`, AIHub Stage 2 (30 ZIP, `scripts/aihub_stage_order.json`) + RDD2022 전체, `max_per_drive=None`
 - **무결성**: `checked_files=62,951`, 누락·해시 불일치·읽기 불가 모두 `0`건
   - `aihub`: 28,242장, 크기 min/med/max = `39.0 / 93.1 / 174.0 KB`, 표본 해상도 `796×448`

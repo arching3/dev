@@ -10,6 +10,6 @@
 | U01 | `roadcls_stage2.tar` Google Drive 업로드 및 타 연구 PC 복원(`--import-dataset`) 실기 확인 | 2대 연구 PC에서 동일 데이터셋(`a8fb76ea...`) 보장 | Drive 업로드 후 타 PC에서 `--expected-dataset-id`로 검증 | 박하원 | open |
 | U02 | 연구 PC `.venv`에 `timm` 설치 및 `mixer_b16` / `swin_base` / `dinov2_vitb14` 로드 실기 확인 | Part 1·2 모델 학습 가능 여부 확인 | `requirements.txt` 추가 후 연구 PC에서 사전 로드 검증 | 박하원 | open |
 | U03 | 레거시 루트 스크립트(`config.py`, `dataset.py`, `experiments.py`, `net.py`, `train.py`, `utils.py`) 최종 삭제 시점 | 저장소 정리 및 혼동 방지 | 사용자 승인 후 삭제 | 박하원 | open |
-| U04 | 직접 촬영 도로 사진(~700장) 데이터셋 편입 방식 (학습/검증/테스트 포함 vs 외부 OOD 테스트셋) | DS-02 `dataset_id` 불변성 및 자체 촬영 도메인 평가 설계 결정 필요 | 추후 사용자와 편입 방식 결정 후 `CombinedRoadDataset` 신규 출처로 확장 | 박하원 | open |
+| U04 | 외부 현장 OOD 평가셋(`학교.zip` 64장 + `data.zip` 381장) 최종 라벨 확정 및 OOD 평가 실행 | `D10`에 따라 DS-02 F1 vs 현장 OOD 점수 비교 후 후속 도메인 적응 실험 여부 결정 필요 | `학교.zip` 64장·`data.zip/crack` 69장 라벨 확정 후 OOD 평가 매니페스트 생성 | 박하원 | open |
 
 돌아가기: [현재 상태](current.md)

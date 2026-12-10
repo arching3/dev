@@ -16,6 +16,7 @@ from typing import Any
 from PIL import Image, UnidentifiedImageError
 
 from roadcls.aihub_client import safe_extract_tar, safe_extract_zip
+from roadcls.config import atomic_write_text
 from roadcls.progress import ProgressReporter, ensure_progress
 from roadcls.data import load_manifest
 from roadcls.prepare import (
@@ -34,6 +35,25 @@ def _sha256_file(path: Path) -> str:
         while chunk := fh.read(1 << 20):
             h.update(chunk)
     return h.hexdigest()
+
+
+def upsert_checksum_entry(checksums_path: Path, rel_path: str, digest: str) -> None:
+    """Atomically insert or update a single SHA-256 entry in checksums.sha256."""
+    checksums_path = Path(checksums_path)
+    norm_rel = rel_path.replace("\\", "/").strip()
+    norm_digest = digest.strip().lower()
+    entries: dict[str, str] = {}
+    if checksums_path.is_file():
+        for raw_line in checksums_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            match = _SHA256_LINE_RE.match(line)
+            if match:
+                entries[match.group("path").replace("\\", "/")] = match.group("digest").lower()
+    entries[norm_rel] = norm_digest
+    lines = [f"{sha}  {path}" for path, sha in sorted(entries.items())]
+    atomic_write_text(checksums_path, "\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _parse_checksums_file(checksums_path: Path, data_dir: Path) -> tuple[dict[str, str], list[str]]:
@@ -239,6 +259,7 @@ def verify_dataset_integrity(
         "manifest_sha256": manifest_sha256,
         "counts": meta.get("counts", {}),
         "checked_files": checked_files,
+        "has_bboxes": (data_dir / "bboxes.json").is_file(),
         "missing_files": sorted(set(missing_files)),
         "mismatched_hashes": sorted(set(mismatched_hashes)),
         "unreadable_files": sorted(set(unreadable_files)),
@@ -261,9 +282,17 @@ def export_bundle(
     include_checksums: bool = True,
     progress: ProgressReporter | None = None,
 ) -> dict[str, Any]:
-    """Verify dataset integrity and atomically pack manifest, metadata, checksums, and images."""
+    """Verify dataset integrity and atomically pack manifest, metadata, checksums, optional bboxes.json, and images."""
     data_dir = Path(data_dir)
     bundle_path = Path(bundle_path)
+    bboxes_path = data_dir / "bboxes.json"
+    has_bboxes = bboxes_path.is_file()
+    checksums_path = data_dir / "checksums.sha256"
+    if has_bboxes and include_checksums and checksums_path.is_file():
+        existing_cs, _ = _parse_checksums_file(checksums_path, data_dir)
+        if "bboxes.json" not in existing_cs:
+            upsert_checksum_entry(checksums_path, "bboxes.json", _sha256_file(bboxes_path))
+
     report = verify_dataset_integrity(
         data_dir,
         check_hashes=True,
@@ -282,6 +311,8 @@ def export_bundle(
     archive_rel_paths = ["manifest.csv", "dataset_meta.json"]
     if include_checksums:
         archive_rel_paths.append("checksums.sha256")
+    if has_bboxes:
+        archive_rel_paths.append("bboxes.json")
     archive_rel_paths.extend(image_rel_paths)
 
     fmt = _archive_format_for(bundle_path)
@@ -317,6 +348,7 @@ def export_bundle(
         "bundle_path": str(bundle_path),
         "dataset_id": report["dataset_id"],
         "manifest_sha256": report["manifest_sha256"],
+        "has_bboxes": has_bboxes,
         "file_count": len(archive_rel_paths),
         "total_bytes": int(bundle_path.stat().st_size),
     }
@@ -355,8 +387,8 @@ def _install_staged_bundle(stage_dir: Path, target_data_dir: Path, rel_paths: li
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
 
-    # Atomically replace top-level metadata/manifest/checksums files.
-    for fname in ("manifest.csv", "dataset_meta.json", "checksums.sha256"):
+    # Atomically replace top-level metadata/manifest/checksums/bboxes files.
+    for fname in ("manifest.csv", "dataset_meta.json", "checksums.sha256", "bboxes.json"):
         src = stage_dir / fname
         if src.is_file():
             dst = target_data_dir / fname
@@ -415,5 +447,6 @@ def import_bundle(
         "manifest_sha256": report["manifest_sha256"],
         "counts": report["counts"],
         "file_count": report["checked_files"],
+        "has_bboxes": (target_data_dir / "bboxes.json").is_file(),
         "verified": True,
     }

@@ -475,3 +475,87 @@ def test_combined_dataset_train_applies_cropper(tmp_path):
     assert plain[pothole_idx][0].size == (160, 160)
     # val/test stay full-frame
     assert CombinedRoadDataset(manifest, data_dir, "val")[0][0].size == (160, 160)
+
+
+def test_bundle_round_trips_bboxes_json_and_detects_tampering(tmp_path):
+    import hashlib
+    import tarfile
+    from roadcls.bundle import export_bundle, import_bundle, verify_dataset_integrity
+    from roadcls.data import compute_dataset_id
+
+    manifest, data_dir, records = _build_dataset(tmp_path)
+    manifest_sha = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    dataset_id = compute_dataset_id(records, policy={})
+    (data_dir / "dataset_meta.json").write_text(
+        json.dumps({"dataset_id": dataset_id, "manifest_sha256": manifest_sha, "policy": {}}, indent=2),
+        encoding="utf-8",
+    )
+    cs_lines = [f"{manifest_sha}  manifest.csv"]
+    for r in records:
+        sha = hashlib.sha256((data_dir / r.path).read_bytes()).hexdigest()
+        cs_lines.append(f"{sha}  {r.path}")
+    (data_dir / "checksums.sha256").write_text("\n".join(sorted(cs_lines)) + "\n", encoding="utf-8")
+
+    bboxes_payload = _crop_index_for(records)
+    (data_dir / "bboxes.json").write_text(json.dumps(bboxes_payload, indent=2), encoding="utf-8")
+
+    tar_path = tmp_path / "ds_with_bboxes.tar"
+    exported = export_bundle(data_dir, tar_path)
+    assert exported["has_bboxes"] is True
+    assert exported["dataset_id"] == dataset_id
+
+    imported_dir = tmp_path / "imported_ds"
+    imported = import_bundle(tar_path, imported_dir, expected_dataset_id=dataset_id)
+    assert imported["has_bboxes"] is True
+    assert (imported_dir / "bboxes.json").is_file()
+    assert json.loads((imported_dir / "bboxes.json").read_text(encoding="utf-8")) == bboxes_payload
+    verify = verify_dataset_integrity(imported_dir)
+    assert verify["ok"] is True and verify["has_bboxes"] is True
+
+    # Tampering with bboxes.json inside imported_dir must be caught by checksums.sha256.
+    (imported_dir / "bboxes.json").write_text('{"tampered": true}', encoding="utf-8")
+    tampered = verify_dataset_integrity(imported_dir)
+    assert tampered["ok"] is False
+    assert "bboxes.json" in tampered["mismatched_hashes"]
+
+    # Confirm bboxes.json is inside tar archive.
+    with tarfile.open(tar_path, "r") as tf:
+        assert "bboxes.json" in tf.getnames()
+
+
+def test_build_py_auto_imports_existing_tar_bundle(tmp_path):
+    import hashlib
+    import tarfile
+    import build as build_mod
+    from roadcls.bundle import export_bundle
+    from roadcls.data import compute_dataset_id
+
+    manifest, src_dir, records = _build_dataset(tmp_path)
+    manifest_sha = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    dataset_id = compute_dataset_id(records, policy={})
+    (src_dir / "dataset_meta.json").write_text(
+        json.dumps({"dataset_id": dataset_id, "manifest_sha256": manifest_sha, "policy": {}}, indent=2),
+        encoding="utf-8",
+    )
+    cs_lines = [f"{manifest_sha}  manifest.csv"]
+    for r in records:
+        sha = hashlib.sha256((src_dir / r.path).read_bytes()).hexdigest()
+        cs_lines.append(f"{sha}  {r.path}")
+    (src_dir / "checksums.sha256").write_text("\n".join(sorted(cs_lines)) + "\n", encoding="utf-8")
+
+    # Place an unrelated tar and a real bundle tar inside fresh target data_dir.
+    target_dir = tmp_path / "fresh_data"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    dummy_file = tmp_path / "dummy.txt"
+    dummy_file.write_text("not a dataset bundle", encoding="utf-8")
+    with tarfile.open(target_dir / "unrelated.tar", "w") as tf:
+        tf.add(dummy_file, arcname="dummy.txt")
+
+    bundle_tar = target_dir / "roadcls_stage2.tar"
+    export_bundle(src_dir, bundle_tar)
+
+    rc = build_mod.main(["--data-only", "--in-process", "--data-dir", str(target_dir)])
+    assert rc == 0
+    assert (target_dir / "manifest.csv").is_file()
+    assert (target_dir / "dataset_meta.json").is_file()
+    assert json.loads((target_dir / "dataset_meta.json").read_text(encoding="utf-8"))["dataset_id"] == dataset_id

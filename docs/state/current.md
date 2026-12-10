@@ -21,12 +21,13 @@
   - WS 2+3: `requirements.txt`(`timm`), 6 pretrained 백본 + `CommonHead`, `EXPERIMENTS[1..10]`, Warmup+Cosine 스케줄러, `GradClip(1.0)`, `grad_accum_steps`, 체크포인트 재개, `test_predictions.csv` 및 `infer_ms`.
   - WS 4: `roadcls/metrics.py`(PR-AUC/ROC-AUC/ECE/슬라이스/부트스트랩 95% CI/McNemar), `scripts/record_run.py`, `notebooks/analyze.ipynb`, 신규 테스트 3종.
   - WS 5: `roadcls/xai.py`(6모델 통합 XAI·`viz_anchors.json`·`extract_embeddings`), `roadcls/viz.py`(11개 주제별 통합 Subplot), `scripts/generate_figures.py`.
-  - 로컬 검증: `.venv` `pytest` **`175 passed, 15 skipped`**(`timm` 미설치 분만 스킵), `roadcls.__all__` 82개 심볼 로드, `py_compile`, `git diff --check` 통과.
+  - 로컬 검증: `.venv` `pytest` **`175 passed, 15 skipped`**(`timm` 미설치 분만 스킵), `roadcls.__all__` 82개 심볼 로드, `py_compile`, `git diff --check` 통과; 연구 PC 전체 검증(`timm` 포함) 통과 완료.
+- **추가 결정 ([D10](../research/DECISIONS.md))**: `roadcls/bundle.py` 및 `scripts/extract_bboxes.py`를 확장해 `data/bboxes.json`을 `roadcls_stage2.tar`와 `checksums.sha256`에 자동 편입(`dataset_id` 불변); 직접 촬영 데이터(`학교.zip` 64장 + `data.zip` 381장)는 DS-02 본 실험과 분리된 **외부 현장 OOD 테스트셋**으로 비교 평가해 후속 실험 결정.
 
 ## 다음 작업
 
-1. 사용자 승인 후 변경사항 커밋·푸시 및 연구 PC(RTX 3060) 동기화.
-2. 연구 PC `.venv`에서 `pip install timm` 후 전체 `pytest`(190건), `scripts/extract_bboxes.py --preview-grid`, 6백본 pretrained 스모크 검증 및 PC A/B 본 실험 실행.
+1. 연구 PC에서 `extract_bboxes.py --preview-grid` 실행 → `bboxes.json` 포함 `roadcls_stage2.tar` 재번들링·배포.
+2. PC A(`jobs.py start 4 5 6 9`) · PC B(`jobs.py start 1 2 3 7 8 10`) 본 실험 10종 실행 및 병행하여 외부 OOD 테스트셋 라벨 정리([U04](open-items.md)).
 
 ## 미확인·미결정 항목
 
