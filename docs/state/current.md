@@ -26,8 +26,9 @@
 
 ## 다음 작업
 
-1. 연구 PC에서 `extract_bboxes.py --preview-grid` 실행 → `bboxes.json` 포함 `roadcls_stage2.tar` 재번들링·배포.
-2. PC A(`jobs.py start 4 5 6 9`) · PC B(`jobs.py start 1 2 3 7 8 10`) 본 실험 10종 실행 및 병행하여 외부 OOD 테스트셋 라벨 정리([U04](open-items.md)).
+1. 연구 PC 1대에서 `extract_bboxes.py --preview-grid` 실행 후 `roadcls_stage2.tar`(`bboxes.json` 포함) 배포 및 `build.py` 자동 번들 해제 확인.
+2. 연구 PC 1대에서 실전 GPU 스모크(10개 백본 pretrained 1-step VRAM 피크 + 1-epoch 격리 `runs_smoke/` E2E) 통과 확인.
+3. 3대 연구 PC 병렬 본 실험 실행 — `CVMAIN`(`3 9`) · `CVSUB1`(`4 5 6 7`) · `CVSUB2`(`1 2 8 10`) — 및 병행하여 외부 OOD 테스트셋 라벨 정리([U04](open-items.md)).
 
 ## 미확인·미결정 항목
 

@@ -11,8 +11,9 @@
     "All 5 workstreams (WS 1-5) implemented and verified on research PC; D10 added bboxes.json auto-bundling in roadcls_stage2.tar (dataset_id unchanged) and designated self-captured photos as external OOD test set."
   ],
   "next": [
-    "On research PC: pull latest bundle support, run extract_bboxes.py --preview-grid, re-export roadcls_stage2.tar with bboxes.json, and distribute to second PC.",
-    "Run PC A (4 5 6 9) and PC B (1 2 3 7 8 10) training queues while preparing labeled external OOD test set (U04)."
+    "Extract data/bboxes.json on source PC, include in roadcls_stage2.tar, and auto-import via build.py on remaining PCs.",
+    "Run 1-PC GPU smoke check (10-experiment pretrained 1-step VRAM peak + 1-epoch isolated runs_smoke/ E2E).",
+    "Run 3-PC training queues: CVMAIN (3 9), CVSUB1 (4 5 6 7), CVSUB2 (1 2 8 10) while finalizing external OOD test labels (U04)."
   ],
   "unknowns": [
     "See docs/state/open-items.md (U01-U04)."
@@ -27,9 +28,9 @@
     "experiments": "docs/research/EXPERIMENT_LOG.md"
   },
   "source_sha256": {
-    "state": "b80ddc440111ea3792537195eade59b5f009bd3f08cb4846ecaf9dbc5eefbf2b",
+    "state": "1d00b4ac5c96285ea1e1078d05c224ba54b098a32bd19657eca41ce8036b31d6",
     "open_items": "b83eb901d5b6b51cf2017e31d4109dc9b662ecbed48b8ec50eabb7108c611128",
-    "plan": "18d5baa3c2f2bd8ee0e44738b3a271c32d778f538c26c26d3ba29fe9622975e2",
+    "plan": "ff51bffb881930ac6fd1987f6e953298ae404a1be0605ccf4d6a6ee0c70e3e50",
     "datasets": "a4814b5c7974c6debc08750deb22e8f5f4e6b7e7f207bd199b997d2a9d3554e3",
     "decisions": "1e1d3cf79ef3403306d9ebfba85506f09ef58d8ad34c2e5dc4ca78e5dc58d9d8",
     "experiments": "4193fc4d01f7fa12f19b1d3e5d23f5e52fad3d74b47e9661303324fa754dd1ff",

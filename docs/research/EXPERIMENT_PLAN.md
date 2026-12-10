@@ -6,7 +6,7 @@
 ## 1. 연구 목표 및 전제
 
 - **핵심 질문**: 포트홀 vs 일반 도로 이진 분류(DS-02, `62,951장`)에서 어떤 모델 아키텍처와 ViT 학습 전략이 가장 좋은 성능을 내는가?
-- **산출물 및 가용 자원**: 발표 및 보고서 / RTX 3060 12GB 연구 PC 2대 (PC A, PC B)
+- **산출물 및 가용 자원**: 발표 및 보고서 / RTX 3060 12GB 연구 PC 3대 (`CVMAIN`, `CVSUB1`, `CVSUB2`)
 - **고정 데이터셋**: DS-02 (`a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e`, 62,951장 — `train` 44,065 / `val` 9,443 / `test` 9,443)
 - **사전학습 전제 (확정)**: **모든 비교 모델은 사전학습(pretrained) 가중치에서 출발**한다 (`pretrained=True` 고정; 스크래치 학습은 비교 범위에서 제외).
 
@@ -87,7 +87,10 @@
 | **Swin-B** | Window Attention Map + Stage-4 Token Grad-CAM (`7×7`) | `4×4` Patch Embedding RGB 필터 + Window Attention Weight + Stage 1~4 Activation Map |
 | **DINOv2-B/14** | Last-layer CLS Attention + Rollout + Token Grad-CAM (`16×16`) | `14×14` Patch Embedding RGB 필터 + **Attention Weight (12 heads)** + **Mean Attention Distance** |
 
-## 5. PC 2대 실행 배치 (15 epochs 기준)
+## 5. PC 3대 실행 배치 (15 epochs 기준)
 
-- **PC A**: `4 VGG16-BN` → `5 ResNet-50` → `6 MLP-Mixer` → `9 ViT-384`
-- **PC B**: `1 ViT-Linear` → `2 ViT-Last4` → `3 ViT-Full` → `7 Swin-B` → `8 DINOv2-B/14` → `10 BBox-Crop 아블레이션` (CLI `--bbox-crop-prob 0.5`로 기준 `ViT-B/16` 및 Part 1·2 1위 모델 모두 적용 가능)
+본 실행 전 1대 PC에서 10개 백본 pretrained 1-step VRAM 피크 확인 및 1-epoch 격리(`runs_smoke/`) E2E 스모크를 1회 수행한 뒤 3대에 병렬 투입한다.
+
+- **CVMAIN**: `3 ViT-Full` → `9 ViT-384` (공통 기준선 즉시 확보 + 최장시간 `384px` 전담)
+- **CVSUB1**: `4 VGG16-BN` → `5 ResNet-50` → `6 MLP-Mixer` → `7 Swin-B` (Part 1 비-ViT 3종 + `Swin-B`)
+- **CVSUB2**: `1 ViT-Linear` → `2 ViT-Last4` → `8 DINOv2-B/14` → `10 BBox-Crop 아블레이션` (`data/bboxes.json` 포함; CLI `--bbox-crop-prob 0.5`로 Part 1·2 1위 모델 추가 적용 가능)

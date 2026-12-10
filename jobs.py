@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
 from dataclasses import fields
+from datetime import datetime
 import json
 import os
 from pathlib import Path
 import sys
+import time
 from typing import Any, Sequence
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -92,6 +95,25 @@ def _build_parser(root: Path) -> argparse.ArgumentParser:
     p_status.add_argument("--jobs-dir", type=Path, default=root / "jobs", help="Jobs state directory.")
     p_status.add_argument("--runs-dir", type=Path, default=root / "runs", help="Runs output directory.")
     p_status.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output.")
+    p_status.add_argument(
+        "-w",
+        "--watch",
+        nargs="?",
+        const=5.0,
+        type=float,
+        default=None,
+        metavar="SEC",
+        help="Refresh status every SEC seconds until Ctrl+C (default: 5s when flag is given).",
+    )
+
+    # logs
+    p_logs = sub.add_parser("logs", help="Show or follow (`-f`) the active/latest worker log file.")
+    p_logs.add_argument("-f", "--follow", action="store_true", help="Continuously follow appended log output (like tail -f).")
+    p_logs.add_argument("-n", "--lines", type=int, default=40, help="Number of trailing lines to show initially (0 = all).")
+    p_logs.add_argument("--log-file", type=Path, help="Explicit log file path to inspect.")
+    p_logs.add_argument("--jobs-dir", type=Path, default=root / "jobs", help="Jobs state directory (used to find active queue log).")
+    p_logs.add_argument("--logs-dir", type=Path, default=root / "logs", help="Logs directory fallback.")
+    p_logs.add_argument("--interval", type=float, default=0.5, help="Poll interval in seconds while following (default: 0.5).")
 
     # stop
     p_stop = sub.add_parser("stop", help="Request safe checkpoint stop and halt the queue.")
@@ -251,12 +273,115 @@ def _handle_start(args: argparse.Namespace) -> int:
 def _handle_status(args: argparse.Namespace) -> int:
     from roadcls.jobs_runner import get_status
 
-    status = get_status(jobs_dir=args.jobs_dir, runs_dir=args.runs_dir)
-    if args.as_json:
-        print(json.dumps(status, indent=2, ensure_ascii=False, default=str))
-    else:
-        _print_status_human(status)
-    return 0
+    watch_sec = getattr(args, "watch", None)
+    if watch_sec is not None and watch_sec <= 0:
+        raise ValueError(f"--watch interval must be > 0, got {watch_sec!r}")
+
+    if watch_sec is None:
+        status = get_status(jobs_dir=args.jobs_dir, runs_dir=args.runs_dir)
+        if args.as_json:
+            print(json.dumps(status, indent=2, ensure_ascii=False, default=str))
+        else:
+            _print_status_human(status)
+        return 0
+
+    try:
+        while True:
+            status = get_status(jobs_dir=args.jobs_dir, runs_dir=args.runs_dir)
+            if args.as_json:
+                print(json.dumps(status, ensure_ascii=False, default=str), flush=True)
+            else:
+                if sys.stdout is not None and getattr(sys.stdout, "isatty", lambda: False)():
+                    os.system("cls" if os.name == "nt" else "clear")
+                now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                print(f"[{now_str}] RoadCls Job Status (refresh={watch_sec:g}s, Ctrl+C to exit)")
+                print("-" * 72)
+                _print_status_human(status)
+                sys.stdout.flush()
+            time.sleep(watch_sec)
+    except KeyboardInterrupt:
+        print("\nStopped watching status.", flush=True)
+        return 0
+
+
+def _resolve_log_path(log_file: Path | None, jobs_dir: Path, logs_dir: Path) -> Path:
+    if log_file is not None:
+        target = Path(log_file)
+        if not target.is_file():
+            raise FileNotFoundError(f"Log file not found: {target}")
+        return target
+
+    queue_path = Path(jobs_dir) / "queue.json"
+    if queue_path.is_file():
+        try:
+            qdata = json.loads(queue_path.read_text(encoding="utf-8"))
+            raw_log = (qdata.get("worker") or {}).get("log_path") if isinstance(qdata, dict) else None
+            if raw_log:
+                cand = Path(raw_log)
+                if cand.is_file():
+                    return cand
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    ldir = Path(logs_dir)
+    if ldir.is_dir():
+        for pattern in ("jobs_q*.log", "jobs_*.log", "*.log"):
+            matches = [p for p in ldir.glob(pattern) if p.is_file()]
+            if matches:
+                matches.sort(key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
+                return matches[0]
+
+    raise FileNotFoundError(f"No worker log files found under {ldir} (or active queue in {jobs_dir}).")
+
+
+def _handle_logs(args: argparse.Namespace) -> int:
+    if args.lines < 0:
+        raise ValueError(f"--lines must be >= 0, got {args.lines!r}")
+    if args.interval <= 0:
+        raise ValueError(f"--interval must be > 0, got {args.interval!r}")
+
+    log_path = _resolve_log_path(args.log_file, args.jobs_dir, args.logs_dir)
+    print(f"==> {log_path}" + (" (following; Ctrl+C to exit)" if args.follow else ""), flush=True)
+
+    with log_path.open("r", encoding="utf-8", errors="replace", newline=None) as fh:
+        if args.lines == 0:
+            content = fh.read()
+            if content:
+                sys.stdout.write(content)
+                if not content.endswith("\n"):
+                    sys.stdout.write("\n")
+                sys.stdout.flush()
+        else:
+            tail: deque[str] = deque(maxlen=args.lines)
+            for line in fh:
+                tail.append(line)
+            if tail:
+                sys.stdout.writelines(tail)
+                if not tail[-1].endswith("\n"):
+                    sys.stdout.write("\n")
+                sys.stdout.flush()
+
+        if not args.follow:
+            return 0
+
+        try:
+            while True:
+                pos = fh.tell()
+                chunk = fh.read()
+                if chunk:
+                    sys.stdout.write(chunk)
+                    sys.stdout.flush()
+                else:
+                    try:
+                        size = log_path.stat().st_size
+                        if size < pos:
+                            fh.seek(0)
+                    except OSError:
+                        pass
+                    time.sleep(args.interval)
+        except KeyboardInterrupt:
+            print("\nStopped following log.", flush=True)
+            return 0
 
 
 def _handle_stop(args: argparse.Namespace) -> int:
@@ -393,6 +518,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     handlers = {
         "start": _handle_start,
         "status": _handle_status,
+        "logs": _handle_logs,
         "stop": _handle_stop,
         "resume": _handle_resume,
         "install": _handle_install,
