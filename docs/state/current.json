@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-10",
+  "timezone": "Asia/Seoul",
+  "summary": [
+    "Stage 2 dataset (DS-02) verified (62,951 images: AIHub 28,242 + RDD2022 34,709) and exported to roadcls_stage2.tar (5.45 GB).",
+    "Canonical dataset_id: a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e.",
+    "Pilot 1-epoch ViT-B/16 linear probe verified GPU pipeline end-to-end (overall F1 0.6397, AIHub normal FPR 76.1%).",
+    "Doc Memory CLI and docs/research/ tracking system installed.",
+    "Full research plan CONFIRMED & locked (D03-D09): 10 pretrained runs (Parts 1-4), A1 safe crop + Part 4 online symmetric BBox 1.5-6x crop (M1 p=0.5, E1), 1ep Linear Warmup + Cosine Annealing (eta_min=1e-6) with unified initial LR=3e-5 for Exp 2-10 (Exp 1 linear probe 1e-3), 15 epochs, bs=32, no EarlyStopping, primary metric = overall F1 only, 11 topic-grouped subplot suites + 6-model unified XAI (CNN & non-CNN) + 3-tier CombinedRoadDataset + fixed viz_anchors.json.",
+    "All 5 workstreams (WS 1-5) implemented in parallel and locally verified: pytest 175 passed / 15 skipped (timm absent locally), 82 lazy exports OK, py_compile OK, git diff --check OK."
+  ],
+  "next": [
+    "Commit and push after user confirmation, then pull on research PCs.",
+    "On research PC (.venv): pip install timm, run full pytest (including 15 timm tests), extract_bboxes.py --preview-grid, 6-backbone pretrained smoke, and start PC A/B training queues."
+  ],
+  "unknowns": [
+    "See docs/state/open-items.md (U01-U04)."
+  ],
+  "sources": {
+    "state": "docs/state/current.md",
+    "open_items": "docs/state/open-items.md",
+    "plan": "docs/research/EXPERIMENT_PLAN.md",
+    "impl_plan": "docs/research/IMPLEMENTATION_PLAN.md",
+    "datasets": "docs/research/DATASETS.md",
+    "decisions": "docs/research/DECISIONS.md",
+    "experiments": "docs/research/EXPERIMENT_LOG.md"
+  },
+  "source_sha256": {
+    "state": "2bc571aac38e5afc24288dfe1ebc365b2439bf7d4f93ef34ae836bd280ea4f5d",
+    "open_items": "9e4eafc14df5dbed18ba5c7f003a9b0f25889b35b6b8105dd20ffb5f2f5bb9b7",
+    "plan": "18d5baa3c2f2bd8ee0e44738b3a271c32d778f538c26c26d3ba29fe9622975e2",
+    "datasets": "92d2b080ac7f1b6bc17753e6c0b80c099069396709ab1823c67b10e0feeb4b48",
+    "decisions": "134737196f6dca4a344122c4ead006f326c66784443705c67250da9d5812dbe4",
+    "experiments": "4193fc4d01f7fa12f19b1d3e5d23f5e52fad3d74b47e9661303324fa754dd1ff",
+    "impl_plan": "1a4e27a46218e988b064ddf54a5bd7241e563e2bcff9796bd3533fafb642bd2b"
+  }
+}

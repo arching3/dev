@@ -27,7 +27,7 @@ from roadcls.win_ops import (
 )
 
 QUEUE_SCHEMA_VERSION = 1
-_PATH_FIELDS = {"data_dir", "runs_dir", "jobs_dir", "logs_dir", "ckpt_dir", "history_dir"}
+_PATH_FIELDS = {"data_dir", "runs_dir", "jobs_dir", "logs_dir", "ckpt_dir", "history_dir", "bboxes_path"}
 _INT_FIELDS = {
     "epochs",
     "batch_size",
@@ -36,8 +36,9 @@ _INT_FIELDS = {
     "max_workers",
     "image_size",
     "checkpoint_interval_sec",
+    "grad_accum_steps",
 }
-_FLOAT_FIELDS = {"lr", "threshold"}
+_FLOAT_FIELDS = {"lr", "threshold", "warmup_epochs", "min_lr", "grad_clip_norm", "bbox_crop_prob"}
 
 
 def _utc_now_iso() -> str:

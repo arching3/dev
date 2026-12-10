@@ -10,6 +10,29 @@ __version__ = "0.1.0"
 __description__ = "Road pothole binary classification core modules"
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
+    "CombinedRoadDataset": ("roadcls.data", "CombinedRoadDataset"),
+    "CommonHead": ("roadcls.model", "CommonHead"),
+    "BackboneClassifier": ("roadcls.model", "BackboneClassifier"),
+    "IMAGENET_MEAN": ("roadcls.model", "IMAGENET_MEAN"),
+    "IMAGENET_STD": ("roadcls.model", "IMAGENET_STD"),
+    "BACKBONE_NORM_STATS": ("roadcls.model", "BACKBONE_NORM_STATS"),
+    "TIMM_CHECKPOINTS": ("roadcls.model", "TIMM_CHECKPOINTS"),
+    "get_backbone_norm_stats": ("roadcls.model", "get_backbone_norm_stats"),
+    "get_backbone_preprocess": ("roadcls.model", "get_backbone_preprocess"),
+    "vgg16_bn": ("roadcls.model", "vgg16_bn"),
+    "resnet50": ("roadcls.model", "resnet50"),
+    "mixer_b16": ("roadcls.model", "mixer_b16"),
+    "swin_base": ("roadcls.model", "swin_base"),
+    "dinov2_vitb14": ("roadcls.model", "dinov2_vitb14"),
+    "safe_augment_transform": ("roadcls.experiments", "safe_augment_transform"),
+    "bbox_post_transform": ("roadcls.experiments", "bbox_post_transform"),
+    "SymmetricBBoxCropper": ("roadcls.bboxes", "SymmetricBBoxCropper"),
+    "extract_manifest_bboxes": ("roadcls.bboxes", "extract_manifest_bboxes"),
+    "load_bboxes_index": ("roadcls.bboxes", "load_bboxes_index"),
+    "compute_prob_metrics": ("roadcls.metrics", "compute_prob_metrics"),
+    "compute_slice_metrics": ("roadcls.metrics", "compute_slice_metrics"),
+    "bootstrap_f1_ci": ("roadcls.metrics", "bootstrap_f1_ci"),
+    "mcnemar_test": ("roadcls.metrics", "mcnemar_test"),
     # config
     "CLASSES": ("roadcls.config", "CLASSES"),
     "CLASS_TO_IDX": ("roadcls.config", "CLASS_TO_IDX"),
@@ -82,6 +105,11 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
+    from roadcls.data import CombinedRoadDataset
+    from roadcls.model import CommonHead, BackboneClassifier, IMAGENET_MEAN, IMAGENET_STD, BACKBONE_NORM_STATS, TIMM_CHECKPOINTS, get_backbone_norm_stats, get_backbone_preprocess, vgg16_bn, resnet50, mixer_b16, swin_base, dinov2_vitb14
+    from roadcls.experiments import safe_augment_transform, bbox_post_transform
+    from roadcls.bboxes import SymmetricBBoxCropper, extract_manifest_bboxes, load_bboxes_index
+    from roadcls.metrics import compute_prob_metrics, compute_slice_metrics, bootstrap_f1_ci, mcnemar_test
     from roadcls.config import (
         CLASSES,
         CLASS_TO_IDX,

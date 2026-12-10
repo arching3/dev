@@ -6,6 +6,7 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 .tmp_pip/
+.cache/
 
 # Local credentials
 .env

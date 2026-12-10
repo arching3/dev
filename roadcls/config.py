@@ -65,9 +65,17 @@ def _is_int(value: Any) -> bool:
 class Config:
     """Immutable configuration shared across experiments and jobs."""
 
-    epochs: int = 10
+    epochs: int = 15
     batch_size: int = 32
-    lr: float = 5e-5
+    lr: float = 3e-5
+    lr_scheduler: str = "warmup_cosine"
+    warmup_epochs: float = 1.0
+    min_lr: float = 1e-6
+    grad_clip_norm: float | None = 1.0
+    grad_accum_steps: int = 1
+    bbox_crop_prob: float = 0.0
+    bbox_crop_scale: tuple[float, float] = (1.5, 6.0)
+    bboxes_path: Path | None = None
     seed: int = 123
     num_workers: int = 4
     max_workers: int = 4
@@ -85,6 +93,27 @@ class Config:
     optimizer_params: Mapping[str, Any] = field(default_factory=lambda: {"weight_decay": 0.01})
 
     def __post_init__(self) -> None:
+        if self.lr_scheduler not in ("warmup_cosine", "cosine", "none"):
+            raise ValueError("lr_scheduler must be warmup_cosine, cosine, or none")
+        for name in ("warmup_epochs", "min_lr", "bbox_crop_prob", "grad_clip_norm"):
+            value = getattr(self, name)
+            if name == "grad_clip_norm" and value is None:
+                continue
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError(f"{name} must be finite")
+            if value < 0 or (name == "grad_clip_norm" and value == 0) or (name == "bbox_crop_prob" and value > 1):
+                raise ValueError(f"Invalid {name}: {value!r}")
+            object.__setattr__(self, name, float(value))
+        if not _is_int(self.grad_accum_steps) or self.grad_accum_steps < 1:
+            raise ValueError("grad_accum_steps must be an integer >= 1")
+        scale = self.bbox_crop_scale
+        if not isinstance(scale, (tuple, list)) or len(scale) != 2 or any(
+            isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in scale
+        ) or not 1.0 <= scale[0] <= scale[1]:
+            raise ValueError("bbox_crop_scale must contain two finite numbers with 1 <= lo <= hi")
+        object.__setattr__(self, "bbox_crop_scale", tuple(float(v) for v in scale))
+        if self.bboxes_path is not None:
+            object.__setattr__(self, "bboxes_path", _coerce_path(self.bboxes_path, "bboxes_path"))
         if not _is_int(self.epochs) or self.epochs < 1:
             raise ValueError(f"epochs must be >= 1, got {self.epochs!r}")
         if not _is_int(self.batch_size) or self.batch_size < 1:
@@ -138,6 +167,10 @@ class Config:
         object.__setattr__(self, "optimizer_params", params_copy)
 
     @property
+    def resolved_bboxes_path(self) -> Path:
+        return self.bboxes_path if self.bboxes_path is not None else self.data_dir / "bboxes.json"
+
+    @property
     def resolved_manifest_path(self) -> Path:
         """Return explicit manifest_path or default data_dir / 'manifest.csv'."""
         return self.manifest_path if self.manifest_path is not None else (self.data_dir / "manifest.csv")
@@ -189,6 +222,14 @@ class Config:
             "epochs": int(self.epochs),
             "batch_size": int(self.batch_size),
             "lr": float(self.lr),
+            "lr_scheduler": self.lr_scheduler,
+            "warmup_epochs": self.warmup_epochs,
+            "min_lr": self.min_lr,
+            "grad_clip_norm": self.grad_clip_norm,
+            "grad_accum_steps": self.grad_accum_steps,
+            "bbox_crop_prob": self.bbox_crop_prob,
+            "bbox_crop_scale": list(self.bbox_crop_scale),
+            "bboxes_path": str(self.bboxes_path) if self.bboxes_path is not None else None,
             "seed": int(self.seed),
             "num_workers": int(self.num_workers),
             "max_workers": int(self.max_workers),
@@ -220,6 +261,10 @@ class Config:
             "pretrained": bool(self.pretrained),
             "threshold": float(self.threshold),
         }
+        payload.update({k: self.to_dict()[k] for k in (
+            "lr_scheduler", "warmup_epochs", "min_lr", "grad_clip_norm",
+            "grad_accum_steps", "bbox_crop_prob", "bbox_crop_scale",
+        )})
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -233,11 +278,11 @@ class Config:
         for key, value in data.items():
             if key not in valid_names:
                 continue
-            if value is None and key != "manifest_path":
+            if value is None and key not in ("manifest_path", "bboxes_path", "grad_clip_norm"):
                 continue
             if key in ("data_dir", "runs_dir", "jobs_dir", "logs_dir"):
                 kwargs[key] = _coerce_path(value, key)
-            elif key == "manifest_path":
+            elif key in ("manifest_path", "bboxes_path"):
                 kwargs[key] = _coerce_path(value, key) if value is not None else None
             elif key == "optimizer_params":
                 kwargs[key] = dict(value)

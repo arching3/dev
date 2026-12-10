@@ -9,53 +9,71 @@ import torch.nn as nn
 from torchvision import transforms
 
 from roadcls.config import CLASSES, CONFIG, Config
-from roadcls.model import VIT_IMAGE_SIZE, VIT_MEAN, VIT_STD, build_model_from_spec
+from roadcls.model import VIT_IMAGE_SIZE, VIT_MEAN, VIT_STD, build_model_from_spec, get_backbone_norm_stats
 
 
-def base_transform(size: int = VIT_IMAGE_SIZE) -> transforms.Compose:
+def base_transform(size: int = VIT_IMAGE_SIZE, mean=VIT_MEAN, std=VIT_STD) -> transforms.Compose:
     """Deterministic resize + tensor + ViT normalization for validation, test, and inference."""
     return transforms.Compose([
         transforms.Resize((size, size)),
         transforms.ToTensor(),
-        transforms.Normalize(VIT_MEAN, VIT_STD),
+        transforms.Normalize(mean, std),
     ])
 
 
 def augment_transform(
     size: int = VIT_IMAGE_SIZE,
-    crop_scale: tuple[float, float] = (0.6, 1.0),
+    crop_scale: tuple[float, float] = (0.85, 1.0),
+    mean=VIT_MEAN, std=VIT_STD,
 ) -> transforms.Compose:
     """Training augmentation with conservative RandomResizedCrop, HorizontalFlip, and ColorJitter."""
     return transforms.Compose([
-        transforms.RandomResizedCrop(size, scale=crop_scale, ratio=(3 / 4, 4 / 3)),
+        transforms.RandomResizedCrop(size, scale=crop_scale, ratio=(0.85, 1.18)),
         transforms.RandomHorizontalFlip(p=0.5),
-        transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.1),
+        transforms.ColorJitter(brightness=0.15, contrast=0.15, saturation=0.1),
         transforms.ToTensor(),
-        transforms.Normalize(VIT_MEAN, VIT_STD),
+        transforms.Normalize(mean, std),
     ])
 
 
-def preprocess_spec(size: int = VIT_IMAGE_SIZE) -> dict[str, Any]:
+def safe_augment_transform(size: int = VIT_IMAGE_SIZE, mean=VIT_MEAN, std=VIT_STD) -> transforms.Compose:
+    return augment_transform(size, mean=mean, std=std)
+
+
+def bbox_post_transform(size: int = VIT_IMAGE_SIZE, mean=VIT_MEAN, std=VIT_STD) -> transforms.Compose:
+    return transforms.Compose([
+        transforms.Resize((size, size)), transforms.RandomHorizontalFlip(p=0.5),
+        transforms.ColorJitter(brightness=0.15, contrast=0.15, saturation=0.1),
+        transforms.ToTensor(), transforms.Normalize(mean, std),
+    ])
+
+
+def preprocess_spec(size: int = VIT_IMAGE_SIZE, *, arch: str | None = None, mean=None, std=None) -> dict[str, Any]:
     """Serializable preprocessing specification saved into checkpoints and predictions."""
+    default_mean, default_std = get_backbone_norm_stats(arch) if arch is not None else (VIT_MEAN, VIT_STD)
+    mean = default_mean if mean is None else mean
+    std = default_std if std is None else std
     return {
         "image_size": int(size),
-        "mean": [float(x) for x in VIT_MEAN],
-        "std": [float(x) for x in VIT_STD],
+        "mean": [float(x) for x in mean],
+        "std": [float(x) for x in std],
     }
 
 
 _TRANSFORM_BUILDERS = {
     "base": base_transform,
     "augment": augment_transform,
+    "safe_augment": safe_augment_transform,
+    "bbox_post": bbox_post_transform,
 }
 
 
-def _build_transform(name: str, size: int) -> transforms.Compose:
+def _build_transform(name: str, size: int, mean=VIT_MEAN, std=VIT_STD) -> transforms.Compose:
     builder = _TRANSFORM_BUILDERS.get(name)
     if builder is None:
         available = ", ".join(sorted(_TRANSFORM_BUILDERS))
         raise ValueError(f"Unknown transform {name!r}; expected one of: {available}")
-    return builder(size=size)
+    return builder(size=size, mean=mean, std=std)
 
 
 @dataclass(frozen=True)
@@ -91,11 +109,21 @@ class Experiment:
 
     def get_train_transform(self, cfg: Config = CONFIG) -> transforms.Compose:
         """Return training transform configured for cfg.image_size."""
-        return _build_transform(self.train_transform_name, cfg.image_size)
+        return _build_transform(self.train_transform_name, cfg.image_size, **self._norm_kwargs())
 
     def get_test_transform(self, cfg: Config = CONFIG) -> transforms.Compose:
         """Return deterministic validation/test transform configured for cfg.image_size."""
-        return _build_transform(self.test_transform_name, cfg.image_size)
+        return _build_transform(self.test_transform_name, cfg.image_size, **self._norm_kwargs())
+
+    def _norm_kwargs(self) -> dict[str, Any]:
+        mean, std = get_backbone_norm_stats(self.model_spec.get("arch", "vit_b16"))
+        return {"mean": mean, "std": std}
+
+    def get_bbox_post_transform(self, cfg: Config = CONFIG) -> transforms.Compose:
+        return bbox_post_transform(cfg.image_size, **self._norm_kwargs())
+
+    def get_preprocess_spec(self, cfg: Config = CONFIG) -> dict[str, Any]:
+        return preprocess_spec(cfg.image_size, **self._norm_kwargs())
 
     def criterion(self) -> nn.Module:
         """Return loss criterion (CrossEntropyLoss with mean reduction)."""
@@ -140,41 +168,20 @@ def make_smoke_experiment(
     )
 
 
-# 1) Linear probing: freeze backbone, train classification head only.
-register(
-    Experiment(
-        number=1,
-        key="vit_b16_linear_probe",
-        title="ViT-B/16 Linear probe",
-        model_spec={"arch": "vit_b16", "train_blocks": 0},
-        train_transform_name="augment",
-        test_transform_name="base",
-        overrides={"lr": 1e-3},
-    )
-)
-
-# 2) Partial fine-tuning: train last 4 encoder blocks + final layernorm + head.
-register(
-    Experiment(
-        number=2,
-        key="vit_b16_last4",
-        title="ViT-B/16 Fine-tune last 4 blocks",
-        model_spec={"arch": "vit_b16", "train_blocks": 4},
-        train_transform_name="augment",
-        test_transform_name="base",
-        overrides={"lr": 5e-5},
-    )
-)
-
-# 3) Full fine-tuning: train all parameters with smaller learning rate.
-register(
-    Experiment(
-        number=3,
-        key="vit_b16_full",
-        title="ViT-B/16 Full fine-tune",
-        model_spec={"arch": "vit_b16", "train_blocks": None},
-        train_transform_name="augment",
-        test_transform_name="base",
-        overrides={"lr": 2e-5},
-    )
-)
+# The locked ten-run research matrix. Experiment numbers 1..3 are stable.
+for number, key, arch, blocks, extra in (
+    (1, "vit_b16_linear_probe", "vit_b16", 0, {"lr": 1e-3}),
+    (2, "vit_b16_last4", "vit_b16", 4, {}),
+    (3, "vit_b16_full", "vit_b16", None, {}),
+    (4, "vgg16_bn_full", "vgg16_bn", None, {}),
+    (5, "resnet50_full", "resnet50", None, {}),
+    (6, "mixer_b16_full", "mixer_b16", None, {}),
+    (7, "swin_base_full", "swin_base", None, {}),
+    (8, "dinov2_vitb14_full", "dinov2_vitb14", None, {}),
+    (9, "vit_b16_384", "vit_b16", None, {"image_size": 384, "batch_size": 16, "grad_accum_steps": 2}),
+    (10, "vit_b16_full_bbox_crop", "vit_b16", None, {"bbox_crop_prob": 0.5, "bbox_crop_scale": (1.5, 6.0)}),
+):
+    register(Experiment(number, key, key.replace("_", " "),
+                        {"arch": arch, "train_blocks": blocks, "head": "common_head"},
+                        train_transform_name="safe_augment",
+                        overrides={"lr": 3e-5, "epochs": 15, "batch_size": 32, **extra}))

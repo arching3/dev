@@ -29,6 +29,8 @@ RESUME_CRITICAL_CONFIG_KEYS = (
     "seed",
     "image_size",
     "pretrained",
+    "lr_scheduler", "warmup_epochs", "min_lr", "grad_clip_norm",
+    "grad_accum_steps", "bbox_crop_prob", "bbox_crop_scale",
 )
 _COPY_CHUNK_BYTES = 4 * 1024 * 1024
 _LOAD_ERRORS = (
@@ -230,6 +232,11 @@ def verify_resume_compatibility(
         mismatches.append(f"config (missing or invalid mapping in checkpoint: {type(ckpt_cfg).__name__})")
     else:
         for key in RESUME_CRITICAL_CONFIG_KEYS:
+            if key not in ckpt_cfg and key in (
+                "lr_scheduler", "warmup_epochs", "min_lr", "grad_clip_norm",
+                "grad_accum_steps", "bbox_crop_prob", "bbox_crop_scale",
+            ):
+                continue
             ckpt_val = ckpt_cfg.get(key)
             curr_val = config_dict.get(key)
             if not _values_equal(ckpt_val, curr_val):

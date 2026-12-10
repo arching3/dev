@@ -16,7 +16,7 @@ import torch.nn as nn
 from torchvision import transforms
 
 from roadcls.config import CLASSES, POSITIVE_LABEL, get_device
-from roadcls.model import VIT_IMAGE_SIZE, VIT_MEAN, VIT_STD, build_model_from_spec
+from roadcls.model import VIT_IMAGE_SIZE, VIT_MEAN, VIT_STD, build_model_from_spec, get_backbone_preprocess
 
 
 @dataclass
@@ -76,6 +76,13 @@ def load_predictor(
     classes = tuple(str(c) for c in ckpt["classes"])
     preprocess = dict(ckpt["preprocess"])
     model_spec = dict(ckpt["model_spec"])
+    model_spec.setdefault("arch", "vit_b16")
+    raw_size = preprocess.get("image_size", model_spec.get("image_size", VIT_IMAGE_SIZE))
+    default_size = raw_size[0] if isinstance(raw_size, (list, tuple)) else raw_size
+    defaults = get_backbone_preprocess(model_spec["arch"], default_size)
+    preprocess = {**defaults, **preprocess}
+    if model_spec["arch"] == "vit_b16" and "model.classifier.weight" in ckpt["model_state_dict"]:
+        model_spec["use_common_head"] = False
     model_spec.setdefault("num_classes", len(classes))
     if "image_size" not in model_spec and "image_size" in preprocess:
         raw_sz = preprocess["image_size"]
@@ -95,6 +102,8 @@ def load_predictor(
         "val_loss": ckpt.get("val_loss"),
         "experiment_key": ckpt.get("experiment_key"),
         "dataset_id": ckpt.get("dataset_id"),
+        "model_spec": dict(ckpt["model_spec"]),
+        "preprocess": preprocess,
     }
 
     return Predictor(

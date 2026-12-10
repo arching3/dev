@@ -1,3 +1,4 @@
+<!-- knowledge: {"id":"doc_9ccc7230-ce97-48c8-959f-00dc712fde47","references":[{"id":"doc_2f9542a5-00fa-4de7-aaa3-3cc389e5ea35","relation":"links_to"}]} -->
 # 포트홀 분류 시스템 명세
 
 기준일: 2026-12-07. 목적·범위·데이터 전략은 [PROJECT_PLAN.md](PROJECT_PLAN.md)를 따른다. 이 문서는 구현할 동작과 검증 기준이며, 구현 완료를 의미하지 않는다. 제안·미정으로 표시한 항목은 확정된 인터페이스가 아니다.

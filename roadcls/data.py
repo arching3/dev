@@ -15,7 +15,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from PIL import Image
 import torch
-from torch.utils.data import Dataset, Sampler
+from torch.utils.data import DataLoader, Dataset, Sampler
 
 from roadcls.config import CLASSES, atomic_write_text
 
@@ -591,18 +591,25 @@ class ManifestDataset(Dataset):
         *,
         records: Sequence[ManifestRecord] | None = None,
         return_meta: bool = False,
+        source: str | None = None,
+        bbox_cropper: Any | None = None,
+        bbox_post_transform: Any | None = None,
     ) -> None:
+        if bbox_cropper is not None and split != "train":
+            raise ValueError("bbox_cropper is only allowed on split='train'")
         if split not in VALID_SPLITS:
             raise ValueError(f"split must be one of {VALID_SPLITS}, got {split!r}")
         self.manifest_path = Path(manifest_path)
         self.data_dir = Path(data_dir)
         self.split = split
         self.transform = transform
+        self.bbox_cropper = bbox_cropper
+        self.bbox_post_transform = bbox_post_transform
         self.return_meta = bool(return_meta)
         self.classes = CLASSES
 
         all_records = list(records) if records is not None else load_manifest(self.manifest_path)
-        self.records: list[ManifestRecord] = [r for r in all_records if r.split == split]
+        self.records: list[ManifestRecord] = [r for r in all_records if r.split == split and (source is None or r.source == source)]
 
         self._resolved_paths: list[Path] = []
         self.paths: list[str] = []
@@ -618,6 +625,7 @@ class ManifestDataset(Dataset):
             self.paths.append(norm)
             self.targets.append(int(rec.label))
             self.sources.append(rec.source)
+        self._path_to_idx = {path: idx for idx, path in enumerate(self.paths)}
 
     def __len__(self) -> int:
         return len(self.records)
@@ -627,8 +635,12 @@ class ManifestDataset(Dataset):
         img_path = self._resolved_paths[idx]
         with Image.open(img_path) as handle:
             img = handle.convert("RGB")
-        if self.transform is not None:
-            img = self.transform(img)
+        did_crop = False
+        if self.bbox_cropper is not None:
+            img, did_crop = self.bbox_cropper(img, rec)
+        transform = self.bbox_post_transform if did_crop and self.bbox_post_transform is not None else self.transform
+        if transform is not None:
+            img = transform(img)
         label = int(rec.label)
         if self.return_meta:
             return img, label, {
@@ -637,6 +649,70 @@ class ManifestDataset(Dataset):
                 "group": rec.group,
             }
         return img, label
+
+    def get_by_path(self, rel_path: str):
+        return self[self._path_to_idx[normalize_rel_path(rel_path)]]
+
+    def subset_by_paths(self, rel_paths: Sequence[str], *, return_meta: bool | None = None) -> ManifestDataset:
+        records = [self.records[self._path_to_idx[normalize_rel_path(path)]] for path in rel_paths]
+        return ManifestDataset(self.manifest_path, self.data_dir, self.split, self.transform,
+                               records=records, return_meta=self.return_meta if return_meta is None else return_meta)
+
+
+class CombinedRoadDataset(Dataset):
+    """Unified manifest ordering with separately accessible source datasets."""
+
+    def __init__(self, manifest_path: Path, data_dir: Path, split: str, transform=None, *,
+                 records: Sequence[ManifestRecord] | None = None, return_meta: bool = False,
+                 bbox_cropper: Any | None = None, bbox_post_transform: Any | None = None) -> None:
+        if bbox_cropper is not None and split != "train":
+            raise ValueError("bbox_cropper is only allowed on split='train'")
+        if split not in VALID_SPLITS:
+            raise ValueError(f"split must be one of {VALID_SPLITS}, got {split!r}")
+        self.manifest_path, self.data_dir, self.split = Path(manifest_path), Path(data_dir), split
+        self.transform, self.return_meta, self.classes = transform, bool(return_meta), CLASSES
+        all_records = list(records) if records is not None else load_manifest(self.manifest_path)
+        self.records = [r for r in all_records if r.split == split]
+        sources = {"aihub", "rdd2022"} | {r.source for r in self.records}
+        self.datasets = {s: ManifestDataset(self.manifest_path, self.data_dir, split, transform,
+                          records=self.records, source=s, return_meta=return_meta,
+                          bbox_cropper=bbox_cropper, bbox_post_transform=bbox_post_transform)
+                         for s in sorted(sources)}
+        self.aihub, self.rdd = self.datasets["aihub"], self.datasets["rdd2022"]
+        counters: dict[str, int] = defaultdict(int)
+        self._index_map = []
+        for rec in self.records:
+            self._index_map.append((rec.source, counters[rec.source]))
+            counters[rec.source] += 1
+        self.paths = [normalize_rel_path(r.path) for r in self.records]
+        self.targets = [int(r.label) for r in self.records]
+        self.sources = [r.source for r in self.records]
+        self._path_to_idx = {path: idx for idx, path in enumerate(self.paths)}
+
+    def __len__(self) -> int:
+        return len(self._index_map)
+
+    def __getitem__(self, idx: int):
+        source, local_idx = self._index_map[idx]
+        return self.datasets[source][local_idx]
+
+    def get_source_dataset(self, source: str) -> ManifestDataset:
+        return self.datasets["rdd2022" if source == "rdd" else source]
+
+    def get_by_path(self, rel_path: str):
+        return self[self._path_to_idx[normalize_rel_path(rel_path)]]
+
+    def subset_by_paths(self, rel_paths: Sequence[str], *, return_meta: bool | None = None) -> ManifestDataset:
+        records = [self.records[self._path_to_idx[normalize_rel_path(path)]] for path in rel_paths]
+        return ManifestDataset(self.manifest_path, self.data_dir, self.split, self.transform,
+                               records=records, return_meta=self.return_meta if return_meta is None else return_meta)
+
+    def make_loader(self, *, source: str | None = None, batch_size: int = 32, shuffle: bool = False,
+                    sampler=None, num_workers: int = 0, pin_memory: bool = False,
+                    persistent_workers: bool = False) -> DataLoader:
+        return DataLoader(self if source is None else self.get_source_dataset(source), batch_size=batch_size,
+                          shuffle=shuffle, sampler=sampler, num_workers=num_workers, pin_memory=pin_memory,
+                          persistent_workers=persistent_workers)
 
 
 def class_counts(dataset_or_records: Any) -> dict[str, int]:

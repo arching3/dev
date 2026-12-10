@@ -62,6 +62,13 @@ def _build_parser(root: Path) -> argparse.ArgumentParser:
     p_start.add_argument("--epochs", type=int, help="Override epoch count.")
     p_start.add_argument("--batch-size", type=int, help="Override batch size.")
     p_start.add_argument("--lr", type=float, help="Override learning rate.")
+    p_start.add_argument("--lr-scheduler", choices=("warmup_cosine", "cosine", "none"))
+    p_start.add_argument("--warmup-epochs", type=float)
+    p_start.add_argument("--min-lr", type=float)
+    p_start.add_argument("--grad-clip-norm", type=float)
+    p_start.add_argument("--grad-accum-steps", type=int)
+    p_start.add_argument("--bbox-crop-prob", type=float)
+    p_start.add_argument("--bboxes-path", type=Path)
     p_start.add_argument("--seed", type=int, help="Override random seed.")
     p_start.add_argument("--num-workers", type=int, help="Override DataLoader worker count.")
     p_start.add_argument("--amp", type=str, help="Override AMP mode (e.g., auto, bf16, fp16, off).")
@@ -188,6 +195,14 @@ def _handle_start(args: argparse.Namespace) -> int:
         "epochs": args.epochs,
         "batch_size": args.batch_size,
         "lr": args.lr,
+        "lr_scheduler": getattr(args, "lr_scheduler", None),
+        "warmup_epochs": getattr(args, "warmup_epochs", None),
+        "min_lr": getattr(args, "min_lr", None),
+        "grad_clip_norm": getattr(args, "grad_clip_norm", None),
+        "grad_accum_steps": getattr(args, "grad_accum_steps", None),
+        "bbox_crop_prob": getattr(args, "bbox_crop_prob", None),
+        "bboxes_path": getattr(args, "bboxes_path", None),
+
         "seed": args.seed,
         "num_workers": args.num_workers,
         "amp": args.amp,

@@ -44,14 +44,16 @@ from roadcls.config import (
 )
 from roadcls.data import (
     EpochSampler,
+    CombinedRoadDataset,
     ManifestDataset,
     class_counts,
     compute_dataset_id,
     load_manifest,
     validate_manifest,
 )
-from roadcls.experiments import Experiment, preprocess_spec
-from roadcls.metrics import compute_grouped_metrics, is_better_best
+from roadcls.experiments import Experiment
+from roadcls.metrics import (compute_grouped_metrics, is_better_best, select_threshold_on_val,
+                             compute_prob_metrics, compute_slice_metrics, bootstrap_f1_ci)
 from roadcls.model import count_parameters
 
 
@@ -280,6 +282,7 @@ def evaluate_model(
     threshold: float = 0.5,
     max_misclassified: int = 50,
     criterion: nn.Module | None = None,
+    return_outputs: bool = False,
 ) -> dict[str, Any]:
     """Evaluate model on dataset and return loss, overall/by_source metrics, warnings, and misclassified."""
     if len(dataset) == 0:
@@ -304,6 +307,9 @@ def evaluate_model(
     all_true: list[np.ndarray] = []
     all_pred: list[np.ndarray] = []
     all_sources: list[str] = []
+    all_paths: list[str] = []
+    all_probs: list[np.ndarray] = []
+    infer_elapsed_sec = 0.0
     misclassified: list[dict[str, Any]] = []
 
     with torch.no_grad():
@@ -318,8 +324,15 @@ def evaluate_model(
             images_dev = images.to(device, non_blocking=(device.type == "cuda"))
             labels_dev = labels.to(device, non_blocking=(device.type == "cuda"))
 
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            infer_started = time.perf_counter()
             with _autocast_context(device, use_amp, amp_dtype):
                 logits = model(images_dev)
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            infer_elapsed_sec += time.perf_counter() - infer_started
+            with _autocast_context(device, use_amp, amp_dtype):
                 loss = loss_fn(logits, labels_dev)
 
             total_loss += float(loss.item()) * batch_n
@@ -331,12 +344,14 @@ def evaluate_model(
 
             all_true.append(y_true_np)
             all_pred.append(preds)
+            all_probs.append(probs)
 
             for i in range(batch_n):
                 path_i, source_i, group_i = _extract_sample_meta(
                     dataset, meta_batch, i, sample_offset + i
                 )
                 all_sources.append(source_i)
+                all_paths.append(path_i)
                 if preds[i] != y_true_np[i] and len(misclassified) < max_misclassified:
                     misclassified.append(
                         {
@@ -361,7 +376,30 @@ def evaluate_model(
     result["threshold"] = float(threshold)
     result["warnings"] = _collect_grouped_warnings(grouped)
     result["misclassified"] = misclassified
+    result["infer_ms_per_img"] = infer_elapsed_sec * 1000.0 / total_count
+    if return_outputs:
+        result.update(y_true=y_true, y_pred=y_pred, probs_pos=np.concatenate(all_probs),
+                      paths=all_paths, sources=all_sources)
     return result
+
+
+def build_lr_scheduler(optimizer, cfg: Config, steps_per_epoch: int):
+    """Build an optimizer-step schedule from the number of micro-batches per epoch."""
+    if cfg.lr_scheduler == "none":
+        return None
+    optimizer_steps = math.ceil(steps_per_epoch / cfg.grad_accum_steps)
+    total_steps = max(1, optimizer_steps * cfg.epochs)
+    warmup_steps = int(round(cfg.warmup_epochs * optimizer_steps)) if cfg.lr_scheduler == "warmup_cosine" else 0
+    warmup_steps = min(warmup_steps, max(0, total_steps - 1))
+    min_factor = cfg.min_lr / cfg.lr
+
+    def factor(step: int) -> float:
+        if warmup_steps and step < warmup_steps:
+            return min_factor + (1.0 - min_factor) * step / warmup_steps
+        progress = min(1.0, max(0.0, (step - warmup_steps) / max(1, total_steps - warmup_steps)))
+        return min_factor + (1.0 - min_factor) * 0.5 * (1.0 + math.cos(math.pi * progress))
+
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=factor)
 
 
 def _write_history_csv(history_path: Path, history_rows: list[Mapping[str, Any]]) -> None:
@@ -418,15 +456,27 @@ def train_experiment(
     train_transform = experiment.get_train_transform(cfg)
     test_transform = experiment.get_test_transform(cfg)
 
-    train_set = ManifestDataset(manifest_path, data_dir, "train", transform=train_transform, return_meta=False)
-    val_set = ManifestDataset(manifest_path, data_dir, "val", transform=test_transform, return_meta=False)
+    crop_kwargs: dict[str, Any] = {}
+    cropper = None
+    if cfg.bbox_crop_prob > 0.0:
+        from roadcls.bboxes import SymmetricBBoxCropper, load_bboxes_index
+        if not cfg.resolved_bboxes_path.is_file():
+            raise FileNotFoundError(f"BBox index missing: {cfg.resolved_bboxes_path}. Run python scripts/extract_bboxes.py first.")
+        cropper = SymmetricBBoxCropper(load_bboxes_index(cfg.resolved_bboxes_path),
+                                      prob=cfg.bbox_crop_prob, scale_range=cfg.bbox_crop_scale, seed=cfg.seed)
+        crop_kwargs = {
+            "bbox_cropper": cropper,
+            "bbox_post_transform": experiment.get_bbox_post_transform(cfg),
+        }
+    train_set = CombinedRoadDataset(manifest_path, data_dir, "train", transform=train_transform, return_meta=False, **crop_kwargs)
+    val_set = CombinedRoadDataset(manifest_path, data_dir, "val", transform=test_transform, return_meta=False)
     if len(train_set) == 0:
         raise RuntimeError(f"Training split in {manifest_path} is empty.")
     if len(val_set) == 0:
         raise RuntimeError(f"Validation split in {manifest_path} is empty.")
 
     model_spec = dict(experiment.model_spec)
-    preprocess = preprocess_spec(cfg.image_size)
+    preprocess = experiment.get_preprocess_spec(cfg)
     config_dict = cfg.to_dict()
     config_hash = cfg.config_hash()
 
@@ -434,6 +484,7 @@ def train_experiment(
     criterion = experiment.criterion().to(target_device)
     trainable_params_list = [p for p in model.parameters() if p.requires_grad]
     optimizer = cfg.build_optimizer(trainable_params_list)
+    scheduler = build_lr_scheduler(optimizer, cfg, math.ceil(len(train_set) / cfg.batch_size))
     trainable_params, total_params = count_parameters(model)
 
     amp_mode = getattr(cfg, "amp", "auto")
@@ -473,6 +524,8 @@ def train_experiment(
         model.load_state_dict(ckpt["model_state_dict"])
         if ckpt.get("optimizer_state_dict") is not None:
             optimizer.load_state_dict(ckpt["optimizer_state_dict"])
+        if scheduler is not None and ckpt.get("scheduler_state_dict") is not None:
+            scheduler.load_state_dict(ckpt["scheduler_state_dict"])
         if scaler is not None and use_scaler and ckpt.get("scaler_state_dict") is not None:
             scaler.load_state_dict(ckpt["scaler_state_dict"])
 
@@ -491,6 +544,8 @@ def train_experiment(
 
         if ckpt.get("rng_state"):
             restore_rng_state(ckpt["rng_state"])
+        if cropper is not None and ckpt.get("bbox_cropper_rng_state") is not None:
+            cropper.rng.setstate(ckpt["bbox_cropper_rng_state"])
 
         _write_history_csv(history_path, history_rows)
 
@@ -534,6 +589,7 @@ def train_experiment(
             "done": bool(done),
             "model_state_dict": model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
+            "scheduler_state_dict": scheduler.state_dict() if scheduler is not None else None,
             "scaler_state_dict": scaler.state_dict() if (scaler is not None and use_scaler) else None,
             "history": [dict(r) for r in history_rows],
             "best_epoch": best_epoch,
@@ -541,6 +597,7 @@ def train_experiment(
             "best_val_loss": best_val_loss,
             "epoch_accumulators": dict(accumulators),
             "rng_state": capture_rng_state(),
+            "bbox_cropper_rng_state": cropper.rng.getstate() if cropper is not None else None,
         }
         atomic_torch_save(payload, last_path, backup_path=prev_path)
 
@@ -578,8 +635,11 @@ def train_experiment(
                 num_workers=eff_workers,
                 pin_memory=(target_device.type == "cuda"),
                 persistent_workers=(eff_workers > 0),
+                generator=torch.Generator().manual_seed(cfg.seed + epoch),
             )
             model.train()
+            optimizer.zero_grad(set_to_none=True)
+            pending_stop = False
             progress = tqdm(
                 train_loader,
                 desc=f"Epoch {epoch}/{cfg.epochs} Train",
@@ -592,18 +652,35 @@ def train_experiment(
                 inputs_dev = inputs.to(target_device, non_blocking=(target_device.type == "cuda"))
                 labels_dev = labels.to(target_device, non_blocking=(target_device.type == "cuda"))
 
-                optimizer.zero_grad(set_to_none=True)
+                window_start = (current_batch_idx // cfg.grad_accum_steps) * cfg.grad_accum_steps
+                accum_window = min(cfg.grad_accum_steps, total_batches_per_epoch - window_start)
+                step_boundary = ((current_batch_idx + 1) % cfg.grad_accum_steps == 0
+                                 or current_batch_idx + 1 == total_batches_per_epoch)
                 with _autocast_context(target_device, use_amp, amp_dtype):
                     logits = model(inputs_dev)
                     loss = criterion(logits, labels_dev)
 
+                loss_scaled = loss / accum_window
                 if use_scaler and scaler is not None:
-                    scaler.scale(loss).backward()
-                    scaler.step(optimizer)
-                    scaler.update()
+                    scaler.scale(loss_scaled).backward()
                 else:
-                    loss.backward()
-                    optimizer.step()
+                    loss_scaled.backward()
+                if step_boundary:
+                    if use_scaler and scaler is not None:
+                        scaler.unscale_(optimizer)
+                    if cfg.grad_clip_norm is not None:
+                        torch.nn.utils.clip_grad_norm_(trainable_params_list, cfg.grad_clip_norm)
+                    if use_scaler and scaler is not None:
+                        old_scale = scaler.get_scale()
+                        scaler.step(optimizer)
+                        scaler.update()
+                        stepped = scaler.get_scale() >= old_scale
+                    else:
+                        optimizer.step()
+                        stepped = True
+                    if scheduler is not None and stepped:
+                        scheduler.step()
+                    optimizer.zero_grad(set_to_none=True)
 
                 bs = int(labels_dev.size(0))
                 train_loss_sum += float(loss.item()) * bs
@@ -644,7 +721,8 @@ def train_experiment(
                 if progress_callback is not None:
                     progress_callback(step_info)
 
-                if stop_requested is not None and stop_requested():
+                pending_stop = pending_stop or (stop_requested is not None and stop_requested())
+                if pending_stop and step_boundary:
                     accum = {
                         "train_loss_sum": train_loss_sum,
                         "train_correct": train_correct,
@@ -666,7 +744,7 @@ def train_experiment(
                     )
 
                 now = time.monotonic()
-                if ckpt_interval > 0 and (now - last_ckpt_time) >= ckpt_interval:
+                if step_boundary and ckpt_interval > 0 and (now - last_ckpt_time) >= ckpt_interval:
                     accum = {
                         "train_loss_sum": train_loss_sum,
                         "train_correct": train_correct,
@@ -785,7 +863,10 @@ def train_experiment(
     model.load_state_dict(best_ckpt["model_state_dict"])
     model.to(target_device)
 
-    test_set = ManifestDataset(manifest_path, data_dir, "test", transform=test_transform, return_meta=True)
+    val_outputs = evaluate_model(model, val_set, cfg, target_device, threshold=threshold,
+                                 max_misclassified=0, criterion=criterion, return_outputs=True)
+    t_star, val_tuned_metrics = select_threshold_on_val(val_outputs["y_true"], val_outputs["probs_pos"])
+    test_set = CombinedRoadDataset(manifest_path, data_dir, "test", transform=test_transform, return_meta=True)
     if len(test_set) == 0:
         raise RuntimeError(
             f"Independent 'test' split in {manifest_path} is empty; validation split cannot substitute for test."
@@ -799,7 +880,23 @@ def train_experiment(
         threshold=threshold,
         max_misclassified=50,
         criterion=criterion,
+        return_outputs=True,
     )
+
+    yt, yp, probs = test_eval["y_true"], test_eval["y_pred"], test_eval["probs_pos"]
+    sources = np.asarray(test_eval["sources"])
+    tuned_predictions = (probs >= t_star).astype(np.int64)
+    tuned = compute_grouped_metrics(yt, tuned_predictions, sources)
+    prob_metrics = {"overall": compute_prob_metrics(yt, probs), "by_source": {}}
+    for source in ("aihub", "rdd2022"):
+        mask = sources == source
+        prob_metrics["by_source"][source] = compute_prob_metrics(yt[mask], probs[mask])
+    prediction_buf = io.StringIO()
+    writer = csv.writer(prediction_buf, lineterminator="\n")
+    writer.writerow(("path", "source", "label", "prob_pothole", "pred_05", "pred_tuned"))
+    for path, source, label, prob, pred_tuned in zip(test_eval["paths"], sources, yt, probs, tuned_predictions):
+        writer.writerow((path, source, int(label), float(prob), int(prob >= 0.5), int(pred_tuned)))
+    atomic_write_text(run_dir / "test_predictions.csv", prediction_buf.getvalue())
 
     metrics_payload = {
         "experiment_key": experiment.key,
@@ -810,7 +907,16 @@ def train_experiment(
         "best_val_f1": best_val_f1,
         "best_val_loss": best_val_loss,
         "threshold": threshold,
+        "t_star": t_star,
+        "val_tuned_f1": val_tuned_metrics["f1"],
+        "trainable_params": trainable_params,
+        "total_params": total_params,
+        "infer_ms_per_img": test_eval["infer_ms_per_img"],
         "test": {
+            "prob_metrics": prob_metrics,
+            "slices": compute_slice_metrics(test_set.records, yt, yp, probs),
+            "bootstrap_f1_ci": bootstrap_f1_ci(yt, yp, n_boot=1000, seed=cfg.seed),
+            "tuned_at_t_star": {"overall": tuned["overall"], "by_source": tuned["by_source"], "threshold": t_star},
             "overall": test_eval["overall"],
             "by_source": test_eval["by_source"],
             "warnings": test_eval["warnings"],

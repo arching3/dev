@@ -12,14 +12,47 @@ VIT_CHECKPOINT = "google/vit-base-patch16-224"
 VIT_IMAGE_SIZE = 224
 VIT_MEAN = (0.5, 0.5, 0.5)
 VIT_STD = (0.5, 0.5, 0.5)
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
+BACKBONE_NORM_STATS = {
+    **{a: (VIT_MEAN, VIT_STD) for a in ("vit_b16", "vit_tiny_smoke", "mixer_b16")},
+    **{a: (IMAGENET_MEAN, IMAGENET_STD) for a in ("vgg16_bn", "resnet50", "swin_base", "dinov2_vitb14")},
+}
+TIMM_CHECKPOINTS = {
+    "mixer_b16": "mixer_b16_224.goog_in21k_ft_in1k",
+    "swin_base": "swin_base_patch4_window7_224.ms_in22k_ft_in1k",
+    "dinov2_vitb14": "vit_base_patch14_dinov2.lvd142m",
+}
+
+
+def get_backbone_norm_stats(arch: str) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    try:
+        return BACKBONE_NORM_STATS[arch]
+    except KeyError as exc:
+        raise ValueError(f"Unknown backbone: {arch!r}") from exc
+
+
+def get_backbone_preprocess(arch: str, image_size: int = 224) -> dict[str, Any]:
+    mean, std = get_backbone_norm_stats(arch)
+    return {"image_size": int(image_size), "mean": list(mean), "std": list(std)}
+
+
+class CommonHead(nn.Sequential):
+    """Shared classification head for every research backbone."""
+
+    def __init__(self, in_features: int, num_classes: int = 2, dropout: float = 0.1) -> None:
+        super().__init__(nn.LayerNorm(in_features), nn.Dropout(dropout), nn.Linear(in_features, num_classes))
 
 
 class ViTClassifier(nn.Module):
     """Wrapper around ViTForImageClassification returning raw logits."""
 
-    def __init__(self, model: nn.Module, image_size: int | None = None) -> None:
+    def __init__(self, model: nn.Module, image_size: int | None = None, arch: str = "vit_b16") -> None:
         super().__init__()
         self.model = model
+        self.arch = arch
+        self.feature_dim = int(model.config.hidden_size)
+        self.num_classes = int(model.config.num_labels)
         cfg_size = self._expected_hw()
         self.image_size = int(image_size) if image_size is not None else cfg_size[0]
 
@@ -42,6 +75,10 @@ class ViTClassifier(nn.Module):
                 raise
             outputs = self.model(pixel_values=pixel_values)
         return outputs.logits
+
+    def forward_features(self, pixel_values: torch.Tensor) -> torch.Tensor:
+        kwargs = {"interpolate_pos_encoding": True} if tuple(pixel_values.shape[-2:]) != self._expected_hw() else {}
+        return self.model.vit(pixel_values=pixel_values, **kwargs).last_hidden_state[:, 0]
 
 
 def _unwrap_vit(model: nn.Module) -> nn.Module:
@@ -95,6 +132,8 @@ def vit_b16(
     *,
     pretrained: bool = True,
     image_size: int = 224,
+    head_dropout: float = 0.1,
+    use_common_head: bool = True,
 ) -> ViTClassifier:
     """Build ViT-B/16 classifier, optionally loading pretrained weights and freezing blocks."""
     if num_classes < 1:
@@ -114,6 +153,8 @@ def vit_b16(
         cfg = ViTConfig(image_size=image_size, num_labels=num_classes)
         model = ViTForImageClassification(cfg)
 
+    if use_common_head:
+        model.classifier = CommonHead(model.config.hidden_size, num_classes, head_dropout)
     apply_train_blocks(model, train_blocks)
     return ViTClassifier(model, image_size=image_size)
 
@@ -141,7 +182,66 @@ def vit_tiny_smoke(
     )
     model = ViTForImageClassification(cfg)
     apply_train_blocks(model, train_blocks)
-    return ViTClassifier(model, image_size=image_size)
+    return ViTClassifier(model, image_size=image_size, arch="vit_tiny_smoke")
+
+
+class BackboneClassifier(nn.Module):
+    """Backbone with pooled features and the shared classification head."""
+
+    def __init__(self, arch: str, backbone: nn.Module, feature_dim: int, num_classes: int = 2,
+                 image_size: int = 224, head_dropout: float = 0.1,
+                 pool: nn.Module | None = None, train_blocks: int | None = None) -> None:
+        super().__init__()
+        if train_blocks not in (None, 0):
+            raise ValueError("Non-ViT backbones support train_blocks=None or 0")
+        self.arch, self.backbone = arch, backbone
+        self.feature_dim, self.num_classes, self.image_size = feature_dim, num_classes, image_size
+        self.pool = pool
+        self.head = CommonHead(feature_dim, num_classes, head_dropout)
+        for param in self.backbone.parameters():
+            param.requires_grad = train_blocks is None
+
+    def forward_features(self, pixel_values: torch.Tensor) -> torch.Tensor:
+        features = self.backbone(pixel_values)
+        return self.pool(features) if self.pool is not None else features
+
+    def forward(self, pixel_values: torch.Tensor) -> torch.Tensor:
+        return self.head(self.forward_features(pixel_values))
+
+
+def vgg16_bn(num_classes=2, *, pretrained=True, image_size=224, head_dropout=0.1, train_blocks=None) -> BackboneClassifier:
+    from torchvision import models
+    net = models.vgg16_bn(weights=models.VGG16_BN_Weights.IMAGENET1K_V1 if pretrained else None)
+    return BackboneClassifier("vgg16_bn", net.features, 512, num_classes, image_size, head_dropout,
+                              nn.Sequential(nn.AdaptiveAvgPool2d((1, 1)), nn.Flatten(1)), train_blocks)
+
+
+def resnet50(num_classes=2, *, pretrained=True, image_size=224, head_dropout=0.1, train_blocks=None) -> BackboneClassifier:
+    from torchvision import models
+    net = models.resnet50(weights=models.ResNet50_Weights.IMAGENET1K_V2 if pretrained else None)
+    net.fc = nn.Identity()
+    return BackboneClassifier("resnet50", net, 2048, num_classes, image_size, head_dropout, train_blocks=train_blocks)
+
+
+def _timm_classifier(arch, num_classes, pretrained, image_size, head_dropout, train_blocks):
+    import timm
+    kwargs = {} if arch == "mixer_b16" else {"img_size": image_size}
+    if arch == "dinov2_vitb14":
+        kwargs["dynamic_img_size"] = True
+    net = timm.create_model(TIMM_CHECKPOINTS[arch], pretrained=pretrained, num_classes=0, **kwargs)
+    return BackboneClassifier(arch, net, net.num_features, num_classes, image_size, head_dropout, train_blocks=train_blocks)
+
+
+def mixer_b16(num_classes=2, *, pretrained=True, image_size=224, head_dropout=0.1, train_blocks=None) -> BackboneClassifier:
+    return _timm_classifier("mixer_b16", num_classes, pretrained, image_size, head_dropout, train_blocks)
+
+
+def swin_base(num_classes=2, *, pretrained=True, image_size=224, head_dropout=0.1, train_blocks=None) -> BackboneClassifier:
+    return _timm_classifier("swin_base", num_classes, pretrained, image_size, head_dropout, train_blocks)
+
+
+def dinov2_vitb14(num_classes=2, *, pretrained=True, image_size=224, head_dropout=0.1, train_blocks=None) -> BackboneClassifier:
+    return _timm_classifier("dinov2_vitb14", num_classes, pretrained, image_size, head_dropout, train_blocks)
 
 
 def build_model_from_spec(spec: Mapping[str, Any], *, pretrained: bool = True) -> nn.Module:
@@ -160,6 +260,8 @@ def build_model_from_spec(spec: Mapping[str, Any], *, pretrained: bool = True) -
             train_blocks=train_blocks,
             pretrained=use_pretrained,
             image_size=image_size,
+            head_dropout=float(spec.get("head_dropout", 0.1)),
+            use_common_head=bool(spec.get("use_common_head", spec.get("head", "common_head") == "common_head")),
         )
     if arch == "vit_tiny_smoke":
         image_size = int(spec.get("image_size", 64))
@@ -168,6 +270,12 @@ def build_model_from_spec(spec: Mapping[str, Any], *, pretrained: bool = True) -
             train_blocks=train_blocks,
             image_size=image_size,
         )
+    factories = {"vgg16_bn": vgg16_bn, "resnet50": resnet50, "mixer_b16": mixer_b16,
+                 "swin_base": swin_base, "dinov2_vitb14": dinov2_vitb14}
+    if arch in factories:
+        return factories[arch](num_classes, pretrained=bool(spec.get("pretrained", pretrained)),
+                               image_size=int(spec.get("image_size", VIT_IMAGE_SIZE)),
+                               head_dropout=float(spec.get("head_dropout", 0.1)), train_blocks=train_blocks)
     raise ValueError(f"Unknown model architecture in spec: {arch!r}")
 
 
