@@ -1,0 +1,3 @@
+# Render-only environment for the Manim architecture videos (kept separate from training .venv).
+# Text uses ManimPango + system Korean fonts; no LaTeX needed. PyAV bundles FFmpeg.
+manim>=0.19

@@ -1,0 +1,342 @@
+{
+  "schema_version": 1,
+  "experiment_key": "deeplabv3_resnet50_full",
+  "run_id": "deeplabv3_resnet50_full_20261211_185918",
+  "arch": "deeplabv3_resnet50",
+  "train_blocks": null,
+  "image_size": 224,
+  "preprocess": {
+    "image_size": 224,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "bbox_crop_prob": 0.0,
+  "bbox_crop_scale": [
+    1.5,
+    6.0
+  ],
+  "train_counts": {
+    "normal": 32074,
+    "pothole": 11991
+  },
+  "checkpoint": {
+    "loaded": true,
+    "strict": true,
+    "epoch": 6,
+    "val_f1": 0.8019343139230305,
+    "classes": [
+      "normal",
+      "pothole"
+    ],
+    "preprocess": {
+      "image_size": 224,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    }
+  },
+  "params": {
+    "total": 39634498,
+    "trainable": 39634498,
+    "metrics_total": 39634498,
+    "metrics_trainable": 39634498,
+    "match_metrics": true
+  },
+  "head": {
+    "type": "CommonHead",
+    "layers": [
+      "LayerNorm",
+      "Dropout(0.1)",
+      "Linear"
+    ],
+    "in": [
+      256
+    ],
+    "out": [
+      2
+    ],
+    "params": 1026,
+    "trainable_params": 1026
+  },
+  "logits_shape": [
+    2
+  ],
+  "groups": {
+    "backbone": {
+      "params": 39633472,
+      "trainable_params": 39633472,
+      "trainable": "full"
+    }
+  },
+  "stages": [
+    {
+      "id": "enc_stem",
+      "label": "Stem",
+      "path": "backbone.encoder.maxpool",
+      "type": "MaxPool2d",
+      "layout": "nchw",
+      "shape": [
+        64,
+        56,
+        56
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "enc_layer1",
+      "label": "Stage 1",
+      "path": "backbone.encoder.layer1",
+      "type": "Sequential",
+      "layout": "nchw",
+      "shape": [
+        256,
+        56,
+        56
+      ],
+      "params": 215808,
+      "trainable_params": 215808
+    },
+    {
+      "id": "enc_layer2",
+      "label": "Stage 2",
+      "path": "backbone.encoder.layer2",
+      "type": "Sequential",
+      "layout": "nchw",
+      "shape": [
+        512,
+        28,
+        28
+      ],
+      "params": 1219584,
+      "trainable_params": 1219584
+    },
+    {
+      "id": "enc_layer3",
+      "label": "Stage 3 (dilated)",
+      "path": "backbone.encoder.layer3",
+      "type": "Sequential",
+      "layout": "nchw",
+      "shape": [
+        1024,
+        28,
+        28
+      ],
+      "params": 7098368,
+      "trainable_params": 7098368
+    },
+    {
+      "id": "enc_layer4",
+      "label": "Stage 4 (dilated)",
+      "path": "backbone.encoder.layer4",
+      "type": "Sequential",
+      "layout": "nchw",
+      "shape": [
+        2048,
+        28,
+        28
+      ],
+      "params": 14964736,
+      "trainable_params": 14964736
+    },
+    {
+      "id": "aspp_b0",
+      "label": "ASPP branch 0",
+      "path": "backbone.decoder.0.convs.0",
+      "type": "Sequential",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 524800,
+      "trainable_params": 524800
+    },
+    {
+      "id": "aspp_b1",
+      "label": "ASPP branch 1",
+      "path": "backbone.decoder.0.convs.1",
+      "type": "ASPPConv",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 4719104,
+      "trainable_params": 4719104
+    },
+    {
+      "id": "aspp_b2",
+      "label": "ASPP branch 2",
+      "path": "backbone.decoder.0.convs.2",
+      "type": "ASPPConv",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 4719104,
+      "trainable_params": 4719104
+    },
+    {
+      "id": "aspp_b3",
+      "label": "ASPP branch 3",
+      "path": "backbone.decoder.0.convs.3",
+      "type": "ASPPConv",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 4719104,
+      "trainable_params": 4719104
+    },
+    {
+      "id": "aspp_b4",
+      "label": "ASPP branch 4",
+      "path": "backbone.decoder.0.convs.4",
+      "type": "ASPPPooling",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 524800,
+      "trainable_params": 524800
+    },
+    {
+      "id": "aspp_project",
+      "label": "ASPP Concat+1x1",
+      "path": "backbone.decoder.0",
+      "type": "ASPP",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 15535104,
+      "trainable_params": 15535104
+    },
+    {
+      "id": "refine",
+      "label": "Conv3x3-BN-ReLU",
+      "path": "backbone.decoder",
+      "type": "Sequential",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 16125440,
+      "trainable_params": 16125440
+    },
+    {
+      "id": "pool",
+      "label": "Global Avg Pool",
+      "path": "pool",
+      "type": "Sequential",
+      "layout": "vec",
+      "shape": [
+        256
+      ],
+      "params": 0,
+      "trainable_params": 0
+    }
+  ],
+  "details": {
+    "encoder_layers": [
+      {
+        "name": "layer1",
+        "dilation": [
+          1,
+          1
+        ]
+      },
+      {
+        "name": "layer2",
+        "dilation": [
+          1,
+          1
+        ]
+      },
+      {
+        "name": "layer3",
+        "dilation": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "layer4",
+        "dilation": [
+          4,
+          4
+        ]
+      }
+    ],
+    "aspp_branches": [
+      {
+        "type": "1x1",
+        "rate": 1,
+        "out": 256
+      },
+      {
+        "type": "atrous3x3",
+        "rate": 12,
+        "out": 256
+      },
+      {
+        "type": "atrous3x3",
+        "rate": 24,
+        "out": 256
+      },
+      {
+        "type": "atrous3x3",
+        "rate": 36,
+        "out": 256
+      },
+      {
+        "type": "image_pool",
+        "rate": 1,
+        "out": 256
+      }
+    ],
+    "aspp_project": [
+      1280,
+      256
+    ],
+    "removed": "segmentation 1x1 Conv2d(256, 21)",
+    "pretrain": "COCO (VOC labels) segmentation"
+  },
+  "metrics": {
+    "test_f1": 0.8093416549224883,
+    "test_f1_ci": [
+      0.7980991147243982,
+      0.8209109265236566
+    ],
+    "infer_ms_per_img": 3.7683490839829163,
+    "best_epoch": 6
+  }
+}

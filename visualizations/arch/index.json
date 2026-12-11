@@ -1,0 +1,95 @@
+{
+  "runs": {
+    "deeplabv3_resnet50_full": {
+      "run_id": "deeplabv3_resnet50_full_20261211_185918",
+      "arch": "deeplabv3_resnet50",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.8093416549224883
+    },
+    "dinov2_vitb14_full": {
+      "run_id": "dinov2_vitb14_full_20261211_031947",
+      "arch": "dinov2_vitb14",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.8202463433410315
+    },
+    "mixer_b16_full": {
+      "run_id": "mixer_b16_full_20261211_035115",
+      "arch": "mixer_b16",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.7945814799838252
+    },
+    "resnet50_full": {
+      "run_id": "resnet50_full_20261211_030340",
+      "arch": "resnet50",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.7982149786573535
+    },
+    "swin_base_full": {
+      "run_id": "swin_base_full_20261211_050839",
+      "arch": "swin_base",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.8526522593320236
+    },
+    "unet_resnet50_full": {
+      "run_id": "unet_resnet50_full_20261211_185859",
+      "arch": "unet_resnet50",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.7965072133637054
+    },
+    "vgg16_bn_full": {
+      "run_id": "vgg16_bn_full_20261211_013115",
+      "arch": "vgg16_bn",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.7788018433179725
+    },
+    "vit_b16_384": {
+      "run_id": "vit_b16_384_20261211_032126",
+      "arch": "vit_b16",
+      "image_size": 384,
+      "train_blocks": null,
+      "test_f1": 0.838051222799923
+    },
+    "vit_b16_full": {
+      "run_id": "vit_b16_full_20261211_013136",
+      "arch": "vit_b16",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.8240125146656236
+    },
+    "vit_b16_full_bbox_crop": {
+      "run_id": "vit_b16_full_bbox_crop_20261211_052803",
+      "arch": "vit_b16",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.6993992127615496
+    },
+    "vit_b16_last4": {
+      "run_id": "vit_b16_last4_20261211_021601",
+      "arch": "vit_b16",
+      "image_size": 224,
+      "train_blocks": 4,
+      "test_f1": 0.7996967974227781
+    },
+    "vit_b16_linear_probe": {
+      "run_id": "vit_b16_linear_probe_20261211_013128",
+      "arch": "vit_b16",
+      "image_size": 224,
+      "train_blocks": 0,
+      "test_f1": 0.6555171088043059
+    },
+    "yolo11m_seg_full": {
+      "run_id": "yolo11m_seg_full_20261211_191003",
+      "arch": "yolo11m_seg",
+      "image_size": 224,
+      "train_blocks": null,
+      "test_f1": 0.8213948213948213
+    }
+  }
+}

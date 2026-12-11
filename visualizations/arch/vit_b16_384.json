@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "experiment_key": "vit_b16_384",
+  "run_id": "vit_b16_384_20261211_032126",
+  "arch": "vit_b16",
+  "train_blocks": null,
+  "image_size": 384,
+  "preprocess": {
+    "image_size": 384,
+    "mean": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "std": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  },
+  "bbox_crop_prob": 0.0,
+  "bbox_crop_scale": [
+    1.5,
+    6.0
+  ],
+  "train_counts": {
+    "normal": 32074,
+    "pothole": 11991
+  },
+  "checkpoint": {
+    "loaded": true,
+    "strict": true,
+    "epoch": 6,
+    "val_f1": 0.8437559762860968,
+    "classes": [
+      "normal",
+      "pothole"
+    ],
+    "preprocess": {
+      "image_size": 384,
+      "mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "std": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "params": {
+    "total": 85801730,
+    "trainable": 85801730,
+    "metrics_total": 85801730,
+    "metrics_trainable": 85801730,
+    "match_metrics": true
+  },
+  "head": {
+    "type": "CommonHead",
+    "layers": [
+      "LayerNorm",
+      "Dropout(0.1)",
+      "Linear"
+    ],
+    "in": [
+      768
+    ],
+    "out": [
+      2
+    ],
+    "params": 3074,
+    "trainable_params": 3074
+  },
+  "logits_shape": [
+    2
+  ],
+  "groups": {
+    "embeddings": {
+      "params": 742656,
+      "trainable_params": 742656,
+      "trainable": "full"
+    },
+    "layernorm": {
+      "params": 1536,
+      "trainable_params": 1536,
+      "trainable": "full"
+    },
+    "block1": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block2": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block3": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block4": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block5": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block6": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block7": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block8": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block9": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block10": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block11": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    },
+    "block12": {
+      "params": 7087872,
+      "trainable_params": 7087872,
+      "trainable": "full"
+    }
+  },
+  "stages": [
+    {
+      "id": "patch",
+      "label": "Patch Embedding",
+      "path": "model.vit.embeddings.patch_embeddings",
+      "type": "ViTPatchEmbeddings",
+      "layout": "tokens",
+      "shape": [
+        576,
+        768
+      ],
+      "params": 590592,
+      "trainable_params": 590592
+    },
+    {
+      "id": "embed",
+      "label": "+CLS +Pos Embedding",
+      "path": "model.vit.embeddings",
+      "type": "ViTEmbeddings",
+      "layout": "tokens",
+      "shape": [
+        577,
+        768
+      ],
+      "params": 742656,
+      "trainable_params": 742656
+    },
+    {
+      "id": "block0",
+      "label": "Encoder Block 1",
+      "path": "model.vit.layers.0",
+      "type": "ViTLayer",
+      "layout": "tokens",
+      "shape": [
+        577,
+        768
+      ],
+      "params": 7087872,
+      "trainable_params": 7087872
+    },
+    {
+      "id": "block_last",
+      "label": "Encoder Block 12",
+      "path": "model.vit.layers.11",
+      "type": "ViTLayer",
+      "layout": "tokens",
+      "shape": [
+        577,
+        768
+      ],
+      "params": 7087872,
+      "trainable_params": 7087872
+    },
+    {
+      "id": "norm",
+      "label": "LayerNorm",
+      "path": "model.vit.layernorm",
+      "type": "LayerNorm",
+      "layout": "tokens",
+      "shape": [
+        577,
+        768
+      ],
+      "params": 1536,
+      "trainable_params": 1536
+    }
+  ],
+  "details": {
+    "patch_size": 16,
+    "hidden": 768,
+    "heads": 12,
+    "mlp": 3072,
+    "num_blocks": 12,
+    "pos_embed_stored_tokens": 197,
+    "config_image_size": 224,
+    "pos_interpolation": true,
+    "pool": "CLS token"
+  },
+  "metrics": {
+    "test_f1": 0.838051222799923,
+    "test_f1_ci": [
+      0.8264012777032363,
+      0.8483719414363757
+    ],
+    "infer_ms_per_img": 6.380496272378043,
+    "best_epoch": 6
+  }
+}

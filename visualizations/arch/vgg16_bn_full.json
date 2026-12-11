@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "experiment_key": "vgg16_bn_full",
+  "run_id": "vgg16_bn_full_20261211_013115",
+  "arch": "vgg16_bn",
+  "train_blocks": null,
+  "image_size": 224,
+  "preprocess": {
+    "image_size": 224,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "bbox_crop_prob": 0.0,
+  "bbox_crop_scale": [
+    1.5,
+    6.0
+  ],
+  "train_counts": {
+    "normal": 32074,
+    "pothole": 11991
+  },
+  "checkpoint": {
+    "loaded": true,
+    "strict": true,
+    "epoch": 4,
+    "val_f1": 0.7825261158594492,
+    "classes": [
+      "normal",
+      "pothole"
+    ],
+    "preprocess": {
+      "image_size": 224,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    }
+  },
+  "params": {
+    "total": 14725186,
+    "trainable": 14725186,
+    "metrics_total": 14725186,
+    "metrics_trainable": 14725186,
+    "match_metrics": true
+  },
+  "head": {
+    "type": "CommonHead",
+    "layers": [
+      "LayerNorm",
+      "Dropout(0.1)",
+      "Linear"
+    ],
+    "in": [
+      512
+    ],
+    "out": [
+      2
+    ],
+    "params": 2050,
+    "trainable_params": 2050
+  },
+  "logits_shape": [
+    2
+  ],
+  "groups": {
+    "backbone": {
+      "params": 14723136,
+      "trainable_params": 14723136,
+      "trainable": "full"
+    }
+  },
+  "stages": [
+    {
+      "id": "block1",
+      "label": "Conv Block 1",
+      "path": "backbone.6",
+      "type": "MaxPool2d",
+      "layout": "nchw",
+      "shape": [
+        64,
+        112,
+        112
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "block2",
+      "label": "Conv Block 2",
+      "path": "backbone.13",
+      "type": "MaxPool2d",
+      "layout": "nchw",
+      "shape": [
+        128,
+        56,
+        56
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "block3",
+      "label": "Conv Block 3",
+      "path": "backbone.23",
+      "type": "MaxPool2d",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "block4",
+      "label": "Conv Block 4",
+      "path": "backbone.33",
+      "type": "MaxPool2d",
+      "layout": "nchw",
+      "shape": [
+        512,
+        14,
+        14
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "block5",
+      "label": "Conv Block 5",
+      "path": "backbone.43",
+      "type": "MaxPool2d",
+      "layout": "nchw",
+      "shape": [
+        512,
+        7,
+        7
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "pool",
+      "label": "Global Avg Pool",
+      "path": "pool",
+      "type": "Sequential",
+      "layout": "vec",
+      "shape": [
+        512
+      ],
+      "params": 0,
+      "trainable_params": 0
+    }
+  ],
+  "details": {
+    "blocks": [
+      {
+        "convs": 2,
+        "channels": 64
+      },
+      {
+        "convs": 2,
+        "channels": 128
+      },
+      {
+        "convs": 3,
+        "channels": 256
+      },
+      {
+        "convs": 3,
+        "channels": 512
+      },
+      {
+        "convs": 3,
+        "channels": 512
+      }
+    ],
+    "conv_layers": 13,
+    "kernel": 3
+  },
+  "metrics": {
+    "test_f1": 0.7788018433179725,
+    "test_f1_ci": [
+      0.7656175909335834,
+      0.790299317691501
+    ],
+    "infer_ms_per_img": 2.1248114264540305,
+    "best_epoch": 4
+  }
+}

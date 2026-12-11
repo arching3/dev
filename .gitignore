@@ -48,3 +48,7 @@ Thumbs.db
 # Web demo dependencies and build output (images/ is tracked as external OOD evaluation set)
 web/node_modules/
 web/dist/
+
+# Manim render environment and outputs (reproducible via visualizations/render_all.ps1)
+.venv-manim/
+/media/

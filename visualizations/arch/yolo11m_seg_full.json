@@ -1,0 +1,564 @@
+{
+  "schema_version": 1,
+  "experiment_key": "yolo11m_seg_full",
+  "run_id": "yolo11m_seg_full_20261211_191003",
+  "arch": "yolo11m_seg",
+  "train_blocks": null,
+  "image_size": 224,
+  "preprocess": {
+    "image_size": 224,
+    "mean": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "std": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "bbox_crop_prob": 0.0,
+  "bbox_crop_scale": [
+    1.5,
+    6.0
+  ],
+  "train_counts": {
+    "normal": 32074,
+    "pothole": 11991
+  },
+  "checkpoint": {
+    "loaded": true,
+    "strict": true,
+    "epoch": 11,
+    "val_f1": 0.8273942093541202,
+    "classes": [
+      "normal",
+      "pothole"
+    ],
+    "preprocess": {
+      "image_size": 224,
+      "mean": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "std": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "params": {
+    "total": 18647106,
+    "trainable": 18647106,
+    "metrics_total": 18647106,
+    "metrics_trainable": 18647106,
+    "match_metrics": true
+  },
+  "head": {
+    "type": "CommonHead",
+    "layers": [
+      "LayerNorm",
+      "Dropout(0.1)",
+      "Linear"
+    ],
+    "in": [
+      1280
+    ],
+    "out": [
+      2
+    ],
+    "params": 5122,
+    "trainable_params": 5122
+  },
+  "logits_shape": [
+    2
+  ],
+  "groups": {
+    "backbone": {
+      "params": 18641984,
+      "trainable_params": 18641984,
+      "trainable": "full"
+    }
+  },
+  "stages": [
+    {
+      "id": "L0",
+      "label": "0:Conv",
+      "path": "backbone.layers.0",
+      "type": "Conv",
+      "layout": "nchw",
+      "shape": [
+        64,
+        112,
+        112
+      ],
+      "params": 1856,
+      "trainable_params": 1856
+    },
+    {
+      "id": "L1",
+      "label": "1:Conv",
+      "path": "backbone.layers.1",
+      "type": "Conv",
+      "layout": "nchw",
+      "shape": [
+        128,
+        56,
+        56
+      ],
+      "params": 73984,
+      "trainable_params": 73984
+    },
+    {
+      "id": "L2",
+      "label": "2:C3k2",
+      "path": "backbone.layers.2",
+      "type": "C3k2",
+      "layout": "nchw",
+      "shape": [
+        256,
+        56,
+        56
+      ],
+      "params": 111872,
+      "trainable_params": 111872
+    },
+    {
+      "id": "L3",
+      "label": "3:Conv",
+      "path": "backbone.layers.3",
+      "type": "Conv",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 590336,
+      "trainable_params": 590336
+    },
+    {
+      "id": "L4",
+      "label": "4:C3k2",
+      "path": "backbone.layers.4",
+      "type": "C3k2",
+      "layout": "nchw",
+      "shape": [
+        512,
+        28,
+        28
+      ],
+      "params": 444928,
+      "trainable_params": 444928
+    },
+    {
+      "id": "L5",
+      "label": "5:Conv",
+      "path": "backbone.layers.5",
+      "type": "Conv",
+      "layout": "nchw",
+      "shape": [
+        512,
+        14,
+        14
+      ],
+      "params": 2360320,
+      "trainable_params": 2360320
+    },
+    {
+      "id": "L6",
+      "label": "6:C3k2",
+      "path": "backbone.layers.6",
+      "type": "C3k2",
+      "layout": "nchw",
+      "shape": [
+        512,
+        14,
+        14
+      ],
+      "params": 1380352,
+      "trainable_params": 1380352
+    },
+    {
+      "id": "L7",
+      "label": "7:Conv",
+      "path": "backbone.layers.7",
+      "type": "Conv",
+      "layout": "nchw",
+      "shape": [
+        512,
+        7,
+        7
+      ],
+      "params": 2360320,
+      "trainable_params": 2360320
+    },
+    {
+      "id": "L8",
+      "label": "8:C3k2",
+      "path": "backbone.layers.8",
+      "type": "C3k2",
+      "layout": "nchw",
+      "shape": [
+        512,
+        7,
+        7
+      ],
+      "params": 1380352,
+      "trainable_params": 1380352
+    },
+    {
+      "id": "L9",
+      "label": "9:SPPF",
+      "path": "backbone.layers.9",
+      "type": "SPPF",
+      "layout": "nchw",
+      "shape": [
+        512,
+        7,
+        7
+      ],
+      "params": 656896,
+      "trainable_params": 656896
+    },
+    {
+      "id": "L10",
+      "label": "10:C2PSA",
+      "path": "backbone.layers.10",
+      "type": "C2PSA",
+      "layout": "nchw",
+      "shape": [
+        512,
+        7,
+        7
+      ],
+      "params": 990976,
+      "trainable_params": 990976
+    },
+    {
+      "id": "L11",
+      "label": "11:Upsample",
+      "path": "backbone.layers.11",
+      "type": "Upsample",
+      "layout": "nchw",
+      "shape": [
+        512,
+        14,
+        14
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "L12",
+      "label": "12:Concat",
+      "path": "backbone.layers.12",
+      "type": "Concat",
+      "layout": "nchw",
+      "shape": [
+        1024,
+        14,
+        14
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "L13",
+      "label": "13:C3k2",
+      "path": "backbone.layers.13",
+      "type": "C3k2",
+      "layout": "nchw",
+      "shape": [
+        512,
+        14,
+        14
+      ],
+      "params": 1642496,
+      "trainable_params": 1642496
+    },
+    {
+      "id": "L14",
+      "label": "14:Upsample",
+      "path": "backbone.layers.14",
+      "type": "Upsample",
+      "layout": "nchw",
+      "shape": [
+        512,
+        28,
+        28
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "L15",
+      "label": "15:Concat",
+      "path": "backbone.layers.15",
+      "type": "Concat",
+      "layout": "nchw",
+      "shape": [
+        1024,
+        28,
+        28
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "L16",
+      "label": "16:C3k2",
+      "path": "backbone.layers.16",
+      "type": "C3k2",
+      "layout": "nchw",
+      "shape": [
+        256,
+        28,
+        28
+      ],
+      "params": 542720,
+      "trainable_params": 542720
+    },
+    {
+      "id": "L17",
+      "label": "17:Conv",
+      "path": "backbone.layers.17",
+      "type": "Conv",
+      "layout": "nchw",
+      "shape": [
+        256,
+        14,
+        14
+      ],
+      "params": 590336,
+      "trainable_params": 590336
+    },
+    {
+      "id": "L18",
+      "label": "18:Concat",
+      "path": "backbone.layers.18",
+      "type": "Concat",
+      "layout": "nchw",
+      "shape": [
+        768,
+        14,
+        14
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "L19",
+      "label": "19:C3k2",
+      "path": "backbone.layers.19",
+      "type": "C3k2",
+      "layout": "nchw",
+      "shape": [
+        512,
+        14,
+        14
+      ],
+      "params": 1511424,
+      "trainable_params": 1511424
+    },
+    {
+      "id": "L20",
+      "label": "20:Conv",
+      "path": "backbone.layers.20",
+      "type": "Conv",
+      "layout": "nchw",
+      "shape": [
+        512,
+        7,
+        7
+      ],
+      "params": 2360320,
+      "trainable_params": 2360320
+    },
+    {
+      "id": "L21",
+      "label": "21:Concat",
+      "path": "backbone.layers.21",
+      "type": "Concat",
+      "layout": "nchw",
+      "shape": [
+        1024,
+        7,
+        7
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "L22",
+      "label": "22:C3k2",
+      "path": "backbone.layers.22",
+      "type": "C3k2",
+      "layout": "nchw",
+      "shape": [
+        512,
+        7,
+        7
+      ],
+      "params": 1642496,
+      "trainable_params": 1642496
+    }
+  ],
+  "details": {
+    "n_backbone_layers": 11,
+    "layers": [
+      {
+        "idx": 0,
+        "type": "Conv",
+        "from": -1
+      },
+      {
+        "idx": 1,
+        "type": "Conv",
+        "from": -1
+      },
+      {
+        "idx": 2,
+        "type": "C3k2",
+        "from": -1
+      },
+      {
+        "idx": 3,
+        "type": "Conv",
+        "from": -1
+      },
+      {
+        "idx": 4,
+        "type": "C3k2",
+        "from": -1
+      },
+      {
+        "idx": 5,
+        "type": "Conv",
+        "from": -1
+      },
+      {
+        "idx": 6,
+        "type": "C3k2",
+        "from": -1
+      },
+      {
+        "idx": 7,
+        "type": "Conv",
+        "from": -1
+      },
+      {
+        "idx": 8,
+        "type": "C3k2",
+        "from": -1
+      },
+      {
+        "idx": 9,
+        "type": "SPPF",
+        "from": -1
+      },
+      {
+        "idx": 10,
+        "type": "C2PSA",
+        "from": -1
+      },
+      {
+        "idx": 11,
+        "type": "Upsample",
+        "from": -1
+      },
+      {
+        "idx": 12,
+        "type": "Concat",
+        "from": [
+          -1,
+          6
+        ]
+      },
+      {
+        "idx": 13,
+        "type": "C3k2",
+        "from": -1
+      },
+      {
+        "idx": 14,
+        "type": "Upsample",
+        "from": -1
+      },
+      {
+        "idx": 15,
+        "type": "Concat",
+        "from": [
+          -1,
+          4
+        ]
+      },
+      {
+        "idx": 16,
+        "type": "C3k2",
+        "from": -1
+      },
+      {
+        "idx": 17,
+        "type": "Conv",
+        "from": -1
+      },
+      {
+        "idx": 18,
+        "type": "Concat",
+        "from": [
+          -1,
+          13
+        ]
+      },
+      {
+        "idx": 19,
+        "type": "C3k2",
+        "from": -1
+      },
+      {
+        "idx": 20,
+        "type": "Conv",
+        "from": -1
+      },
+      {
+        "idx": 21,
+        "type": "Concat",
+        "from": [
+          -1,
+          10
+        ]
+      },
+      {
+        "idx": 22,
+        "type": "C3k2",
+        "from": -1
+      }
+    ],
+    "neck_indices": [
+      16,
+      19,
+      22
+    ],
+    "neck_names": [
+      "P3",
+      "P4",
+      "P5"
+    ],
+    "concat_dim": 1280,
+    "removed": "Segment head (detect + mask protos)",
+    "pretrain": "COCO segmentation"
+  },
+  "metrics": {
+    "test_f1": 0.8213948213948213,
+    "test_f1_ci": [
+      0.8097715390627106,
+      0.8324893555827265
+    ],
+    "infer_ms_per_img": 0.9005085989657953,
+    "best_epoch": 11
+  }
+}

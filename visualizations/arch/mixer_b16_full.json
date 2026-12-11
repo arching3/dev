@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "experiment_key": "mixer_b16_full",
+  "run_id": "mixer_b16_full_20261211_035115",
+  "arch": "mixer_b16",
+  "train_blocks": null,
+  "image_size": 224,
+  "preprocess": {
+    "image_size": 224,
+    "mean": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "std": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  },
+  "bbox_crop_prob": 0.0,
+  "bbox_crop_scale": [
+    1.5,
+    6.0
+  ],
+  "train_counts": {
+    "normal": 32074,
+    "pothole": 11991
+  },
+  "checkpoint": {
+    "loaded": true,
+    "strict": true,
+    "epoch": 14,
+    "val_f1": 0.7978425888933279,
+    "classes": [
+      "normal",
+      "pothole"
+    ],
+    "preprocess": {
+      "image_size": 224,
+      "mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "std": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "params": {
+    "total": 59114546,
+    "trainable": 59114546,
+    "metrics_total": 59114546,
+    "metrics_trainable": 59114546,
+    "match_metrics": true
+  },
+  "head": {
+    "type": "CommonHead",
+    "layers": [
+      "LayerNorm",
+      "Dropout(0.1)",
+      "Linear"
+    ],
+    "in": [
+      768
+    ],
+    "out": [
+      2
+    ],
+    "params": 3074,
+    "trainable_params": 3074
+  },
+  "logits_shape": [
+    2
+  ],
+  "groups": {
+    "backbone": {
+      "params": 59111472,
+      "trainable_params": 59111472,
+      "trainable": "full"
+    }
+  },
+  "stages": [
+    {
+      "id": "patch",
+      "label": "Patch Embedding",
+      "path": "backbone.stem",
+      "type": "PatchEmbed",
+      "layout": "tokens",
+      "shape": [
+        196,
+        768
+      ],
+      "params": 590592,
+      "trainable_params": 590592
+    },
+    {
+      "id": "block0",
+      "label": "Mixer Block 1",
+      "path": "backbone.blocks.0",
+      "type": "MixerBlock",
+      "layout": "tokens",
+      "shape": [
+        196,
+        768
+      ],
+      "params": 4876612,
+      "trainable_params": 4876612
+    },
+    {
+      "id": "blocks",
+      "label": "Mixer Block x12",
+      "path": "backbone.blocks",
+      "type": "Sequential",
+      "layout": "tokens",
+      "shape": [
+        196,
+        768
+      ],
+      "params": 58519344,
+      "trainable_params": 58519344
+    },
+    {
+      "id": "norm",
+      "label": "LayerNorm",
+      "path": "backbone.norm",
+      "type": "LayerNorm",
+      "layout": "tokens",
+      "shape": [
+        196,
+        768
+      ],
+      "params": 1536,
+      "trainable_params": 1536
+    },
+    {
+      "id": "pool",
+      "label": "Global Avg Pool",
+      "path": "backbone",
+      "type": "MlpMixer",
+      "layout": "vec",
+      "shape": [
+        768
+      ],
+      "params": 59111472,
+      "trainable_params": 59111472
+    }
+  ],
+  "details": {
+    "patch_size": [
+      16,
+      16
+    ],
+    "num_blocks": 12,
+    "token_mlp": [
+      196,
+      384
+    ],
+    "channel_mlp": [
+      768,
+      3072
+    ],
+    "global_pool": "avg"
+  },
+  "metrics": {
+    "test_f1": 0.7945814799838252,
+    "test_f1_ci": [
+      0.7818551015459737,
+      0.8060839106021509
+    ],
+    "infer_ms_per_img": 1.8952701789605386,
+    "best_epoch": 14
+  }
+}

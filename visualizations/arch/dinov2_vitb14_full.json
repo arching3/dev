@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "experiment_key": "dinov2_vitb14_full",
+  "run_id": "dinov2_vitb14_full_20261211_031947",
+  "arch": "dinov2_vitb14",
+  "train_blocks": null,
+  "image_size": 224,
+  "preprocess": {
+    "image_size": 224,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "bbox_crop_prob": 0.0,
+  "bbox_crop_scale": [
+    1.5,
+    6.0
+  ],
+  "train_counts": {
+    "normal": 32074,
+    "pothole": 11991
+  },
+  "checkpoint": {
+    "loaded": true,
+    "strict": true,
+    "epoch": 11,
+    "val_f1": 0.8235970120666539,
+    "classes": [
+      "normal",
+      "pothole"
+    ],
+    "preprocess": {
+      "image_size": 224,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    }
+  },
+  "params": {
+    "total": 85728002,
+    "trainable": 85728002,
+    "metrics_total": 85728002,
+    "metrics_trainable": 85728002,
+    "match_metrics": true
+  },
+  "head": {
+    "type": "CommonHead",
+    "layers": [
+      "LayerNorm",
+      "Dropout(0.1)",
+      "Linear"
+    ],
+    "in": [
+      768
+    ],
+    "out": [
+      2
+    ],
+    "params": 3074,
+    "trainable_params": 3074
+  },
+  "logits_shape": [
+    2
+  ],
+  "groups": {
+    "backbone": {
+      "params": 85724928,
+      "trainable_params": 85724928,
+      "trainable": "full"
+    }
+  },
+  "stages": [
+    {
+      "id": "patch",
+      "label": "Patch Embedding 14x14",
+      "path": "backbone.patch_embed",
+      "type": "PatchEmbed",
+      "layout": "nhwc",
+      "shape": [
+        16,
+        16,
+        768
+      ],
+      "params": 452352,
+      "trainable_params": 452352
+    },
+    {
+      "id": "embed",
+      "label": "+CLS +Pos Embedding",
+      "path": "backbone.pos_drop",
+      "type": "Dropout",
+      "layout": "tokens",
+      "shape": [
+        257,
+        768
+      ],
+      "params": 0,
+      "trainable_params": 0
+    },
+    {
+      "id": "block0",
+      "label": "Block 1",
+      "path": "backbone.blocks.0",
+      "type": "Block",
+      "layout": "tokens",
+      "shape": [
+        257,
+        768
+      ],
+      "params": 7089408,
+      "trainable_params": 7089408
+    },
+    {
+      "id": "blocks",
+      "label": "Block x12",
+      "path": "backbone.blocks",
+      "type": "Sequential",
+      "layout": "tokens",
+      "shape": [
+        257,
+        768
+      ],
+      "params": 85072896,
+      "trainable_params": 85072896
+    },
+    {
+      "id": "norm",
+      "label": "LayerNorm",
+      "path": "backbone.norm",
+      "type": "LayerNorm",
+      "layout": "tokens",
+      "shape": [
+        257,
+        768
+      ],
+      "params": 1536,
+      "trainable_params": 1536
+    },
+    {
+      "id": "pool",
+      "label": "CLS token",
+      "path": "backbone",
+      "type": "VisionTransformer",
+      "layout": "vec",
+      "shape": [
+        768
+      ],
+      "params": 85724928,
+      "trainable_params": 85724928
+    }
+  ],
+  "details": {
+    "patch_size": [
+      14,
+      14
+    ],
+    "hidden": 768,
+    "heads": 12,
+    "mlp": 3072,
+    "num_blocks": 12,
+    "pos_embed_stored_tokens": 257,
+    "num_prefix_tokens": 1,
+    "layer_scale": true,
+    "global_pool": "token",
+    "pretrain": "LVD-142M self-supervised (DINO + iBOT self-distillation)"
+  },
+  "metrics": {
+    "test_f1": 0.8202463433410315,
+    "test_f1_ci": [
+      0.8088691123938736,
+      0.8310378122791966
+    ],
+    "infer_ms_per_img": 2.71737966747142,
+    "best_epoch": 11
+  }
+}
