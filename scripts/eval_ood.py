@@ -264,9 +264,15 @@ def plot_ood_summary_figure(
 
     with plt.rc_context(_SUITE_RC):
         fig = plt.figure(figsize=(21, 14.5), constrained_layout=True)
+        sg0 = ordered[0]["full_frame"].get("by_subgroup") or {}
+        sg_parts = [
+            f"{sg0[k]['count']} {SUBGROUP_TITLES.get(k, k)}"
+            for k in SUBGROUP_ORDER
+            if k in sg0 and sg0[k].get("count")
+        ]
+        sg_desc = " + ".join(sg_parts) if sg_parts else "External OOD"
         fig.suptitle(
-            f"Suite 12 · External Field OOD Evaluation (n={ordered[0]['full_frame']['count']}: "
-            "25 Dashcam Normal + 26 School Phone Rain + 49 Web Pothole)",
+            f"Suite 12 · External Field OOD Evaluation (n={ordered[0]['full_frame']['count']}: {sg_desc})",
             fontsize=15,
             fontweight="bold",
         )
@@ -304,7 +310,7 @@ def plot_ood_summary_figure(
 
         # (b) Subgroup breakdown heatmap
         ax_b = fig.add_subplot(gs[0, 1])
-        cols = ["OOD F1", "OOD PR-AUC", "Dashcam FPR↓", "School FPR↓", "Web Recall↑"]
+        cols = ["OOD F1", "OOD PR-AUC", "Dashcam FPR↓", "School FPR↓", "School Rec↑", "Web Rec↑"]
         mat = np.full((len(ordered), len(cols)), np.nan)
         ann = [["" for _ in cols] for _ in ordered]
         for i, m in enumerate(ordered):
@@ -315,13 +321,14 @@ def plot_ood_summary_figure(
                 ff["prob_metrics"]["pr_auc"],
                 (sg.get("dashcam_digits") or {}).get("normal_fpr"),
                 (sg.get("school_phone") or {}).get("normal_fpr"),
+                (sg.get("school_phone") or {}).get("pothole_recall"),
                 (sg.get("web_commons") or {}).get("pothole_recall"),
             ]
             for j, v in enumerate(vals):
                 if v is not None and math.isfinite(float(v)):
                     # Invert FPR so higher color always means better performance
                     mat[i, j] = (1.0 - float(v)) if j in (2, 3) else float(v)
-                    ann[i][j] = f"{float(v) * 100:.1f}%" if j in (2, 3, 4) else f"{float(v):.3f}"
+                    ann[i][j] = f"{float(v) * 100:.1f}%" if j in (2, 3, 4, 5) else f"{float(v):.3f}"
                 else:
                     ann[i][j] = "–"
         im = ax_b.imshow(np.ma.masked_invalid(mat), cmap="YlGnBu", vmin=0.0, vmax=1.0, aspect="auto")
