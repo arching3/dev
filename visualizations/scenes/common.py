@@ -277,7 +277,7 @@ def note(text: str, size: float = 18, color: str = C_NOTE) -> Text:
 
 
 # ------------------------------------------------------------------ base scene
-class ArchScene(Scene):
+class ArchScene(Scene):  # real_pass() is mixed in below
     """Base scene: title → overview → detail → classification ending with stats."""
 
     ARCH_KEY = ""
@@ -499,3 +499,131 @@ def slab_path(slabs: Sequence[Slab]) -> VMobject:
 
 def input_slab(size: int, color: str = C_INPUT) -> Slab:
     return feature_slab(None, color, "입력", f"{size}×{size}×3", side=size, ch=3, max_side=max(size, 224))
+
+
+# ------------------------------------------------------------------ real image pass
+ACT_DIR = Path(__file__).resolve().parents[1] / "activations"
+SAMPLE_ORDER = (("pothole", "포트홀", C_POTHOLE), ("normal", "정상", C_NORMAL))
+CLASS_KO = {"pothole": "포트홀", "normal": "정상"}
+
+
+def load_activations(key: str) -> dict[str, Any]:
+    path = ACT_DIR / key / "summary.json"
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"{path} not found. Run `python visualizations/extract_activations.py` in the training "
+            f"environment first (needs runs/<run_id>/best.pth and images/)."
+        )
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def act_image(key: str, sample: str, name: str, height: float, pixelated: bool = True):
+    from manim import ImageMobject, RESAMPLING_ALGORITHMS
+    img = ImageMobject(str(ACT_DIR / key / sample / f"{name}.png"))
+    if pixelated:
+        img.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
+    img.scale_to_fit_height(height)
+    if img.width > height * 1.6:
+        img.scale_to_fit_width(height * 1.6)
+    return img
+
+
+def prob_bars(probs: dict[str, float], width: float = 1.9) -> VGroup:
+    rows = VGroup()
+    for cls, ko, color in (("normal", "정상", C_NORMAL), ("pothole", "포트홀", C_POTHOLE)):
+        p = float(probs[cls])
+        bg = Rectangle(width=width, height=0.3, stroke_color=C_SUB, stroke_width=1, fill_opacity=0)
+        bar = Rectangle(width=max(width * p, 0.001), height=0.3, stroke_width=0, fill_color=color,
+                        fill_opacity=0.85).align_to(bg, LEFT)
+        lab = T(ko, 15, C_TEXT).next_to(bg, LEFT, buff=0.1)
+        val = T(f"{p:.3f}", 15, C_TEXT).move_to(bg)
+        rows.add(VGroup(lab, bg, bar, val))
+    rows.arrange(DOWN, buff=0.12, aligned_edge=RIGHT)
+    return rows
+
+
+class RealPassMixin:
+    """Adds `real_pass(stage_ids)` to ArchScene: real pothole/normal photo through the trained model."""
+
+    def real_pass(self, stage_ids: Sequence[str], titles: Sequence[str] | None = None) -> None:
+        key = self.ARCH_KEY
+        acts = load_activations(key)
+        arch = self.data
+        keep = [self.header, self.legend]
+        self.play(*[FadeOut(m) for m in self.mobjects if m not in keep], run_time=0.6)
+        self._caption = None
+        self._section = None
+        self.section("실제 이미지 통과: 학습된 가중치로 단계별 특징 변화")
+
+        tile = 1.45
+        header_row = VGroup()
+        rows = []
+        for r, (sample, ko, color) in enumerate(SAMPLE_ORDER):
+            info = acts["samples"][sample]
+            tag = VGroup(T(f"정답", 14, C_SUB), T(ko, 20, color, weight="BOLD")).arrange(DOWN, buff=0.05)
+            inp = act_image(key, sample, "input", tile, pixelated=False)
+            maps = [act_image(key, sample, sid, tile) for sid in stage_ids]
+            frames = [SurroundingRectangle(m, color=C_SUB, buff=0.0, stroke_width=1) for m in [inp] + maps]
+            bars = prob_bars(info["probs"])
+            pred = info["pred"]
+            ok = pred == sample
+            verdict = T(("정답 " if ok else "오분류 → ") + CLASS_KO.get(pred, pred), 16,
+                        C_NORMAL if ok else C_REMOVED, weight="BOLD")
+            out = VGroup(bars, verdict).arrange(DOWN, buff=0.12)
+            items = [tag, inp] + maps + [out]
+            rows.append({"tag": tag, "inp": inp, "maps": maps, "frames": frames, "out": out, "items": items})
+
+        # layout (Group-free: position each item explicitly so ImageMobjects and VMobjects mix)
+        gap = 0.32
+        widths = [0.9, tile] + [max(m.width, tile) for m in rows[0]["maps"]] + [2.7]
+        total = sum(widths) + gap * (len(widths) - 1)
+        scale = min(1.0, 13.4 / total)
+        x0 = -total * scale / 2
+        ys = [0.95, -1.75]
+        for row, y in zip(rows, ys):
+            x = x0
+            for item, w in zip(row["items"], widths):
+                if scale < 1:
+                    item.scale(scale)
+                item.move_to([x + w * scale / 2, y, 0])
+                x += (w + gap) * scale
+            for fr, m in zip(row["frames"], [row["inp"]] + row["maps"]):
+                fr.become(SurroundingRectangle(m, color=C_SUB, buff=0.0, stroke_width=1))
+        # stage titles above the first row
+        titles = list(titles) if titles else [stage(arch, sid)["label"] for sid in stage_ids]
+        heads = [T("모델 입력", 14, C_SUB).next_to(rows[0]["inp"], UP, buff=0.12)]
+        for sid, t, m in zip(stage_ids, titles, rows[0]["maps"]):
+            st = stage(arch, sid)
+            heads.append(VGroup(T(t, 14, C_TEXT), T(shape_text(st), 12, C_SUB)).arrange(DOWN, buff=0.03)
+                         .next_to(m, UP, buff=0.1))
+        heads.append(T("CommonHead 출력", 14, C_SUB).next_to(rows[0]["out"], UP, buff=0.12))
+        for h in heads:
+            fit(h, tile * scale + 0.1)
+
+        self.play(*[FadeIn(h) for h in heads], run_time=0.6)
+        for row in rows:
+            arrows = VGroup(*[Arrow(a.get_right(), b.get_left(), buff=0.04, color=C_SUB, stroke_width=2,
+                                    tip_length=0.1, max_tip_length_to_length_ratio=0.5)
+                              for a, b in zip(row["items"][1:-1], row["items"][2:])])
+            self.play(FadeIn(row["tag"]), FadeIn(row["inp"]), Create(row["frames"][0]), run_time=0.5)
+            for m, fr, a in zip(row["maps"], row["frames"][1:], arrows):
+                self.play(GrowArrow(a), FadeIn(m), Create(fr), run_time=0.45)
+            self.play(GrowArrow(arrows[-1]), FadeIn(row["out"]), run_time=0.6)
+            self.wait(0.6)
+        note_txt = ("색: 단계별 독립 정규화 · CNN 특징맵 = 위치별 채널 L2 노름 · 토큰 = 패치 토큰 주성분(PCA-1) · "
+                    "벡터 = 값 격자")
+        self.caption(note_txt, size=15)
+        parts = []
+        for sample, _, _ in SAMPLE_ORDER:
+            info = acts["samples"][sample]
+            att = info.get("attribution")
+            parts.append(f"images/{info['image']}" + (" (직접 촬영)" if not att else
+                         f" ({att.get('title')} · {att.get('author')} · {att.get('license')} · {att.get('source')}, 리사이즈)"))
+        credit = fit(T("사진: " + " / ".join(parts), 12, C_SUB), FRAME_W - 0.5)
+        credit.to_corner(DR, buff=0.12)
+        self.play(FadeIn(credit), run_time=0.3)
+        self.wait(3.5)
+
+
+# expose real_pass on every ArchScene
+ArchScene.real_pass = RealPassMixin.real_pass

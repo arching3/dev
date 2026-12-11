@@ -77,6 +77,13 @@ def main(argv: list[str] | None = None) -> int:
 
     names = select(args.only)
     missing = sorted({k for n in names for k in SCENES[n][2] if not (ARCH_DIR / f"{k}.json").is_file()})
+    act_dir = ROOT / "visualizations" / "activations"
+    missing_act = sorted({k for n in names for k in SCENES[n][2] if not (act_dir / k / "summary.json").is_file()})
+    if missing_act:
+        print("Missing activations: " + ", ".join(missing_act), file=sys.stderr)
+        print("Run in the training env first:  .venv/Scripts/python.exe visualizations/extract_activations.py",
+              file=sys.stderr)
+        return 2
     if missing:
         print("Missing structure JSON: " + ", ".join(missing), file=sys.stderr)
         print("Run in the training env first:  .venv/Scripts/python.exe visualizations/extract_arch.py",

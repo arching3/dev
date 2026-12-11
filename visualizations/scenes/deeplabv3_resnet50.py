@@ -84,4 +84,7 @@ class DeepLabV3ResNet50(ArchScene):
         self.caption(f"COCO 분할 사전학습 가중치 사용, 마지막 픽셀 분류 Conv만 제거하고 {stage(d, 'refine')['shape'][0]}ch "
                      f"특징을 평균 풀링", wait=4)
 
+        self.real_pass(['enc_layer1', 'enc_layer2', 'enc_layer4', 'aspp_project', 'refine'],
+                       titles=['Stage 1', 'Stage 2', 'Stage 4 (dilated)', 'ASPP 결합', 'Conv3×3 정제'])
+
         self.ending(f"GAP {shape_text(stage(d, 'refine'))}", d["head"]["in"][0])

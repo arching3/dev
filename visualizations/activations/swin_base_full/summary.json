@@ -1,0 +1,223 @@
+{
+  "experiment_key": "swin_base_full",
+  "run_id": "swin_base_full_20261211_050839",
+  "classes": [
+    "normal",
+    "pothole"
+  ],
+  "image_size": 224,
+  "samples": {
+    "normal": {
+      "image": "IMG_20261208_113501.jpg",
+      "label": "normal",
+      "attribution": null,
+      "logits": [
+        6.281146049499512,
+        -7.572609901428223
+      ],
+      "probs": {
+        "normal": 0.9999990463256836,
+        "pothole": 9.624758376958198e-07
+      },
+      "pred": "normal",
+      "correct": true,
+      "stages": {
+        "patch": {
+          "label": "Patch Partition 4x4",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            56,
+            56,
+            128
+          ]
+        },
+        "stage1": {
+          "label": "Stage 1",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            56,
+            56,
+            128
+          ]
+        },
+        "stage2": {
+          "label": "Stage 2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            28,
+            28,
+            256
+          ]
+        },
+        "stage3": {
+          "label": "Stage 3",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            14,
+            14,
+            512
+          ]
+        },
+        "stage4": {
+          "label": "Stage 4",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            7,
+            7,
+            1024
+          ]
+        },
+        "norm": {
+          "label": "LayerNorm",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            7,
+            7,
+            1024
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            32,
+            32
+          ],
+          "reduction": "vector",
+          "shape": [
+            1024
+          ]
+        }
+      }
+    },
+    "pothole": {
+      "image": "IMG_20261208_085749.jpg",
+      "label": "pothole",
+      "attribution": null,
+      "logits": [
+        -6.786520957946777,
+        7.057364463806152
+      ],
+      "probs": {
+        "normal": 9.720230309540057e-07,
+        "pothole": 0.9999990463256836
+      },
+      "pred": "pothole",
+      "correct": true,
+      "stages": {
+        "patch": {
+          "label": "Patch Partition 4x4",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            56,
+            56,
+            128
+          ]
+        },
+        "stage1": {
+          "label": "Stage 1",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            56,
+            56,
+            128
+          ]
+        },
+        "stage2": {
+          "label": "Stage 2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            28,
+            28,
+            256
+          ]
+        },
+        "stage3": {
+          "label": "Stage 3",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            14,
+            14,
+            512
+          ]
+        },
+        "stage4": {
+          "label": "Stage 4",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            7,
+            7,
+            1024
+          ]
+        },
+        "norm": {
+          "label": "LayerNorm",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            7,
+            7,
+            1024
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            32,
+            32
+          ],
+          "reduction": "vector",
+          "shape": [
+            1024
+          ]
+        }
+      }
+    }
+  }
+}

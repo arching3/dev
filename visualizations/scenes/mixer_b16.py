@@ -105,4 +105,6 @@ class MixerB16(ArchScene):
         self.play(flow_dot(polyline([n.get_center() for n in nodes]), 2.0))
         self.caption(f"토큰 표 크기 {shape_text(patch)}는 {det['num_blocks']}블록 내내 그대로 유지", wait=3.0)
 
+        self.real_pass(['patch', 'block0', 'blocks', 'pool'])
+
         self.ending(f"토큰 평균 {shape_text(stage(d, 'norm'))}", d["head"]["in"][0])

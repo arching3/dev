@@ -1,0 +1,165 @@
+{
+  "experiment_key": "vit_b16_linear_probe",
+  "run_id": "vit_b16_linear_probe_20261211_013128",
+  "classes": [
+    "normal",
+    "pothole"
+  ],
+  "image_size": 224,
+  "samples": {
+    "normal": {
+      "image": "IMG_20261208_113501.jpg",
+      "label": "normal",
+      "attribution": null,
+      "logits": [
+        1.4327006340026855,
+        -2.0037715435028076
+      ],
+      "probs": {
+        "normal": 0.968825101852417,
+        "pothole": 0.031174857169389725
+      },
+      "pred": "normal",
+      "correct": true,
+      "stages": {
+        "patch": {
+          "label": "Patch Embedding",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "embed": {
+          "label": "+CLS +Pos Embedding",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=1)",
+          "shape": [
+            197,
+            768
+          ]
+        },
+        "block0": {
+          "label": "Encoder Block 1",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=1)",
+          "shape": [
+            197,
+            768
+          ]
+        },
+        "block_last": {
+          "label": "Encoder Block 12",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=1)",
+          "shape": [
+            197,
+            768
+          ]
+        },
+        "norm": {
+          "label": "LayerNorm",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=1)",
+          "shape": [
+            197,
+            768
+          ]
+        }
+      }
+    },
+    "pothole": {
+      "image": "IMG_20261208_085749.jpg",
+      "label": "pothole",
+      "attribution": null,
+      "logits": [
+        -0.7976826429367065,
+        0.5404606461524963
+      ],
+      "probs": {
+        "normal": 0.20781555771827698,
+        "pothole": 0.7921844124794006
+      },
+      "pred": "pothole",
+      "correct": true,
+      "stages": {
+        "patch": {
+          "label": "Patch Embedding",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "embed": {
+          "label": "+CLS +Pos Embedding",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=1)",
+          "shape": [
+            197,
+            768
+          ]
+        },
+        "block0": {
+          "label": "Encoder Block 1",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=1)",
+          "shape": [
+            197,
+            768
+          ]
+        },
+        "block_last": {
+          "label": "Encoder Block 12",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=1)",
+          "shape": [
+            197,
+            768
+          ]
+        },
+        "norm": {
+          "label": "LayerNorm",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=1)",
+          "shape": [
+            197,
+            768
+          ]
+        }
+      }
+    }
+  }
+}

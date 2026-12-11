@@ -1,0 +1,301 @@
+{
+  "experiment_key": "unet_resnet50_full",
+  "run_id": "unet_resnet50_full_20261211_185859",
+  "classes": [
+    "normal",
+    "pothole"
+  ],
+  "image_size": 224,
+  "samples": {
+    "normal": {
+      "image": "IMG_20261208_113501.jpg",
+      "label": "normal",
+      "attribution": null,
+      "logits": [
+        4.090648651123047,
+        -3.965998649597168
+      ],
+      "probs": {
+        "normal": 0.999683141708374,
+        "pothole": 0.00031688736635260284
+      },
+      "pred": "normal",
+      "correct": true,
+      "stages": {
+        "s0": {
+          "label": "Stem (s0)",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            112,
+            112
+          ]
+        },
+        "s1": {
+          "label": "Enc 1 (s1)",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            56,
+            56
+          ]
+        },
+        "s2": {
+          "label": "Enc 2 (s2)",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "s3": {
+          "label": "Enc 3 (s3)",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            14,
+            14
+          ]
+        },
+        "s4": {
+          "label": "Enc 4 (s4)",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            2048,
+            7,
+            7
+          ]
+        },
+        "d4": {
+          "label": "Dec 4",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "d3": {
+          "label": "Dec 3",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "d2": {
+          "label": "Dec 2",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            128,
+            56,
+            56
+          ]
+        },
+        "d1": {
+          "label": "Dec 1",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            128,
+            112,
+            112
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            11,
+            12
+          ],
+          "reduction": "vector",
+          "shape": [
+            128
+          ]
+        }
+      }
+    },
+    "pothole": {
+      "image": "IMG_20261208_085749.jpg",
+      "label": "pothole",
+      "attribution": null,
+      "logits": [
+        -1.2593507766723633,
+        0.6807335615158081
+      ],
+      "probs": {
+        "normal": 0.12563860416412354,
+        "pothole": 0.8743614554405212
+      },
+      "pred": "pothole",
+      "correct": true,
+      "stages": {
+        "s0": {
+          "label": "Stem (s0)",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            112,
+            112
+          ]
+        },
+        "s1": {
+          "label": "Enc 1 (s1)",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            56,
+            56
+          ]
+        },
+        "s2": {
+          "label": "Enc 2 (s2)",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "s3": {
+          "label": "Enc 3 (s3)",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            14,
+            14
+          ]
+        },
+        "s4": {
+          "label": "Enc 4 (s4)",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            2048,
+            7,
+            7
+          ]
+        },
+        "d4": {
+          "label": "Dec 4",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "d3": {
+          "label": "Dec 3",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "d2": {
+          "label": "Dec 2",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            128,
+            56,
+            56
+          ]
+        },
+        "d1": {
+          "label": "Dec 1",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            128,
+            112,
+            112
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            11,
+            12
+          ],
+          "reduction": "vector",
+          "shape": [
+            128
+          ]
+        }
+      }
+    }
+  }
+}

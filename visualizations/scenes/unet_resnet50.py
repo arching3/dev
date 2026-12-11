@@ -73,4 +73,6 @@ class UNetResNet50(ArchScene):
         self.play(GrowArrow(arrow(dec["d1"], pool)), FadeIn(pool))
         self.caption("원래 U-Net은 픽셀별 마스크를 출력하지만, 여기서는 Dec 1 특징을 평균 풀링해 이미지 분류", wait=5.0)
 
+        self.real_pass(['s1', 's3', 's4', 'd3', 'd1'])
+
         self.ending(f"GAP {shape_text(stage(d, 'd1'))}", d["head"]["in"][0])

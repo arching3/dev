@@ -1,0 +1,227 @@
+{
+  "experiment_key": "resnet50_full",
+  "run_id": "resnet50_full_20261211_030340",
+  "classes": [
+    "normal",
+    "pothole"
+  ],
+  "image_size": 224,
+  "samples": {
+    "normal": {
+      "image": "IMG_20261208_113501.jpg",
+      "label": "normal",
+      "attribution": null,
+      "logits": [
+        5.730068683624268,
+        -6.462599277496338
+      ],
+      "probs": {
+        "normal": 0.9999948740005493,
+        "pothole": 5.067448910267558e-06
+      },
+      "pred": "normal",
+      "correct": true,
+      "stages": {
+        "stem_conv": {
+          "label": "Conv 7x7 s2",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            112,
+            112
+          ]
+        },
+        "stem_pool": {
+          "label": "MaxPool 3x3 s2",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            56,
+            56
+          ]
+        },
+        "layer1": {
+          "label": "Stage 1",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            56,
+            56
+          ]
+        },
+        "layer2": {
+          "label": "Stage 2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "layer3": {
+          "label": "Stage 3",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            14,
+            14
+          ]
+        },
+        "layer4": {
+          "label": "Stage 4",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            2048,
+            7,
+            7
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            45,
+            46
+          ],
+          "reduction": "vector",
+          "shape": [
+            2048,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    "pothole": {
+      "image": "IMG_20261208_085749.jpg",
+      "label": "pothole",
+      "attribution": null,
+      "logits": [
+        -3.345838785171509,
+        3.5316569805145264
+      ],
+      "probs": {
+        "normal": 0.0010296606924384832,
+        "pothole": 0.9989703893661499
+      },
+      "pred": "pothole",
+      "correct": true,
+      "stages": {
+        "stem_conv": {
+          "label": "Conv 7x7 s2",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            112,
+            112
+          ]
+        },
+        "stem_pool": {
+          "label": "MaxPool 3x3 s2",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            56,
+            56
+          ]
+        },
+        "layer1": {
+          "label": "Stage 1",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            56,
+            56
+          ]
+        },
+        "layer2": {
+          "label": "Stage 2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "layer3": {
+          "label": "Stage 3",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            14,
+            14
+          ]
+        },
+        "layer4": {
+          "label": "Stage 4",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            2048,
+            7,
+            7
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            45,
+            46
+          ],
+          "reduction": "vector",
+          "shape": [
+            2048,
+            1,
+            1
+          ]
+        }
+      }
+    }
+  }
+}

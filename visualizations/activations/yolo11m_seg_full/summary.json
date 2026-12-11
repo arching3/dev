@@ -1,0 +1,643 @@
+{
+  "experiment_key": "yolo11m_seg_full",
+  "run_id": "yolo11m_seg_full_20261211_191003",
+  "classes": [
+    "normal",
+    "pothole"
+  ],
+  "image_size": 224,
+  "samples": {
+    "normal": {
+      "image": "IMG_20261208_113501.jpg",
+      "label": "normal",
+      "attribution": null,
+      "logits": [
+        3.732654571533203,
+        -4.229365348815918
+      ],
+      "probs": {
+        "normal": 0.9996516704559326,
+        "pothole": 0.0003483272157609463
+      },
+      "pred": "normal",
+      "correct": true,
+      "stages": {
+        "L0": {
+          "label": "0:Conv",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            112,
+            112
+          ]
+        },
+        "L1": {
+          "label": "1:Conv",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            128,
+            56,
+            56
+          ]
+        },
+        "L2": {
+          "label": "2:C3k2",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            56,
+            56
+          ]
+        },
+        "L3": {
+          "label": "3:Conv",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "L4": {
+          "label": "4:C3k2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "L5": {
+          "label": "5:Conv",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L6": {
+          "label": "6:C3k2",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L7": {
+          "label": "7:Conv",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L8": {
+          "label": "8:C3k2",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L9": {
+          "label": "9:SPPF",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L10": {
+          "label": "10:C2PSA",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L11": {
+          "label": "11:Upsample",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L12": {
+          "label": "12:Concat",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            14,
+            14
+          ]
+        },
+        "L13": {
+          "label": "13:C3k2",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L14": {
+          "label": "14:Upsample",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "L15": {
+          "label": "15:Concat",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            28,
+            28
+          ]
+        },
+        "L16": {
+          "label": "16:C3k2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "L17": {
+          "label": "17:Conv",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            14,
+            14
+          ]
+        },
+        "L18": {
+          "label": "18:Concat",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            768,
+            14,
+            14
+          ]
+        },
+        "L19": {
+          "label": "19:C3k2",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L20": {
+          "label": "20:Conv",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L21": {
+          "label": "21:Concat",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            7,
+            7
+          ]
+        },
+        "L22": {
+          "label": "22:C3k2",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        }
+      }
+    },
+    "pothole": {
+      "image": "IMG_20261208_085749.jpg",
+      "label": "pothole",
+      "attribution": null,
+      "logits": [
+        3.6030266284942627,
+        -3.8731045722961426
+      ],
+      "probs": {
+        "normal": 0.9994338154792786,
+        "pothole": 0.0005661238101311028
+      },
+      "pred": "normal",
+      "correct": false,
+      "stages": {
+        "L0": {
+          "label": "0:Conv",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            112,
+            112
+          ]
+        },
+        "L1": {
+          "label": "1:Conv",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            128,
+            56,
+            56
+          ]
+        },
+        "L2": {
+          "label": "2:C3k2",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            56,
+            56
+          ]
+        },
+        "L3": {
+          "label": "3:Conv",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "L4": {
+          "label": "4:C3k2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "L5": {
+          "label": "5:Conv",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L6": {
+          "label": "6:C3k2",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L7": {
+          "label": "7:Conv",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L8": {
+          "label": "8:C3k2",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L9": {
+          "label": "9:SPPF",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L10": {
+          "label": "10:C2PSA",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L11": {
+          "label": "11:Upsample",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L12": {
+          "label": "12:Concat",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            14,
+            14
+          ]
+        },
+        "L13": {
+          "label": "13:C3k2",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L14": {
+          "label": "14:Upsample",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "L15": {
+          "label": "15:Concat",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            28,
+            28
+          ]
+        },
+        "L16": {
+          "label": "16:C3k2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "L17": {
+          "label": "17:Conv",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            14,
+            14
+          ]
+        },
+        "L18": {
+          "label": "18:Concat",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            768,
+            14,
+            14
+          ]
+        },
+        "L19": {
+          "label": "19:C3k2",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "L20": {
+          "label": "20:Conv",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "L21": {
+          "label": "21:Concat",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            7,
+            7
+          ]
+        },
+        "L22": {
+          "label": "22:C3k2",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        }
+      }
+    }
+  }
+}

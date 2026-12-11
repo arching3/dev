@@ -9,7 +9,7 @@ from manim import (
 
 from common import (
     C_FLOW, C_FROZEN, C_HEAD, C_INPUT, C_NOTE, C_POOL, C_POTHOLE, C_SKIP, C_SUB, C_TEXT, C_TRAIN, ArchScene,
-    Box, T, arrow, fit, fmt_f1, fmt_params, load_arch, patch_grid, road_image, stage, shape_text,
+    Box, T, arrow, fit, load_activations, act_image, C_NORMAL, C_REMOVED, CLASS_KO, fmt_f1, fmt_params, load_arch, patch_grid, road_image, stage, shape_text,
 )
 
 KEYS = {
@@ -37,6 +37,7 @@ class ViTExperimentCompare(ArchScene):
         self.trainable_range()
         self.resolution()
         self.bbox_crop()
+        self.real_probs()
         self.summary()
 
     # ------------------------------------------------------------------ A
@@ -151,6 +152,55 @@ class ViTExperimentCompare(ArchScene):
         self.play(FadeOut(VGroup(img, bbox, blab, crop, clab, out, out_hole, olab, a, rules)), run_time=0.5)
 
     # ------------------------------------------------------------------ summary
+    # ------------------------------------------------------------------ real photos
+    def real_probs(self) -> None:
+        """Same two real photos through the five ViT runs: p(pothole) side by side."""
+        self.clear_caption()
+        self.section("④ 실제 사진 2장: 실험별 포트홀 확률")
+        names = {"linear": "Linear Probe", "last4": "Last-4", "full": "Full", "r384": "384px", "bbox": "BBox Crop"}
+        acts = {k: load_activations(v) for k, v in KEYS.items()}
+        samples = (("pothole", "포트홀 사진", C_POTHOLE), ("normal", "정상 사진", C_NORMAL))
+        thumbs = []
+        for i, (sample, ko, color) in enumerate(samples):
+            img = act_image(KEYS["full"], sample, "input", 1.6, pixelated=False)
+            img.move_to([-5.4, 1.1 - i * 2.5, 0])
+            lab = T(ko, 17, color, weight="BOLD").next_to(img, DOWN, buff=0.1)
+            thumbs.append((img, lab))
+        bar_w = 5.2
+        groups = []
+        for i, (sample, _, color) in enumerate(samples):
+            rows = VGroup()
+            for k in KEYS:
+                info = acts[k]["samples"][sample]
+                p = float(info["probs"]["pothole"])
+                ok = info["pred"] == sample
+                name = T(names[k], 15, C_TEXT)
+                bg = Rectangle(width=bar_w, height=0.28, stroke_color=C_SUB, stroke_width=1)
+                bar = Rectangle(width=max(bar_w * p, 0.001), height=0.28, stroke_width=0,
+                                fill_color=C_POTHOLE, fill_opacity=0.85)
+                val = T(f"{p:.3f}", 14, C_TEXT)
+                mark = T("정답" if ok else "오분류", 14, C_NORMAL if ok else C_REMOVED, weight="BOLD")
+                y = thumbs[i][0].get_center()[1] + (2 - len(rows)) * 0.42
+                name.move_to([-2.6, y, 0])
+                bg.move_to([0.6, y, 0])
+                bar.align_to(bg, LEFT).match_y(bg)
+                val.next_to(bg, RIGHT, buff=0.15)
+                mark.next_to(val, RIGHT, buff=0.3)
+                rows.add(VGroup(name, bg, bar, val, mark))
+            groups.append(rows)
+        thr = DashedVMobject(Line_(groups), num_dashes=30).set_stroke(C_FLOW, 2)
+        thr_lab = T("임계값 0.5", 13, C_FLOW).next_to(thr, DOWN, buff=0.05)
+        head = T("p(포트홀)", 15, C_SUB).next_to(groups[0][0][1], UP, buff=0.2).align_to(groups[0][0][1], LEFT)
+        for (img, lab), rows in zip(thumbs, groups):
+            self.play(FadeIn(img), FadeIn(lab), run_time=0.4)
+            self.play(LaggedStart(*[FadeIn(r) for r in rows], lag_ratio=0.12), run_time=1.2)
+        self.play(Create(thr), FadeIn(thr_lab), FadeIn(head))
+        self.caption("사진: 직접 촬영 (images/" + acts["full"]["samples"]["pothole"]["image"] + ", images/"
+                     + acts["full"]["samples"]["normal"]["image"] + ")", size=14, wait=4.0)
+        self.play(*[FadeOut(m) for m in self.mobjects if m not in (self.header, self.legend, self._section)],
+                  run_time=0.5)
+        self._caption = None
+
     def summary(self) -> None:
         self.section("요약: 무엇이 달라졌나")
         self.clear_caption()
@@ -181,3 +231,11 @@ class ViTExperimentCompare(ArchScene):
         self.play(LaggedStart(*[FadeIn(r, shift=UP * 0.1) for r in table], lag_ratio=0.15), run_time=2.0)
         self.play(Create(hl))
         self.wait(7.0)
+
+
+def Line_(groups):
+    """Vertical line at p = 0.5 spanning both bar groups."""
+    from manim import Line
+    bg0 = groups[0][0][1]
+    x = bg0.get_left()[0] + bg0.width * 0.5
+    return Line([x, groups[0].get_top()[1] + 0.05, 0], [x, groups[-1].get_bottom()[1] - 0.05, 0])

@@ -101,6 +101,8 @@ class SwinB(ArchScene):
         self.play(GrowArrow(arrow(lin, res)), FadeIn(res))
         self.wait(3.5)
 
+        self.real_pass(['patch', 'stage1', 'stage2', 'stage3', 'stage4'])
+
         self.ending(f"GAP {shape_text(stage(d, 'norm'))}", d["head"]["in"][0])
 
     @staticmethod

@@ -107,6 +107,8 @@ class ViTB16(ArchScene):
         self.remove(cls_copy)
         self.caption("패치 토큰은 버리고 CLS 위치의 768차원 벡터만 분류에 사용", wait=1.5)
 
+        self.real_pass(['patch', 'embed', 'block0', 'block_last', 'norm'])
+
         self.ending("CLS 토큰", d["head"]["in"][0])
 
     def attention_demo(self, heads: int, n_side: int) -> None:

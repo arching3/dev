@@ -8,7 +8,8 @@
 #
 # Steps:
 #   1. Training env (.venv, torch/timm/transformers/ultralytics) runs extract_arch.py over runs/*/best.pth
-#      and writes visualizations/arch/*.json.  Skipped with -SkipExtract.
+#      (-> visualizations/arch/*.json) and extract_activations.py, which passes one pothole and one normal
+#      photo from images/ through every run (-> visualizations/activations/).  Skipped with -SkipExtract.
 #   2. Creates .venv-manim (uv if available, else python -m venv) and installs requirements-manim.txt once.
 #   3. Renders with visualizations/render.py -> media/roadcls/<quality>/<name>.mp4
 param(
@@ -29,6 +30,9 @@ if (-not $SkipExtract) {
     Write-Host "[1/3] Extracting structure JSON from runs/*/best.pth" -ForegroundColor Cyan
     & $TrainPython visualizations\extract_arch.py
     if ($LASTEXITCODE -ne 0) { throw "extract_arch.py failed (exit $LASTEXITCODE)" }
+    Write-Host "      Passing the sample pothole/normal photos (images/) through every run" -ForegroundColor Cyan
+    & $TrainPython visualizations\extract_activations.py
+    if ($LASTEXITCODE -ne 0) { throw "extract_activations.py failed (exit $LASTEXITCODE)" }
 } else {
     Write-Host "[1/3] Skipped extraction (using visualizations/arch/*.json)" -ForegroundColor Yellow
 }

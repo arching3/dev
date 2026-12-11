@@ -47,6 +47,8 @@ class VGG16BN(ArchScene):
         self.section("② 블록 내부: Conv3×3-BN-ReLU 반복 → MaxPool 2×2")
         self.conv_pool_demo(color)
 
+        self.real_pass(['block1', 'block2', 'block3', 'block4', 'block5'])
+
         self.ending(f"GAP {shape_text(stage(d, 'block5'))}", d["head"]["in"][0])
 
     def conv_pool_demo(self, color: str) -> None:

@@ -1,0 +1,163 @@
+{
+  "experiment_key": "mixer_b16_full",
+  "run_id": "mixer_b16_full_20261211_035115",
+  "classes": [
+    "normal",
+    "pothole"
+  ],
+  "image_size": 224,
+  "samples": {
+    "normal": {
+      "image": "IMG_20261208_113501.jpg",
+      "label": "normal",
+      "attribution": null,
+      "logits": [
+        5.885303974151611,
+        -5.5358967781066895
+      ],
+      "probs": {
+        "normal": 0.9999890327453613,
+        "pothole": 1.0960509825963527e-05
+      },
+      "pred": "normal",
+      "correct": true,
+      "stages": {
+        "patch": {
+          "label": "Patch Embedding",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "block0": {
+          "label": "Mixer Block 1",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "blocks": {
+          "label": "Mixer Block x12",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "norm": {
+          "label": "LayerNorm",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "vector",
+          "shape": [
+            768
+          ]
+        }
+      }
+    },
+    "pothole": {
+      "image": "IMG_20261208_085749.jpg",
+      "label": "pothole",
+      "attribution": null,
+      "logits": [
+        -4.616574287414551,
+        4.0825676918029785
+      ],
+      "probs": {
+        "normal": 0.0001667009200900793,
+        "pothole": 0.9998332262039185
+      },
+      "pred": "pothole",
+      "correct": true,
+      "stages": {
+        "patch": {
+          "label": "Patch Embedding",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "block0": {
+          "label": "Mixer Block 1",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "blocks": {
+          "label": "Mixer Block x12",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "norm": {
+          "label": "LayerNorm",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "token_pca1(prefix=0)",
+          "shape": [
+            196,
+            768
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "vector",
+          "shape": [
+            768
+          ]
+        }
+      }
+    }
+  }
+}

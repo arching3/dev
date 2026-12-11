@@ -82,6 +82,9 @@ class DINOv2B14(ArchScene):
         self.play(FadeIn(line))
         self.wait(4.0)
 
+        self.real_pass(['patch', 'embed', 'block0', 'blocks', 'pool'],
+                       titles=['Patch Embed', '+CLS +Pos', 'Block 1', 'Block 12', 'CLS 토큰'])
+
         self.ending(f"CLS 토큰 ({shape_text(stage(d, 'norm'))})", d["head"]["in"][0])
 
     def pretrain_diagram(self, color: str) -> None:

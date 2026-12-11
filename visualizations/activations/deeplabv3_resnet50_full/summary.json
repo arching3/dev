@@ -1,0 +1,379 @@
+{
+  "experiment_key": "deeplabv3_resnet50_full",
+  "run_id": "deeplabv3_resnet50_full_20261211_185918",
+  "classes": [
+    "normal",
+    "pothole"
+  ],
+  "image_size": 224,
+  "samples": {
+    "normal": {
+      "image": "IMG_20261208_113501.jpg",
+      "label": "normal",
+      "attribution": null,
+      "logits": [
+        2.197385549545288,
+        -2.443777561187744
+      ],
+      "probs": {
+        "normal": 0.9904457330703735,
+        "pothole": 0.009554308839142323
+      },
+      "pred": "normal",
+      "correct": true,
+      "stages": {
+        "enc_stem": {
+          "label": "Stem",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            56,
+            56
+          ]
+        },
+        "enc_layer1": {
+          "label": "Stage 1",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            56,
+            56
+          ]
+        },
+        "enc_layer2": {
+          "label": "Stage 2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "enc_layer3": {
+          "label": "Stage 3 (dilated)",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            28,
+            28
+          ]
+        },
+        "enc_layer4": {
+          "label": "Stage 4 (dilated)",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            2048,
+            28,
+            28
+          ]
+        },
+        "aspp_b0": {
+          "label": "ASPP branch 0",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_b1": {
+          "label": "ASPP branch 1",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_b2": {
+          "label": "ASPP branch 2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_b3": {
+          "label": "ASPP branch 3",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_b4": {
+          "label": "ASPP branch 4",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_project": {
+          "label": "ASPP Concat+1x1",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "refine": {
+          "label": "Conv3x3-BN-ReLU",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            16,
+            16
+          ],
+          "reduction": "vector",
+          "shape": [
+            256
+          ]
+        }
+      }
+    },
+    "pothole": {
+      "image": "IMG_20261208_085749.jpg",
+      "label": "pothole",
+      "attribution": null,
+      "logits": [
+        1.192549228668213,
+        -0.7519601583480835
+      ],
+      "probs": {
+        "normal": 0.8748467564582825,
+        "pothole": 0.1251532882452011
+      },
+      "pred": "normal",
+      "correct": false,
+      "stages": {
+        "enc_stem": {
+          "label": "Stem",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            56,
+            56
+          ]
+        },
+        "enc_layer1": {
+          "label": "Stage 1",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            56,
+            56
+          ]
+        },
+        "enc_layer2": {
+          "label": "Stage 2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            28,
+            28
+          ]
+        },
+        "enc_layer3": {
+          "label": "Stage 3 (dilated)",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            1024,
+            28,
+            28
+          ]
+        },
+        "enc_layer4": {
+          "label": "Stage 4 (dilated)",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            2048,
+            28,
+            28
+          ]
+        },
+        "aspp_b0": {
+          "label": "ASPP branch 0",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_b1": {
+          "label": "ASPP branch 1",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_b2": {
+          "label": "ASPP branch 2",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_b3": {
+          "label": "ASPP branch 3",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_b4": {
+          "label": "ASPP branch 4",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "aspp_project": {
+          "label": "ASPP Concat+1x1",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "refine": {
+          "label": "Conv3x3-BN-ReLU",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            16,
+            16
+          ],
+          "reduction": "vector",
+          "shape": [
+            256
+          ]
+        }
+      }
+    }
+  }
+}

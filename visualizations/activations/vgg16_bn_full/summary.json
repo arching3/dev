@@ -1,0 +1,197 @@
+{
+  "experiment_key": "vgg16_bn_full",
+  "run_id": "vgg16_bn_full_20261211_013115",
+  "classes": [
+    "normal",
+    "pothole"
+  ],
+  "image_size": 224,
+  "samples": {
+    "normal": {
+      "image": "IMG_20261208_113501.jpg",
+      "label": "normal",
+      "attribution": null,
+      "logits": [
+        1.460516095161438,
+        -2.3418214321136475
+      ],
+      "probs": {
+        "normal": 0.978168785572052,
+        "pothole": 0.021831298246979713
+      },
+      "pred": "normal",
+      "correct": true,
+      "stages": {
+        "block1": {
+          "label": "Conv Block 1",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            112,
+            112
+          ]
+        },
+        "block2": {
+          "label": "Conv Block 2",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            128,
+            56,
+            56
+          ]
+        },
+        "block3": {
+          "label": "Conv Block 3",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "block4": {
+          "label": "Conv Block 4",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "block5": {
+          "label": "Conv Block 5",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            23,
+            23
+          ],
+          "reduction": "vector",
+          "shape": [
+            512
+          ]
+        }
+      }
+    },
+    "pothole": {
+      "image": "IMG_20261208_085749.jpg",
+      "label": "pothole",
+      "attribution": null,
+      "logits": [
+        -1.3679810762405396,
+        2.6429688930511475
+      ],
+      "probs": {
+        "normal": 0.017793819308280945,
+        "pothole": 0.9822062253952026
+      },
+      "pred": "pothole",
+      "correct": true,
+      "stages": {
+        "block1": {
+          "label": "Conv Block 1",
+          "grid": [
+            112,
+            112
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            64,
+            112,
+            112
+          ]
+        },
+        "block2": {
+          "label": "Conv Block 2",
+          "grid": [
+            56,
+            56
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            128,
+            56,
+            56
+          ]
+        },
+        "block3": {
+          "label": "Conv Block 3",
+          "grid": [
+            28,
+            28
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            256,
+            28,
+            28
+          ]
+        },
+        "block4": {
+          "label": "Conv Block 4",
+          "grid": [
+            14,
+            14
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            14,
+            14
+          ]
+        },
+        "block5": {
+          "label": "Conv Block 5",
+          "grid": [
+            7,
+            7
+          ],
+          "reduction": "channel_l2",
+          "shape": [
+            512,
+            7,
+            7
+          ]
+        },
+        "pool": {
+          "label": "Global Avg Pool",
+          "grid": [
+            23,
+            23
+          ],
+          "reduction": "vector",
+          "shape": [
+            512
+          ]
+        }
+      }
+    }
+  }
+}

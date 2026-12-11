@@ -117,4 +117,6 @@ class YOLO11mSeg(ArchScene):
                     for i, p in zip(det["neck_indices"], pools)])
         self.caption("작은 포트홀(P3 고해상도)부터 큰 문맥(P5)까지 다중 스케일 특징을 하나의 벡터로", wait=4.5)
 
+        self.real_pass(['L2', 'L4', 'L16', 'L19', 'L22'], titles=['Backbone L2', 'Backbone L4', 'P3 (L16)', 'P4 (L19)', 'P5 (L22)'])
+
         self.ending(f"P3·P4·P5 GAP Concat", d["head"]["in"][0])

@@ -84,4 +84,6 @@ class ResNet50(ArchScene):
         self.play(FadeIn(table))
         self.wait(5)
 
+        self.real_pass(['stem_conv', 'layer1', 'layer2', 'layer3', 'layer4'])
+
         self.ending(f"GAP {shape_text(stage(d, 'layer4'))}", d["head"]["in"][0])
