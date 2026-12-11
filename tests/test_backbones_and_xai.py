@@ -28,30 +28,36 @@ from roadcls.model import (
     IMAGENET_STD,
     VIT_MEAN,
     VIT_STD,
+    YOLO_MEAN,
+    YOLO_STD,
     CommonHead,
     build_model_from_spec,
     count_parameters,
     get_backbone_norm_stats,
 )
 
-# (arch, image_size used for offline tests, needs timm)
+# (arch, image_size used for offline tests, optional_pkg)
 BACKBONES = [
-    ("vit_tiny_smoke", 64, False),
-    ("vgg16_bn", 64, False),
-    ("resnet50", 64, False),
-    ("mixer_b16", 224, True),
-    ("swin_base", 224, True),
-    ("dinov2_vitb14", 224, True),
+    ("vit_tiny_smoke", 64, None),
+    ("vgg16_bn", 64, None),
+    ("resnet50", 64, None),
+    ("unet_resnet50", 64, None),
+    ("deeplabv3_resnet50", 64, None),
+    ("mixer_b16", 224, "timm"),
+    ("swin_base", 224, "timm"),
+    ("dinov2_vitb14", 224, "timm"),
+    ("yolo11m_seg", 224, "ultralytics"),
 ]
 BACKBONE_IDS = [b[0] for b in BACKBONES]
 
 VIT_NORM_ARCHS = ("vit_b16", "vit_tiny_smoke", "mixer_b16")
-IMAGENET_NORM_ARCHS = ("vgg16_bn", "resnet50", "swin_base", "dinov2_vitb14")
+IMAGENET_NORM_ARCHS = ("vgg16_bn", "resnet50", "swin_base", "dinov2_vitb14", "unet_resnet50", "deeplabv3_resnet50")
+YOLO_NORM_ARCHS = ("yolo11m_seg",)
 
 
-def _build(arch: str, size: int, needs_timm: bool, **extra) -> nn.Module:
-    if needs_timm:
-        pytest.importorskip("timm")
+def _build(arch: str, size: int, optional_pkg: str | None, **extra) -> nn.Module:
+    if optional_pkg:
+        pytest.importorskip(optional_pkg)
     spec = {"arch": arch, "image_size": size, "num_classes": 2, "head": "common_head", **extra}
     model = build_model_from_spec(spec, pretrained=False)
     return model.eval()
@@ -141,7 +147,7 @@ def test_count_parameters_full_finetune(arch, size, needs_timm):
         assert trainable == total  # train_blocks=None -> everything trainable
 
 
-@pytest.mark.parametrize("arch,size,needs_timm", [b for b in BACKBONES if b[0] in ("vit_tiny_smoke", "vgg16_bn", "resnet50")], ids=["vit_tiny_smoke", "vgg16_bn", "resnet50"])
+@pytest.mark.parametrize("arch,size,needs_timm", [b for b in BACKBONES if b[0] in ("vit_tiny_smoke", "vgg16_bn", "resnet50", "unet_resnet50", "deeplabv3_resnet50")], ids=["vit_tiny_smoke", "vgg16_bn", "resnet50", "unet_resnet50", "deeplabv3_resnet50"])
 def test_count_parameters_head_only_when_frozen(arch, size, needs_timm):
     model = _build(arch, size, needs_timm, train_blocks=0)
     head = model.head if hasattr(model, "head") else model.model.classifier
@@ -149,6 +155,17 @@ def test_count_parameters_head_only_when_frozen(arch, size, needs_timm):
     head_params = sum(p.numel() for p in head.parameters())
     assert trainable == head_params
     assert trainable < total
+
+
+@pytest.mark.parametrize("arch", ["unet_resnet50", "deeplabv3_resnet50"])
+def test_segmentation_backbones_train_mode_batch_size_one_guard(arch):
+    """Ensure tail batch size 1 (e.g., 44065 % 32 == 1) does not crash BatchNorm in train mode."""
+    model = _build(arch, 64, None).train()
+    x = _batch(64, n=1)
+    logits = model(x)
+    assert tuple(logits.shape) == (1, 2)
+    assert torch.isfinite(logits).all()
+    logits.sum().backward()
 
 
 def test_unknown_architecture_rejected():
@@ -161,32 +178,36 @@ def test_unknown_architecture_rejected():
 # ---------------------------------------------------------------------------
 
 
-def test_registry_has_exactly_ten_experiments():
-    assert sorted(EXPERIMENTS) == list(range(1, 11))
+def test_registry_has_all_thirteen_experiments():
+    assert sorted(EXPERIMENTS) == list(range(1, 14))
     for number, exp in EXPERIMENTS.items():
         assert exp.number == number
-    keys = [EXPERIMENTS[n].key for n in range(1, 11)]
-    assert len(set(keys)) == 10
+    keys = [EXPERIMENTS[n].key for n in range(1, 14)]
+    assert len(set(keys)) == 13
     assert keys == [
         "vit_b16_linear_probe", "vit_b16_last4", "vit_b16_full", "vgg16_bn_full", "resnet50_full",
         "mixer_b16_full", "swin_base_full", "dinov2_vitb14_full", "vit_b16_384", "vit_b16_full_bbox_crop",
+        "unet_resnet50_full", "deeplabv3_resnet50_full", "yolo11m_seg_full",
     ]
 
 
 def test_registry_backbones_and_heads():
     archs = {n: EXPERIMENTS[n].model_spec["arch"] for n in EXPERIMENTS}
-    assert archs == {1: "vit_b16", 2: "vit_b16", 3: "vit_b16", 4: "vgg16_bn", 5: "resnet50",
-                     6: "mixer_b16", 7: "swin_base", 8: "dinov2_vitb14", 9: "vit_b16", 10: "vit_b16"}
+    assert archs == {
+        1: "vit_b16", 2: "vit_b16", 3: "vit_b16", 4: "vgg16_bn", 5: "resnet50",
+        6: "mixer_b16", 7: "swin_base", 8: "dinov2_vitb14", 9: "vit_b16", 10: "vit_b16",
+        11: "unet_resnet50", 12: "deeplabv3_resnet50", 13: "yolo11m_seg",
+    }
     assert EXPERIMENTS[1].model_spec["train_blocks"] == 0
     assert EXPERIMENTS[2].model_spec["train_blocks"] == 4
     assert all(EXPERIMENTS[n].model_spec.get("head", "common_head") == "common_head" for n in EXPERIMENTS)
 
 
 def test_registry_learning_rates_and_epochs():
-    for n in range(2, 11):
+    for n in range(2, 14):
         assert EXPERIMENTS[n].config().lr == pytest.approx(3e-5), n
     assert EXPERIMENTS[1].config().lr == pytest.approx(1e-3)
-    for n in range(1, 11):
+    for n in range(1, 14):
         assert EXPERIMENTS[n].config().epochs == 15, n
 
 
@@ -195,18 +216,18 @@ def test_registry_exp9_384_with_grad_accumulation():
     assert cfg.image_size == 384
     assert cfg.grad_accum_steps == 2
     assert cfg.batch_size * cfg.grad_accum_steps == 32  # effective batch stays 32
-    for n in (1, 2, 3, 4, 5, 6, 7, 8, 10):
+    for n in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13):
         assert EXPERIMENTS[n].config().grad_accum_steps == 1, n
         assert EXPERIMENTS[n].config().image_size == 224, n
 
 
 def test_registry_exp10_bbox_crop_probability():
     assert EXPERIMENTS[10].config().bbox_crop_prob == pytest.approx(0.5)
-    for n in range(1, 10):
+    for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13):
         assert EXPERIMENTS[n].config().bbox_crop_prob == pytest.approx(0.0), n
 
 
-@pytest.mark.parametrize("number", range(1, 11))
+@pytest.mark.parametrize("number", range(1, 14))
 def test_registry_preprocess_spec_matches_backbone_norm(number):
     exp = EXPERIMENTS[number]
     cfg = exp.config()
@@ -214,6 +235,8 @@ def test_registry_preprocess_spec_matches_backbone_norm(number):
     arch = exp.model_spec["arch"]
     if arch in VIT_NORM_ARCHS:
         assert tuple(spec["mean"]) == VIT_MEAN and tuple(spec["std"]) == VIT_STD
+    elif arch in YOLO_NORM_ARCHS:
+        assert tuple(spec["mean"]) == YOLO_MEAN and tuple(spec["std"]) == YOLO_STD
     else:
         assert tuple(spec["mean"]) == IMAGENET_MEAN and tuple(spec["std"]) == IMAGENET_STD
     assert spec["image_size"] == cfg.image_size
@@ -224,9 +247,12 @@ def test_backbone_norm_stats_table():
         assert get_backbone_norm_stats(arch) == (VIT_MEAN, VIT_STD)
     for arch in IMAGENET_NORM_ARCHS:
         assert get_backbone_norm_stats(arch) == (IMAGENET_MEAN, IMAGENET_STD)
+    for arch in YOLO_NORM_ARCHS:
+        assert get_backbone_norm_stats(arch) == (YOLO_MEAN, YOLO_STD)
     with pytest.raises(ValueError):
         get_backbone_norm_stats("unknown")
     assert preprocess_spec(224, arch="resnet50")["mean"] == list(IMAGENET_MEAN)
+    assert preprocess_spec(224, arch="yolo11m_seg")["mean"] == list(YOLO_MEAN)
 
 
 def test_smoke_experiment_builds_offline_and_runs():
@@ -357,7 +383,7 @@ def test_select_anchor_samples_is_deterministic(tmp_path):
     assert set(selected) <= known
 
 
-@pytest.mark.parametrize("arch,size,needs_timm", BACKBONES[:3], ids=BACKBONE_IDS[:3])
+@pytest.mark.parametrize("arch,size,needs_timm", BACKBONES[:5], ids=BACKBONE_IDS[:5])
 def test_extract_embeddings_shape(arch, size, needs_timm):
     xai = _xai()
     model = _build(arch, size, needs_timm)
@@ -377,8 +403,8 @@ def test_extract_embeddings_shape(arch, size, needs_timm):
     assert np.allclose(emb, expected, atol=1e-4)
 
 
-@pytest.mark.parametrize("arch,size,needs_timm", BACKBONES[3:], ids=BACKBONE_IDS[3:])
-def test_extract_embeddings_shape_timm_backbones(arch, size, needs_timm):
+@pytest.mark.parametrize("arch,size,needs_timm", BACKBONES[5:], ids=BACKBONE_IDS[5:])
+def test_extract_embeddings_shape_optional_backbones(arch, size, needs_timm):
     xai = _xai()
     model = _build(arch, size, needs_timm)
     images = _batch(size, n=3)
@@ -386,3 +412,67 @@ def test_extract_embeddings_shape_timm_backbones(arch, size, needs_timm):
     result = xai.extract_embeddings(model, dataset, batch_size=3, device="cpu")
     emb = _to_np(result["embeddings"])
     assert emb.shape == (3, model.feature_dim)
+
+
+def test_yolo11m_seg_routing_and_xai_with_mock_ultralytics(monkeypatch):
+    """Verify YOLO11SegBackbone multi-scale P3/P4/P5 routing, trainability, and XAI without ultralytics."""
+    import types
+
+    class _Concat(nn.Module):
+        def __init__(self, f):
+            super().__init__()
+            self.f = f
+
+        def forward(self, xs):
+            return torch.cat(xs, dim=1)
+
+    class _MockSegModel(nn.Module):
+        def __init__(self, *_a, **_kw):
+            super().__init__()
+            l0 = nn.Conv2d(3, 8, kernel_size=3, stride=2, padding=1)
+            l0.f = -1
+            l1 = nn.Conv2d(8, 12, kernel_size=3, stride=2, padding=1)
+            l1.f = -1
+            l2 = nn.Conv2d(12, 16, kernel_size=3, stride=2, padding=1)
+            l2.f = -1
+            l3 = _Concat([1, 1])  # tests multi-input routing
+            l4 = nn.Conv2d(24, 12, kernel_size=1)
+            l4.f = -1
+            seg_head = nn.Identity()
+            seg_head.f = [0, 4, 2]  # P3=8ch, P4=12ch, P5=16ch -> total 36
+            self.model = nn.ModuleList([l0, l1, l2, l3, l4, seg_head])
+            self.save = [0, 1, 2, 4]
+            # Simulate inference-mode frozen weights from Ultralytics load
+            for p in self.parameters():
+                p.requires_grad = False
+
+    fake_tasks = types.ModuleType("ultralytics.nn.tasks")
+    fake_tasks.SegmentationModel = _MockSegModel
+    fake_nn = types.ModuleType("ultralytics.nn")
+    fake_nn.tasks = fake_tasks
+    fake_ultra = types.ModuleType("ultralytics")
+    fake_ultra.nn = fake_nn
+    fake_ultra.YOLO = lambda *_a, **_kw: types.SimpleNamespace(model=_MockSegModel())
+
+    monkeypatch.setitem(sys.modules, "ultralytics", fake_ultra)
+    monkeypatch.setitem(sys.modules, "ultralytics.nn", fake_nn)
+    monkeypatch.setitem(sys.modules, "ultralytics.nn.tasks", fake_tasks)
+
+    model = build_model_from_spec({"arch": "yolo11m_seg", "image_size": 64}, pretrained=False)
+    assert model.feature_dim == 36
+    trainable, total = count_parameters(model)
+    assert trainable == total and trainable > 0
+
+    # Train mode with batch_size=1 guard
+    model.train()
+    out1 = model(_batch(64, n=1))
+    assert tuple(out1.shape) == (1, 2)
+    out1.sum().backward()
+
+    # Eval + XAI contract
+    model.eval()
+    xai = _xai()
+    res = xai.explain_image(model, _batch(64, n=1)[0], "yolo11m_seg", target_class=1)
+    assert res["saliency"].ndim == 2
+    assert res["initial_filters"] is not None
+    assert set(res["internal_maps"]["stage_activations"].keys()) == {"P3", "P4", "P5"}

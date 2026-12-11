@@ -168,7 +168,8 @@ def make_smoke_experiment(
     )
 
 
-# The locked ten-run research matrix. Experiment numbers 1..3 are stable.
+# The locked research matrix (Parts 1-4: 1..10, Part 5 Segmentation/Detection transfer: 11..13).
+# Experiment numbers 1..3 are stable.
 for number, key, arch, blocks, extra in (
     (1, "vit_b16_linear_probe", "vit_b16", 0, {"lr": 1e-3}),
     (2, "vit_b16_last4", "vit_b16", 4, {}),
@@ -180,6 +181,9 @@ for number, key, arch, blocks, extra in (
     (8, "dinov2_vitb14_full", "dinov2_vitb14", None, {}),
     (9, "vit_b16_384", "vit_b16", None, {"image_size": 384, "batch_size": 16, "grad_accum_steps": 2}),
     (10, "vit_b16_full_bbox_crop", "vit_b16", None, {"bbox_crop_prob": 0.5, "bbox_crop_scale": (1.5, 6.0)}),
+    (11, "unet_resnet50_full", "unet_resnet50", None, {}),
+    (12, "deeplabv3_resnet50_full", "deeplabv3_resnet50", None, {}),
+    (13, "yolo11m_seg_full", "yolo11m_seg", None, {}),
 ):
     register(Experiment(number, key, key.replace("_", " "),
                         {"arch": arch, "train_blocks": blocks, "head": "common_head"},

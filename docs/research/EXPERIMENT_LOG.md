@@ -51,3 +51,6 @@
 | 8 | `dinov2_vitb14_full` | P2 | DINOv2-B/14 | 224 | A1 | CVSUB2 | - | - | - | - | 학습중 |
 | 9 | `vit_b16_384` | P3 | ViT-B/16 (Full) | 384 | A1 | CVMAIN | - | - | - | - | 학습중 |
 | 10 | `vit_b16_full_bbox_crop` | P4 | ViT-B/16 *(or 1위)* | 224 | A1+BBox | CVSUB2 | - | - | - | - | 학습중 |
+| 11 | `unet_resnet50_full` | P5 | U-Net (ResNet-50) | 224 | A1 | 유휴 PC | - | - | - | - | 대기 |
+| 12 | `deeplabv3_resnet50_full` | P5 | DeepLabV3-R50 (COCO) | 224 | A1 | 유휴 PC | - | - | - | - | 대기 |
+| 13 | `yolo11m_seg_full` | P5 | YOLO11m-seg (COCO) | 224 | A1 | 유휴 PC | - | - | - | - | 대기 |

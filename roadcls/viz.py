@@ -506,6 +506,9 @@ MODEL_DISPLAY_NAMES: dict[str, str] = {
     "dinov2_vitb14_full": "DINOv2-B/14",
     "vit_b16_384": "ViT-B/16 384px",
     "vit_b16_full_bbox_crop": "ViT-B/16 BBox-Crop",
+    "unet_resnet50_full": "U-Net (ResNet-50)",
+    "deeplabv3_resnet50_full": "DeepLabV3-R50",
+    "yolo11m_seg_full": "YOLO11m-seg",
     "vit_b16": "ViT-B/16",
     "vit_tiny_smoke": "ViT-Tiny (smoke)",
     "vgg16_bn": "VGG16-BN",
@@ -513,6 +516,9 @@ MODEL_DISPLAY_NAMES: dict[str, str] = {
     "mixer_b16": "MLP-Mixer-B/16",
     "swin_base": "Swin-B",
     "dinov2_vitb14": "DINOv2-B/14",
+    "unet_resnet50": "U-Net (ResNet-50)",
+    "deeplabv3_resnet50": "DeepLabV3-R50",
+    "yolo11m_seg": "YOLO11m-seg",
 }
 
 # Ordered keyword -> color rules (colorblind-aware, Okabe-Ito based).
@@ -523,6 +529,9 @@ _MODEL_COLOR_RULES: tuple[tuple[str, str], ...] = (
     ("last", "#6a3d9a"),
     ("384", "#1b2a6b"),
     ("bbox", "#a68f00"),
+    ("unet", "#2b8cbe"),
+    ("deeplab", "#e31a1c"),
+    ("yolo", "#33a02c"),
     ("vgg", "#e69f00"),
     ("resnet", "#d55e00"),
     ("mixer", "#cc79a7"),
@@ -1523,7 +1532,7 @@ def _xai_internal_panels(xai: Mapping[str, Any], max_panels: int = 6) -> list[di
             panels.append({"title": title, "kind": "map", "data": arr, **kw})
 
     stage = internal.get("stage_activations") or {}
-    if arch in ("vgg16_bn", "resnet50"):
+    if arch in ("vgg16_bn", "resnet50", "unet_resnet50", "deeplabv3_resnet50", "yolo11m_seg"):
         for name, maps in list(stage.items())[-5:]:
             arr = np.asarray(maps, dtype=np.float32)
             if arr.ndim == 3:

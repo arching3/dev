@@ -84,3 +84,11 @@
 - **결정**:
   1. **번들 편입**: `scripts/extract_bboxes.py`가 `data/bboxes.json` 생성 시 `checksums.sha256`을 자동 갱신하고, `roadcls/bundle.py`(`export_bundle`/`import_bundle`)가 `bboxes.json`을 `roadcls_stage2.tar`에 자동 포함·SHA-256 검증·복원하도록 확장 (`dataset_id` 불변).
   2. **직접 촬영 데이터 활용 (`U04` 방향 확정)**: 본 실험 10종은 DS-02(`62,951장`) 그대로 학습하고, 직접 촬영 사진은 라벨을 부여한 **외부 현장 OOD 테스트셋**으로 10개 모델을 일괄 평가한다. DS-02 전체 통합 F1과 현장 OOD 평가 점수를 비교한 뒤, 도메인 갭이 확인되면 후속 실험(세로 사진 크롭 추론 보정 또는 소량 도메인 적응 파인튜닝) 진행 여부를 결정한다.
+
+## D11 (2026-12-11): Part 5 추가 실험 — Segmentation/Detection 백본 → 이진 분류기 전이 (Exp 11~13)
+
+- **배경**: EDA(`fig06`)에서 AIHub 포트홀 면적 중앙값이 `0.0039`(이미지 0.4%)로 매우 작음을 확인. 국소 경계·다중 스케일 특징에 특화된 Segmentation/Detection 아키텍처의 세그멘테이션 헤드를 `CommonHead`로 교체해 파인튜닝할 때 일반 분류 백본 대비 성능 이점이 있는지 검증할 필요가 있음.
+- **결정**: 기존 `D03`~`D08` 동일 조건(DS-02, `CommonHead`, `15 epochs`, `1ep Warmup + Cosine (min 1e-6)`, `lr=3e-5`, `bs=32`, `A1` 증강, 전체 통합 F1 단일 기준) 아래 3개 실험 추가:
+  1. **`Exp 11` (`unet_resnet50_full`)**: `ResNet-50(IMAGENET1K_V2)` Encoder + 4-stage Skip Decoder → 세그멘테이션 `1×1 Conv` 제거 → `GAP(128)` → `CommonHead` (`Exp 5 ResNet-50`과 동일 사전학습 가중치로 순수 U-Net 디코더·스킵 연결 효과 통제 비교).
+  2. **`Exp 12` (`deeplabv3_resnet50_full`)**: `torchvision` COCO-Seg 사전학습 `DeepLabV3-ResNet50` Backbone + ASPP → `1×1 Conv` 제거 → `GAP(256)` → `CommonHead` (`44,065 % 32 == 1` 말미 배치용 `ASPPPooling` BN eval 가드 포함).
+  3. **`Exp 13` (`yolo11m_seg_full`)**: `ultralytics` COCO Instance Segmentation 사전학습 `yolo11m-seg.pt` Backbone + FPN/PANet Neck → `Segment` 헤드 제거 → `P3/P4/P5` 3스케일 `GAP` 결합 → `CommonHead` (`[0, 1]` 정규화 매칭).

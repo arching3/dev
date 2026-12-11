@@ -15,6 +15,9 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "BackboneClassifier": ("roadcls.model", "BackboneClassifier"),
     "IMAGENET_MEAN": ("roadcls.model", "IMAGENET_MEAN"),
     "IMAGENET_STD": ("roadcls.model", "IMAGENET_STD"),
+    "YOLO_MEAN": ("roadcls.model", "YOLO_MEAN"),
+    "YOLO_STD": ("roadcls.model", "YOLO_STD"),
+    "YOLO_SEG_CHECKPOINT": ("roadcls.model", "YOLO_SEG_CHECKPOINT"),
     "BACKBONE_NORM_STATS": ("roadcls.model", "BACKBONE_NORM_STATS"),
     "TIMM_CHECKPOINTS": ("roadcls.model", "TIMM_CHECKPOINTS"),
     "get_backbone_norm_stats": ("roadcls.model", "get_backbone_norm_stats"),
@@ -24,6 +27,9 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "mixer_b16": ("roadcls.model", "mixer_b16"),
     "swin_base": ("roadcls.model", "swin_base"),
     "dinov2_vitb14": ("roadcls.model", "dinov2_vitb14"),
+    "unet_resnet50": ("roadcls.model", "unet_resnet50"),
+    "deeplabv3_resnet50": ("roadcls.model", "deeplabv3_resnet50"),
+    "yolo11m_seg": ("roadcls.model", "yolo11m_seg"),
     "safe_augment_transform": ("roadcls.experiments", "safe_augment_transform"),
     "bbox_post_transform": ("roadcls.experiments", "bbox_post_transform"),
     "SymmetricBBoxCropper": ("roadcls.bboxes", "SymmetricBBoxCropper"),
@@ -106,7 +112,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from roadcls.data import CombinedRoadDataset
-    from roadcls.model import CommonHead, BackboneClassifier, IMAGENET_MEAN, IMAGENET_STD, BACKBONE_NORM_STATS, TIMM_CHECKPOINTS, get_backbone_norm_stats, get_backbone_preprocess, vgg16_bn, resnet50, mixer_b16, swin_base, dinov2_vitb14
+    from roadcls.model import CommonHead, BackboneClassifier, IMAGENET_MEAN, IMAGENET_STD, YOLO_MEAN, YOLO_STD, YOLO_SEG_CHECKPOINT, BACKBONE_NORM_STATS, TIMM_CHECKPOINTS, get_backbone_norm_stats, get_backbone_preprocess, vgg16_bn, resnet50, mixer_b16, swin_base, dinov2_vitb14, unet_resnet50, deeplabv3_resnet50, yolo11m_seg
     from roadcls.experiments import safe_augment_transform, bbox_post_transform
     from roadcls.bboxes import SymmetricBBoxCropper, extract_manifest_bboxes, load_bboxes_index
     from roadcls.metrics import compute_prob_metrics, compute_slice_metrics, bootstrap_f1_ci, mcnemar_test

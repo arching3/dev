@@ -43,10 +43,21 @@ ANCHOR_CATEGORIES: tuple[str, ...] = (
     "normal_plain_rdd",
 )
 
-CNN_ARCHS = ("vgg16_bn", "resnet50")
+CNN_ARCHS = ("vgg16_bn", "resnet50", "unet_resnet50", "deeplabv3_resnet50", "yolo11m_seg")
 VIT_HF_ARCHS = ("vit_b16", "vit_tiny_smoke")
 TIMM_VIT_ARCHS = ("dinov2_vitb14",)
-SUPPORTED_ARCHS = ("vgg16_bn", "resnet50", "mixer_b16", "vit_b16", "vit_tiny_smoke", "swin_base", "dinov2_vitb14")
+SUPPORTED_ARCHS = (
+    "vgg16_bn",
+    "resnet50",
+    "mixer_b16",
+    "vit_b16",
+    "vit_tiny_smoke",
+    "swin_base",
+    "dinov2_vitb14",
+    "unet_resnet50",
+    "deeplabv3_resnet50",
+    "yolo11m_seg",
+)
 
 AREA_SMALL_MAX = 0.001
 AREA_LARGE_MIN = 0.005
@@ -694,8 +705,13 @@ def _initial_rgb_module(model: nn.Module, arch: str) -> nn.Module | None:
         bb = _backbone(model)
         if arch == "vgg16_bn":
             return _first_conv_with_rgb(bb)
-        if arch == "resnet50":
+        if arch in ("resnet50", "unet_resnet50"):
             return getattr(bb, "conv1", None) or _first_conv_with_rgb(bb)
+        if arch == "deeplabv3_resnet50":
+            enc = getattr(bb, "encoder", None)
+            return getattr(enc, "conv1", None) or _first_conv_with_rgb(bb)
+        if arch == "yolo11m_seg":
+            return _first_conv_with_rgb(bb)
         if arch == "mixer_b16":
             stem = getattr(bb, "stem", None)
             return getattr(stem, "proj", None) or _first_conv_with_rgb(bb)
@@ -765,6 +781,34 @@ def _explain_cnn(model: nn.Module, x: torch.Tensor, arch: str, target: int, top_
             if isinstance(mod, nn.Module):
                 stage_modules.append((name, mod))
         method = "Grad-CAM (layer4)"
+    elif arch == "unet_resnet50":
+        target_mod = getattr(bb, "dec1", None)
+        for name in ("layer1", "layer4", "dec3", "dec2", "dec1"):
+            mod = getattr(bb, name, None)
+            if isinstance(mod, nn.Module):
+                stage_modules.append((name, mod))
+        method = "Grad-CAM (U-Net decoder)"
+    elif arch == "deeplabv3_resnet50":
+        target_mod = getattr(bb, "decoder", None)
+        enc = getattr(bb, "encoder", None)
+        if isinstance(enc, nn.Module):
+            for name in ("layer1", "layer2", "layer3", "layer4"):
+                mod = getattr(enc, name, None)
+                if isinstance(mod, nn.Module):
+                    stage_modules.append((name, mod))
+        if isinstance(target_mod, nn.Module):
+            stage_modules.append(("aspp_decoder", target_mod))
+        method = "Grad-CAM (DeepLabV3 ASPP)"
+    elif arch == "yolo11m_seg":
+        taps = list(getattr(bb, "neck_taps", []) or [])
+        if taps:
+            target_mod = taps[1] if len(taps) >= 2 else taps[0]
+            for idx, tap in enumerate(taps):
+                stage_modules.append((f"P{idx + 3}", tap))
+            method = f"Grad-CAM (YOLO11 Neck P{4 if len(taps) >= 2 else 3})"
+        else:
+            target_mod = _last_conv(bb)
+            method = "Grad-CAM (YOLO11)"
     else:
         target_mod = _last_conv(bb)
         pools = [m for m in bb.modules() if isinstance(m, nn.MaxPool2d)]
@@ -818,7 +862,8 @@ def _explain_mixer(model: nn.Module, x: torch.Tensor, target: int, top_k: int, r
     if not blocks:
         _explain_generic(model, x, target, result)
         return
-    sel = sorted({0, len(blocks) // 2, len(blocks) - 1})
+    selected_weights = sorted({0, len(blocks) // 2, len(blocks) - 1})
+    sel = list(range(len(blocks))) if result.get('_include_layers') else selected_weights
     hooks = _HookManager()
     acts: dict[int, torch.Tensor] = {}
     try:
@@ -851,7 +896,7 @@ def _explain_mixer(model: nn.Module, x: torch.Tensor, target: int, top_k: int, r
     result["internal_maps"]["block_activations"] = block_maps
 
     mixing: dict[str, np.ndarray] = {}
-    for i in sel:
+    for i in selected_weights:
         fc1 = getattr(getattr(blocks[i], "mlp_tokens", None), "fc1", None)
         w = getattr(fc1, "weight", None)
         if not isinstance(w, torch.Tensor) or w.ndim != 2:
@@ -930,6 +975,18 @@ def _explain_hf_vit(model: nn.Module, x: torch.Tensor, target: int, result: dict
     side = _square_side(n_tokens or 0)
     grid = (side, side) if side else None
 
+    if result.get('_include_layers'):
+        result['internal_maps']['layer_activations'] = {}
+        for i, tokens in enumerate(hidden[1:] if hidden is not None else []):
+            layer_map = _token_norm_map(tokens, num_prefix=1)
+            if layer_map is not None:
+                result['internal_maps']['layer_activations'][f'Block {i + 1}'] = layer_map
+        if attentions and grid:
+            result['internal_maps']['layer_attentions'] = {
+                f'Block {i + 1}': _normalize01(_cls_head_maps(att, num_prefix=1, grid=grid).mean(axis=0))
+                for i, att in enumerate(attentions)
+            }
+
     if tok_cam is not None:
         result["extra_maps"]["token_gradcam"] = tok_cam
     if attentions and grid is not None:
@@ -968,6 +1025,16 @@ def _explain_dinov2(model: nn.Module, x: torch.Tensor, target: int, result: dict
     captured: dict[str, torch.Tensor] = {}
     try:
         store = _capture_timm_attention(hooks, attn_mods)
+        if result.get('_include_layers'):
+            layer_maps = result['internal_maps'].setdefault('layer_activations', {})
+            for i, block in enumerate(blocks):
+                def _layer_hook(_m, _i, out, index=i):
+                    tokens = _first_tensor(out)
+                    if tokens is not None:
+                        layer_map = _token_norm_map(tokens, num_prefix=num_prefix)
+                        if layer_map is not None:
+                            layer_maps[f'Block {index + 1}'] = layer_map
+                hooks.forward(block, _layer_hook)
 
         def _pre(_m, args, _kw=None):
             if args and isinstance(args[0], torch.Tensor):
@@ -996,6 +1063,11 @@ def _explain_dinov2(model: nn.Module, x: torch.Tensor, target: int, result: dict
             side = _square_side(n)
             grid = (side, side) if side else None
     if valid and grid is not None:
+        if result.get('_include_layers'):
+            result['internal_maps']['layer_attentions'] = {
+                f'Block {i + 1}': _normalize01(_cls_head_maps(att, num_prefix=num_prefix, grid=grid).mean(axis=0))
+                for i, att in enumerate(attentions) if att is not None
+            }
         heads = _cls_head_maps(valid[-1], num_prefix=num_prefix, grid=grid)
         cls_map = _normalize01(heads.mean(axis=0))
         result["saliency"] = cls_map
@@ -1166,6 +1238,7 @@ def explain_image(
     target_class: int = 1,
     device: Any = None,
     top_k_channels: int = 8,
+    include_layers: bool = False,
 ) -> dict[str, Any]:
     """Run architecture-specific saliency + internal-weight analysis on one normalized image tensor."""
     if not isinstance(img_tensor, torch.Tensor):
@@ -1185,6 +1258,7 @@ def explain_image(
         pass
 
     result = _base_result(arch, target)
+    result['_include_layers'] = bool(include_layers)
     model.eval()
     if orig_device is not None and orig_device != dev:
         model.to(dev)
@@ -1214,6 +1288,7 @@ def explain_image(
     sal = result.get("saliency")
     if sal is not None:
         result["saliency"] = np.asarray(sal, dtype=np.float32)
+    result.pop('_include_layers', None)
     return result
 
 

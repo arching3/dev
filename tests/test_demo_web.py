@@ -1,0 +1,181 @@
+"""Web demo contracts: real checkpoint inference and untrusted image inputs."""
+import io
+import json
+import sys
+from pathlib import Path
+
+import pytest
+import torch
+from PIL import Image
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+@pytest.fixture
+def demo(tmp_path):
+    from roadcls.model import vit_tiny_smoke
+    from roadcls.demo import create_app
+
+    images = tmp_path / "images"
+    images.mkdir()
+    Image.new("RGB", (48, 32), (100, 120, 140)).save(images / "road.jpg")
+    (images / "labels.json").write_text(json.dumps({"road.jpg": "pothole"}))
+    runs = tmp_path / "runs"
+    for name, bias in (("normal_run", [4., -4.]), ("pothole_run", [-4., 4.])):
+        folder = runs / name
+        folder.mkdir(parents=True)
+        model = vit_tiny_smoke(image_size=32)
+        with torch.no_grad():
+            model.model.classifier.weight.zero_()
+            model.model.classifier.bias.copy_(torch.tensor(bias))
+        torch.save({"model_state_dict": model.state_dict(),
+                    "model_spec": {"arch": "vit_tiny_smoke", "image_size": 32},
+                    "classes": ("normal", "pothole"),
+                    "preprocess": {"image_size": 32, "mean": [.5]*3, "std": [.5]*3},
+                    "threshold": .5}, folder / "best.pth")
+        (folder / "config.json").write_text(json.dumps({"experiment_key": name,
+            "model_spec": {"arch": "vit_tiny_smoke"}}))
+    (runs / "unfinished").mkdir()
+    with TestClient(create_app(runs_dir=runs, images_dir=images, device="cpu")) as client:
+        yield client
+
+
+def test_model_selection_uses_selected_best_checkpoint(demo):
+    models = demo.get("/api/models").json()["models"]
+    assert {m["id"] for m in models} == {"normal_run", "pothole_run"}
+    image = demo.get("/api/images").json()["images"][0]
+    assert image["label"] == "pothole"
+    for model_id, expected in (("normal_run", "normal"), ("pothole_run", "pothole")):
+        response = demo.post("/api/infer", json={"model_id": model_id, "image_id": image["id"]})
+        assert response.status_code == 200, response.text
+        result = response.json()
+        assert result["pred_class"] == expected
+        assert result["ground_truth"] == "pothole"
+        assert sum(result["probabilities"].values()) == pytest.approx(1)
+        assert result["annotated_image"].startswith("data:image/png;base64,")
+        assert result['timing']['inference_ms'] >= 0
+        assert result['timing']['total_ms'] >= result['timing']['inference_ms']
+
+
+def test_upload_is_validated_and_never_takes_filename_as_path(demo):
+    buf = io.BytesIO()
+    Image.new("RGB", (12, 15)).save(buf, format="PNG")
+    result = demo.post("/api/uploads", files={"file": ("../../best.pth", buf.getvalue(), "image/png")})
+    assert result.status_code == 200
+    image = result.json()
+    assert image["label"] is None
+    assert demo.get(image["url"]).status_code == 200
+    bad = demo.post("/api/uploads", files={"file": ("road.png", b"not an image", "image/png")})
+    assert bad.status_code == 415
+
+
+def test_no_arbitrary_model_or_image_paths(demo):
+    for body in ({"model_id": "../outside", "image_id": "missing"},
+                 {"model_id": "normal_run", "image_id": "../../secret"}):
+        assert demo.post("/api/infer", json=body).status_code == 404
+    assert demo.get("/api/images/unknown").status_code == 404
+
+
+def test_cross_origin_mutations_rejected(demo):
+    assert demo.post("/api/infer", headers={"Origin": "https://evil.example"},
+                     json={"model_id": "normal_run", "image_id": "no"}).status_code == 403
+
+
+def test_native_xai_and_occlusion_integrated(demo):
+    image_id = demo.get("/api/images").json()["images"][0]["id"]
+    for method in ("native", "occlusion"):
+        response = demo.post("/api/explain", json={"model_id": "pothole_run", "image_id": image_id,
+                                                  "method": method, "target_class": 1})
+        assert response.status_code == 200, response.text
+        assert response.json()["maps"]
+        assert response.json()["maps"][0]["image"].startswith("data:image/png;base64,")
+
+
+def test_native_xai_exposes_actual_model_weights_separately(demo):
+    image_id = demo.get('/api/images').json()['images'][0]['id']
+    response = demo.post('/api/explain', json={'model_id': 'pothole_run', 'image_id': image_id})
+    assert response.status_code == 200
+    weights = response.json()['weight_maps']
+    kinds = {item['kind'] for item in weights}
+    assert {'input_filters', 'classifier_weights'} <= kinds
+    classifier = next(item for item in weights if item['kind'] == 'classifier_weights')
+    # The fixture deliberately zeros the actual final classifier weights.
+    assert classifier['shape'][0] == 2
+    assert classifier['min'] == classifier['max'] == 0
+    assert classifier['rows'] == ['normal', 'pothole']
+    assert all(item['image'].startswith('data:image/png;base64,') for item in weights)
+
+
+def test_layer_flow_contains_real_transformer_blocks(demo):
+    from roadcls.xai import explain_image
+    from roadcls.model import vit_tiny_smoke
+    model = vit_tiny_smoke(image_size=32).eval()
+    x = torch.randn(1, 3, 32, 32)
+    with torch.no_grad():
+        before = model(x).clone()
+    hooks = {name: len(m._forward_hooks) for name, m in model.named_modules()}
+    result = explain_image(model, x, include_layers=True)
+    assert len(result['internal_maps']['layer_activations']) == 2
+    assert len(result['internal_maps']['layer_attentions']) == 2
+    assert all(value.shape == (2, 2) for value in result['internal_maps']['layer_attentions'].values())
+    assert {name: len(m._forward_hooks) for name, m in model.named_modules()} == hooks
+    with torch.no_grad():
+        assert torch.allclose(before, model(x), atol=1e-6)
+    image_id = demo.get('/api/images').json()['images'][0]['id']
+    response = demo.post('/api/explain', json={'model_id':'pothole_run', 'image_id':image_id})
+    data = response.json()
+    assert {item['kind'] for item in data['layer_maps']} == {'activation', 'attention'}
+    assert all(item['image'].startswith('data:image/png;base64,') for item in data['layer_maps'])
+    assert data['timing']['explain_ms'] >= 0
+
+
+def test_explanations_keep_the_prediction_checkpoint_version(demo):
+    service = demo.app.state.service
+    image_id = demo.get('/api/images').json()['images'][0]['id']
+    body = {'model_id':'normal_run','image_id':image_id}
+    first = demo.post('/api/infer',json=body).json()
+    version = first['checkpoint_version']
+    path = service.runs_dir / 'normal_run/best.pth'
+    payload = torch.load(path,weights_only=False)
+    payload['model_state_dict']['model.classifier.bias'] = torch.tensor([-4.,4.])
+    torch.save(payload,path)
+    # An in-progress result keeps its loaded snapshot even if training saves a new best.
+    explanation = demo.post('/api/explain',json={**body,'checkpoint_version':version})
+    assert explanation.status_code == 200
+    assert explanation.json()['checkpoint_version'] == version
+    second = demo.post('/api/infer',json=body).json()
+    assert second['pred_class'] == 'pothole'
+    assert second['checkpoint_version'] != version
+    # Never silently explain a new version as if it was the previous prediction.
+    assert demo.post('/api/explain',json={**body,'checkpoint_version':version}).status_code == 409
+
+
+def test_empty_catalog_and_bad_labels_are_visible(tmp_path):
+    from roadcls.demo import create_app
+    images = tmp_path / "images"
+    images.mkdir()
+    (images / "labels.json").write_text("invalid json")
+    with TestClient(create_app(runs_dir=tmp_path / "runs", images_dir=images)) as client:
+        assert client.get("/api/models").json()["models"] == []
+        assert client.get("/api/images").json()["warnings"]
+        assert client.get("/api/unknown").status_code == 404
+
+
+def test_upload_limit_and_inference_busy(demo):
+    demo.app.state.service.max_upload_bytes = 5
+    assert demo.post("/api/uploads", files={"file": ("x.png", b"123456", "image/png")}).status_code == 413
+    lock = demo.app.state.service.lock
+    lock.acquire()
+    try:
+        assert demo.post("/api/infer", json={"model_id": "normal_run", "image_id": "any"}).status_code == 409
+    finally:
+        lock.release()
+
+
+def test_streaming_request_without_content_length_is_bounded(demo):
+    demo.app.state.service.max_upload_bytes = 5
+    response = demo.post('/api/uploads', content=iter([b'x' * (1024 * 1024), b'y' * 10]),
+                         headers={'Content-Type': 'application/octet-stream'})
+    assert response.status_code == 413

@@ -9,12 +9,14 @@
     "Doc Memory CLI and docs/research/ tracking system installed.",
     "Full research plan CONFIRMED & locked (D03-D10): 10 pretrained runs (Parts 1-4), A1 safe crop + Part 4 online symmetric BBox 1.5-6x crop (M1 p=0.5, E1), 1ep Linear Warmup + Cosine Annealing (eta_min=1e-6) with unified initial LR=3e-5 for Exp 2-10 (Exp 1 linear probe 1e-3), 15 epochs, bs=32, no EarlyStopping, primary metric = overall F1 only, 11 topic-grouped subplot suites + 6-model unified XAI + 3-tier CombinedRoadDataset + fixed viz_anchors.json.",
     "All 5 workstreams (WS 1-5), bboxes.json bundling, build.py auto-tar import, jobs.py logs/watch, and legacy root script cleanup completed; 10-experiment GPU VRAM smoke (max 4.96 GB) and 1-epoch E2E smoke (vit_b16_full_bbox_crop F1 0.7408, AIHub manhole FPR 2.29%) PASSED.",
-    "Full 15-epoch production training is currently running in parallel across 3 research PCs: CVMAIN (3 9), CVSUB1 (4 5 6 7), CVSUB2 (1 2 8 10); training progress screenshots committed under logs_images/."
+    "Full 15-epoch production training is currently running in parallel across 3 research PCs: CVMAIN (3 9), CVSUB1 (4 5 6 7), CVSUB2 (1 2 8 10); training progress screenshots committed under logs_images/.",
+    "React/FastAPI demo implemented: runs/*/best.pth selector, images/labels.json, upload, inference, native XAI, weight/layer maps, timing, occlusion and Extreme A/B comparison. Local runs/ active; VGG16-BN, ViT-full and ViT-linear CPU inference verified. Research-PC GPU and ngrok remain unverified.",
+    "Part 5 (D11) implemented & offline-tested: Exp 11 unet_resnet50_full, Exp 12 deeplabv3_resnet50_full (bs=1 ASPP BN guard), Exp 13 yolo11m_seg_full (P3/P4/P5 GAP, [0,1] norm); pytest 98 passed / 20 skipped."
   ],
   "next": [
+    "Pull Part 5 on idle research PCs, install ultralytics, and run Exp 11, 12, 13.",
     "Finalize labels for external OOD set (school 64 + data/crack 69) and prepare scripts/eval_ood.py (U04).",
-    "After 3-PC training completes: run record_run.py --all --include-predictions on each PC, gather 10 best.pth onto CVMAIN, and run scripts/generate_figures.py --suites all.",
-    "Compare DS-02 overall F1 vs external OOD scores to decide follow-up domain adaptation experiments, then finalize EXPERIMENT_LOG.md for report/presentation."
+    "After all runs complete: record_run.py --all --include-predictions, gather best.pth onto CVMAIN, run generate_figures.py --suites all, compare DS-02 F1 vs OOD, and finalize EXPERIMENT_LOG.md."
   ],
   "unknowns": [
     "See docs/state/open-items.md (U04 only; U01-U03 resolved)."
@@ -29,12 +31,12 @@
     "experiments": "docs/research/EXPERIMENT_LOG.md"
   },
   "source_sha256": {
-    "state": "5a120df505e373fcba578276e144de6bda4d14e6c096f475629ead19742e1ace",
+    "state": "687681640258996b31d160b415f6f5d5e716194a264058000bf52be4f4a83645",
     "open_items": "d4ee610e0c610331a12e783819fa80a972ac43caa3ea6b1203d4251944643264",
-    "plan": "ff51bffb881930ac6fd1987f6e953298ae404a1be0605ccf4d6a6ee0c70e3e50",
+    "plan": "9e0a9023fe142fff3e6d97af39f7e514cf3bcbb83d41cb28740c11b203954adf",
     "datasets": "a4814b5c7974c6debc08750deb22e8f5f4e6b7e7f207bd199b997d2a9d3554e3",
-    "decisions": "1e1d3cf79ef3403306d9ebfba85506f09ef58d8ad34c2e5dc4ca78e5dc58d9d8",
-    "experiments": "1f9f45fec6604585178d50a4f0a33ef79d35e63f990dd938d86f3aef1d750f38",
+    "decisions": "450442397513bb1727447d6bde20718418ae41e09786f0972f09c277998c0635",
+    "experiments": "1816cd6b70f4cd47e19485d2d83404121430ee9072ed091230994a7fea259d3d",
     "impl_plan": "1a4e27a46218e988b064ddf54a5bd7241e563e2bcff9796bd3533fafb642bd2b"
   }
 }

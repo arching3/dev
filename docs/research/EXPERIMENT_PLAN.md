@@ -10,7 +10,7 @@
 - **고정 데이터셋**: DS-02 (`a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e`, 62,951장 — `train` 44,065 / `val` 9,443 / `test` 9,443)
 - **사전학습 전제 (확정)**: **모든 비교 모델은 사전학습(pretrained) 가중치에서 출발**한다 (`pretrained=True` 고정; 스크래치 학습은 비교 범위에서 제외).
 
-## 2. 비교 모델 및 실험 매트릭스 (9개 실험)
+## 2. 비교 모델 및 실험 매트릭스 (13개 실험, Parts 1~5)
 
 공통 출력 헤드(`LayerNorm(D) -> Dropout(0.1) -> Linear(D, 2)`)를 전 백본에 동일 적용하고, 각 백본의 사전학습 정규화(`mean`/`std`)를 자동 매칭한다.
 
@@ -26,6 +26,9 @@
 | 8 | `dinov2_vitb14_full` | P2 (ViT 변형) | `vit_base_patch14_dinov2.lvd142m` (`timm`) | LVD-142M (SSL) | Full FT | 224 |
 | 9 | `vit_b16_384` | P3 (ViT 해상도) | `google/vit-base-patch16-224` (pos 보간) | IN21k→1k | Full FT | 384 |
 | 10 | `vit_b16_full_bbox_crop` | P4 (BBox 크롭 아블레이션) | `google/vit-base-patch16-224` *(또는 P1·P2 1위 모델)* | IN21k→1k | Full FT | 224 |
+| 11 | `unet_resnet50_full` | P5 (Seg→Cls 전이) | `U-Net` (`ResNet-50` Encoder + 4-stage Skip Decoder) | IN1k V2 | Full FT | 224 |
+| 12 | `deeplabv3_resnet50_full` | P5 (Seg→Cls 전이) | `DeepLabV3-ResNet50` (ASPP, `torchvision`) | COCO-Seg | Full FT | 224 |
+| 13 | `yolo11m_seg_full` | P5 (Seg→Cls 전이) | `YOLO11m-seg` (Backbone+Neck P3/P4/P5, `ultralytics`) | COCO-Seg | Full FT | 224 |
 
 ## 3. 학습 전략 (확정 — [D04](DECISIONS.md), [D05](DECISIONS.md), [D07](DECISIONS.md))
 
@@ -94,3 +97,4 @@
 - **CVMAIN**: `3 ViT-Full` → `9 ViT-384` (공통 기준선 즉시 확보 + 최장시간 `384px` 전담)
 - **CVSUB1**: `4 VGG16-BN` → `5 ResNet-50` → `6 MLP-Mixer` → `7 Swin-B` (Part 1 비-ViT 3종 + `Swin-B`)
 - **CVSUB2**: `1 ViT-Linear` → `2 ViT-Last4` → `8 DINOv2-B/14` → `10 BBox-Crop 아블레이션` (`data/bboxes.json` 포함; CLI `--bbox-crop-prob 0.5`로 Part 1·2 1위 모델 추가 적용 가능)
+- **Part 5 추가 큐 (유휴 PC에 1개씩 분배, 각 15 epochs)**: `11` (`unet_resnet50_full`), `12` (`deeplabv3_resnet50_full`), `13` (`yolo11m_seg_full`, `pip install ultralytics` 필요)

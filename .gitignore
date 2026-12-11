@@ -44,3 +44,9 @@ Thumbs.db
 
 # watchdog legacy outputs
 .watchdog/
+
+# Web demo dependencies, build output and local demo images
+web/node_modules/
+web/dist/
+images/*
+!images/.gitkeep

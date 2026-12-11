@@ -5,6 +5,7 @@ torch
 torchvision
 transformers
 timm
+ultralytics
 safetensors
 huggingface_hub
 numpy

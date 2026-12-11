@@ -31,6 +31,9 @@ DEFAULT_RESEARCH_DIR = ROOT / "docs" / "research"
 LIGHTWEIGHT_FILES = ("config.json", "host.json", "metrics.json", "history.csv")
 PREDICTIONS_FILE = "test_predictions.csv"  # copied only with --include-predictions
 KNOWN_BACKBONES = (
+    "deeplabv3_resnet50",
+    "unet_resnet50",
+    "yolo11m_seg",
     "swin_base",
     "dinov2_vitb14",
     "vgg16_bn",
@@ -41,7 +44,18 @@ KNOWN_BACKBONES = (
     "vit_tiny_smoke",
 )
 COMMON_HEAD_BACKBONES = frozenset(
-    {"swin_base", "dinov2_vitb14", "vgg16_bn", "resnet50", "mixer_b16", "vit_b16", "vit_tiny_smoke"}
+    {
+        "deeplabv3_resnet50",
+        "unet_resnet50",
+        "yolo11m_seg",
+        "swin_base",
+        "dinov2_vitb14",
+        "vgg16_bn",
+        "resnet50",
+        "mixer_b16",
+        "vit_b16",
+        "vit_tiny_smoke",
+    }
 )
 
 CSV_COLUMNS = [

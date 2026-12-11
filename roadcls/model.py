@@ -14,15 +14,22 @@ VIT_MEAN = (0.5, 0.5, 0.5)
 VIT_STD = (0.5, 0.5, 0.5)
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
+YOLO_MEAN = (0.0, 0.0, 0.0)
+YOLO_STD = (1.0, 1.0, 1.0)
 BACKBONE_NORM_STATS = {
     **{a: (VIT_MEAN, VIT_STD) for a in ("vit_b16", "vit_tiny_smoke", "mixer_b16")},
-    **{a: (IMAGENET_MEAN, IMAGENET_STD) for a in ("vgg16_bn", "resnet50", "swin_base", "dinov2_vitb14")},
+    **{
+        a: (IMAGENET_MEAN, IMAGENET_STD)
+        for a in ("vgg16_bn", "resnet50", "swin_base", "dinov2_vitb14", "unet_resnet50", "deeplabv3_resnet50")
+    },
+    "yolo11m_seg": (YOLO_MEAN, YOLO_STD),
 }
 TIMM_CHECKPOINTS = {
     "mixer_b16": "mixer_b16_224.goog_in21k_ft_in1k",
     "swin_base": "swin_base_patch4_window7_224.ms_in22k_ft_in1k",
     "dinov2_vitb14": "vit_base_patch14_dinov2.lvd142m",
 }
+YOLO_SEG_CHECKPOINT = "yolo11m-seg.pt"
 
 
 def get_backbone_norm_stats(arch: str) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
@@ -244,6 +251,247 @@ def dinov2_vitb14(num_classes=2, *, pretrained=True, image_size=224, head_dropou
     return _timm_classifier("dinov2_vitb14", num_classes, pretrained, image_size, head_dropout, train_blocks)
 
 
+class _UNetDecoderBlock(nn.Module):
+    """Bilinear upsampling + skip concatenation + double 3x3 Conv-BN-ReLU block."""
+
+    def __init__(self, in_channels: int, skip_channels: int, out_channels: int) -> None:
+        super().__init__()
+        self.conv = nn.Sequential(
+            nn.Conv2d(in_channels + skip_channels, out_channels, kernel_size=3, padding=1, bias=False),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1, bias=False),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True),
+        )
+
+    def forward(self, x: torch.Tensor, skip: torch.Tensor) -> torch.Tensor:
+        if x.shape[-2:] != skip.shape[-2:]:
+            x = nn.functional.interpolate(x, size=skip.shape[-2:], mode="bilinear", align_corners=False)
+        return self.conv(torch.cat([x, skip], dim=1))
+
+
+class UNetResNet50Backbone(nn.Module):
+    """U-Net with ResNet-50 encoder and 4-stage skip decoder (segmentation 1x1 head removed)."""
+
+    out_channels = 128
+
+    def __init__(self, *, pretrained: bool = True) -> None:
+        super().__init__()
+        from torchvision import models
+
+        enc = models.resnet50(weights=models.ResNet50_Weights.IMAGENET1K_V2 if pretrained else None)
+        self.conv1 = enc.conv1
+        self.bn1 = enc.bn1
+        self.relu = enc.relu
+        self.maxpool = enc.maxpool
+        self.layer1 = enc.layer1
+        self.layer2 = enc.layer2
+        self.layer3 = enc.layer3
+        self.layer4 = enc.layer4
+
+        self.dec4 = _UNetDecoderBlock(2048, 1024, 512)
+        self.dec3 = _UNetDecoderBlock(512, 512, 256)
+        self.dec2 = _UNetDecoderBlock(256, 256, 128)
+        self.dec1 = _UNetDecoderBlock(128, 64, self.out_channels)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        s0 = self.relu(self.bn1(self.conv1(x)))
+        s1 = self.layer1(self.maxpool(s0))
+        s2 = self.layer2(s1)
+        s3 = self.layer3(s2)
+        s4 = self.layer4(s3)
+
+        d4 = self.dec4(s4, s3)
+        d3 = self.dec3(d4, s2)
+        d2 = self.dec2(d3, s1)
+        return self.dec1(d2, s0)
+
+
+def unet_resnet50(
+    num_classes: int = 2,
+    *,
+    pretrained: bool = True,
+    image_size: int = 224,
+    head_dropout: float = 0.1,
+    train_blocks: int | None = None,
+) -> BackboneClassifier:
+    """Build U-Net (ResNet-50 IMAGENET1K_V2 encoder + skip decoder) adapted for classification."""
+    net = UNetResNet50Backbone(pretrained=pretrained)
+    return BackboneClassifier(
+        "unet_resnet50",
+        net,
+        net.out_channels,
+        num_classes,
+        image_size,
+        head_dropout,
+        nn.Sequential(nn.AdaptiveAvgPool2d((1, 1)), nn.Flatten(1)),
+        train_blocks,
+    )
+
+
+class DeepLabV3ResNet50Backbone(nn.Module):
+    """COCO-Seg pretrained DeepLabV3-ResNet50 backbone + ASPP decoder (1x1 seg head removed)."""
+
+    out_channels = 256
+
+    def __init__(self, *, pretrained: bool = True) -> None:
+        super().__init__()
+        from torchvision.models import segmentation as seg_models
+
+        if pretrained:
+            net = seg_models.deeplabv3_resnet50(
+                weights=seg_models.DeepLabV3_ResNet50_Weights.COCO_WITH_VOC_LABELS_V1
+            )
+        else:
+            net = seg_models.deeplabv3_resnet50(weights=None, weights_backbone=None, aux_loss=False)
+
+        self.encoder = net.backbone
+        # Keep ASPP + 3x3 Conv-BN-ReLU, drop only the final 1x1 segmentation Conv2d(256, 21).
+        self.decoder = nn.Sequential(*list(net.classifier.children())[:-1])
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        feats = self.encoder(x)["out"]
+        # Guard ASPPPooling's BatchNorm2d(1x1 spatial) when a tail training batch has size 1 (e.g., 44065 % 32 == 1).
+        if self.training and x.size(0) == 1:
+            aspp = self.decoder[0]
+            pool_branch = getattr(aspp, "convs", [None])[-1] if hasattr(aspp, "convs") else None
+            bns = [m for m in pool_branch.modules() if isinstance(m, nn.BatchNorm2d)] if pool_branch is not None else []
+            prev_modes = [bn.training for bn in bns]
+            for bn in bns:
+                bn.eval()
+            try:
+                return self.decoder(feats)
+            finally:
+                for bn, mode in zip(bns, prev_modes):
+                    bn.train(mode)
+        return self.decoder(feats)
+
+
+def deeplabv3_resnet50(
+    num_classes: int = 2,
+    *,
+    pretrained: bool = True,
+    image_size: int = 224,
+    head_dropout: float = 0.1,
+    train_blocks: int | None = None,
+) -> BackboneClassifier:
+    """Build COCO-Seg pretrained DeepLabV3-ResNet50 with segmentation head replaced by CommonHead."""
+    net = DeepLabV3ResNet50Backbone(pretrained=pretrained)
+    return BackboneClassifier(
+        "deeplabv3_resnet50",
+        net,
+        net.out_channels,
+        num_classes,
+        image_size,
+        head_dropout,
+        nn.Sequential(nn.AdaptiveAvgPool2d((1, 1)), nn.Flatten(1)),
+        train_blocks,
+    )
+
+
+class YOLO11SegBackbone(nn.Module):
+    """YOLO11m-seg Backbone + FPN/PANet Neck with Segment head replaced by P3/P4/P5 multi-scale GAP."""
+
+    def __init__(
+        self,
+        *,
+        pretrained: bool = True,
+        checkpoint: str = YOLO_SEG_CHECKPOINT,
+        image_size: int = 224,
+    ) -> None:
+        super().__init__()
+        try:
+            import ultralytics
+            from ultralytics.nn.tasks import SegmentationModel
+        except ImportError as exc:
+            raise ImportError(
+                "ultralytics is required for yolo11m_seg. Install with `pip install ultralytics`."
+            ) from exc
+
+        if pretrained:
+            raw_model = ultralytics.YOLO(checkpoint).model
+        else:
+            raw_model = SegmentationModel("yolo11m-seg.yaml", verbose=False)
+
+        all_layers = list(raw_model.model)
+        if len(all_layers) < 2:
+            raise RuntimeError(f"Unexpected YOLO segmentation model structure ({len(all_layers)} layers).")
+
+        seg_head = all_layers[-1]
+        n_kept = len(all_layers) - 1
+        raw_from = getattr(seg_head, "f", [-1])
+        if isinstance(raw_from, int):
+            raw_from = [raw_from]
+        neck_indices = tuple(idx if idx >= 0 else n_kept + idx for idx in raw_from)
+
+        self.layers = nn.ModuleList(all_layers[:-1])
+        self.neck_indices = neck_indices
+        save_set = {idx if idx >= 0 else n_kept + idx for idx in getattr(raw_model, "save", [])}
+        save_set.update(neck_indices)
+        self.save_indices = frozenset(i for i in save_set if 0 <= i < n_kept)
+
+        # Named identity taps so XAI hooks can cleanly read P3/P4/P5 neck outputs.
+        self.neck_taps = nn.ModuleList([nn.Identity() for _ in self.neck_indices])
+        self.gap = nn.AdaptiveAvgPool2d((1, 1))
+
+        # Ensure parameters are trainable after Ultralytics inference-oriented loading.
+        for param in self.layers.parameters():
+            param.requires_grad = True
+
+        # Infer concatenated multi-scale feature dimension once in eval mode.
+        probe_size = max(32, ((int(image_size) + 31) // 32) * 32)
+        was_training = self.training
+        self.eval()
+        with torch.no_grad():
+            dummy = torch.zeros(1, 3, probe_size, probe_size)
+            self.out_channels = int(self.forward(dummy).shape[1])
+        self.train(was_training)
+
+    def forward_pyramid(self, x: torch.Tensor) -> list[torch.Tensor]:
+        cached: dict[int, torch.Tensor] = {}
+        cur = x
+        for idx, layer in enumerate(self.layers):
+            src = getattr(layer, "f", -1)
+            if src != -1:
+                if isinstance(src, int):
+                    inp = cached[src if src >= 0 else idx + src]
+                else:
+                    inp = [cur if j == -1 else cached[j if j >= 0 else idx + j] for j in src]
+            else:
+                inp = cur
+            cur = layer(inp)
+            if idx in self.save_indices:
+                cached[idx] = cur
+        return [tap(cached[idx]) for tap, idx in zip(self.neck_taps, self.neck_indices)]
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        pyramids = self.forward_pyramid(x)
+        pooled = [self.gap(feat).flatten(1) for feat in pyramids]
+        return torch.cat(pooled, dim=1)
+
+
+def yolo11m_seg(
+    num_classes: int = 2,
+    *,
+    pretrained: bool = True,
+    image_size: int = 224,
+    head_dropout: float = 0.1,
+    train_blocks: int | None = None,
+) -> BackboneClassifier:
+    """Build COCO-Seg pretrained YOLO11m-seg (Backbone + Neck P3/P4/P5 GAP) with CommonHead."""
+    net = YOLO11SegBackbone(pretrained=pretrained, image_size=image_size)
+    return BackboneClassifier(
+        "yolo11m_seg",
+        net,
+        net.out_channels,
+        num_classes,
+        image_size,
+        head_dropout,
+        train_blocks=train_blocks,
+    )
+
+
 def build_model_from_spec(spec: Mapping[str, Any], *, pretrained: bool = True) -> nn.Module:
     """Instantiate a model from a declarative experiment model_spec mapping."""
     if not isinstance(spec, Mapping):
@@ -270,8 +518,16 @@ def build_model_from_spec(spec: Mapping[str, Any], *, pretrained: bool = True) -
             train_blocks=train_blocks,
             image_size=image_size,
         )
-    factories = {"vgg16_bn": vgg16_bn, "resnet50": resnet50, "mixer_b16": mixer_b16,
-                 "swin_base": swin_base, "dinov2_vitb14": dinov2_vitb14}
+    factories = {
+        "vgg16_bn": vgg16_bn,
+        "resnet50": resnet50,
+        "mixer_b16": mixer_b16,
+        "swin_base": swin_base,
+        "dinov2_vitb14": dinov2_vitb14,
+        "unet_resnet50": unet_resnet50,
+        "deeplabv3_resnet50": deeplabv3_resnet50,
+        "yolo11m_seg": yolo11m_seg,
+    }
     if arch in factories:
         return factories[arch](num_classes, pretrained=bool(spec.get("pretrained", pretrained)),
                                image_size=int(spec.get("image_size", VIT_IMAGE_SIZE)),

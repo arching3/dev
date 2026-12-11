@@ -1,4 +1,4 @@
-<!-- knowledge: {"id":"doc_4b4be1e7-54e7-43bf-b913-9d9b95f8ff41","status":"확정","checked":"2026-12-10","sources":["open-items.md","../INDEX.md","../research/DATASETS.md","../research/DECISIONS.md","../research/EXPERIMENT_LOG.md"],"aliases":["현재 상태","current state"],"supersedes":[],"references":[{"id":"doc_b759ff7a-5b02-48f7-acdd-9daed19fa782","relation":"based_on"},{"id":"doc_e113ac18-5c81-46be-aca5-5b0d5d254c23","relation":"based_on"},{"id":"doc_4781d68e-c3a0-4b0f-8a6d-9b64443b2240","relation":"based_on"},{"id":"doc_70ff1d21-9ed8-42d6-84ef-97851bfde64b","relation":"based_on"},{"id":"doc_12b0bc42-412f-4569-8439-b2003bd337aa","relation":"based_on"},{"id":"doc_7d95bfab-b7b3-41f8-a625-7aa7bc69d853","relation":"links_to"},{"id":"doc_359f8cbc-5edd-4f4e-801c-582fc00013b2","relation":"links_to"}]} -->
+<!-- knowledge: {"id":"doc_4b4be1e7-54e7-43bf-b913-9d9b95f8ff41","status":"확정","checked":"2026-12-10","sources":["open-items.md","../INDEX.md","../research/DATASETS.md","../research/DECISIONS.md","../research/EXPERIMENT_LOG.md"],"aliases":["현재 상태","current state"],"supersedes":[],"references":[{"id":"doc_b759ff7a-5b02-48f7-acdd-9daed19fa782","relation":"based_on"},{"id":"doc_e113ac18-5c81-46be-aca5-5b0d5d254c23","relation":"based_on"},{"id":"doc_4781d68e-c3a0-4b0f-8a6d-9b64443b2240","relation":"based_on"},{"id":"doc_70ff1d21-9ed8-42d6-84ef-97851bfde64b","relation":"based_on"},{"id":"doc_12b0bc42-412f-4569-8439-b2003bd337aa","relation":"based_on"},{"id":"doc_7d95bfab-b7b3-41f8-a625-7aa7bc69d853","relation":"links_to"},{"id":"doc_359f8cbc-5edd-4f4e-801c-582fc00013b2","relation":"links_to"},{"id":"doc_f6df7308-029f-41e7-bd9b-5f26cd8cea12","relation":"links_to"}]} -->
 # RoadCls 현재 상태
 
 기준일: 2026-12-11
@@ -27,12 +27,14 @@
   - 10개 실험 pretrained 1-step `bf16` VRAM 피크 전부 통과(최대 `4.96 GB` Swin-B / `3.94 GB` ViT-384).
   - 1-epoch E2E(`vit_b16_full_bbox_crop`): Overall F1 `0.7408`, PR-AUC `0.8279`, ROC-AUC `0.9303`, ECE `0.0221`, AIHub Normal FPR `5.45%`(맨홀 `2.29%`, 보수 `21.89%`), 7종 산출물 + XAI/Subplot 검수 완료.
   - 현재 3대 PC에서 15 epochs 본 실험 병렬 학습 진행 중 (`CVMAIN`: `3 9`, `CVSUB1`: `4 5 6 7`, `CVSUB2`: `1 2 8 10`).
+- **Part 5 추가 실험 구현 완료 ([D11](../research/DECISIONS.md))**: `11 unet_resnet50_full`, `12 deeplabv3_resnet50_full`, `13 yolo11m_seg_full` 백본·XAI·시각화·레코더·오프라인 테스트(`98 passed, 20 skipped`).
 
 ## 다음 작업
 
-1. *(학습 중 병행 가능)* 직접 촬영 OOD 평가셋(`학교.zip` 64장 + `data.zip/crack` 69장) 라벨 확정 및 `scripts/eval_ood.py` 준비([U04](open-items.md)).
-2. *(학습 완료 후)* 각 PC에서 `record_run.py --all --include-predictions` 취합 + 10개 `best.pth`를 `CVMAIN`에 집결해 `scripts/generate_figures.py --suites all` 일괄 생성.
-3. DS-02 F1 vs 직접 촬영 OOD 점수 비교 후 후속 실험 여부 결정 및 [EXPERIMENT_LOG.md](../research/EXPERIMENT_LOG.md) 최종 결론 작성.
+0. 웹 시연 앱 구현: `roadcls/demo.py`·`web/`, 모델 선택·업로드·추론 시간·XAI·Weight map·레이어 흐름·가림 실험·Extreme A/B 비교. 실제 이미지 445장(임의 라벨)과 저장소 `runs/` 사용, VGG16-BN·ViT full CPU 추론 확인. 실행과 검증 범위는 [웹 시연 안내](../workflows/demo-web.md) 참고. 연구 PC GPU·전체 모델·ngrok 접속 검증은 남아 있다.
+1. *(유휴 PC 발생 시)* `git pull` + `pip install ultralytics` 후 Part 5 추가 실험 `11`, `12`, `13` 실행.
+2. *(학습 중 병행 가능)* 직접 촬영 OOD 평가셋(`학교.zip` 64장 + `data.zip/crack` 69장) 라벨 확정 및 `scripts/eval_ood.py` 준비([U04](open-items.md)).
+3. *(학습 완료 후)* `record_run.py --all --include-predictions` 취합 + `best.pth` `CVMAIN` 집결 후 `generate_figures.py --suites all` 생성, DS-02 vs OOD 비교 및 [EXPERIMENT_LOG.md](../research/EXPERIMENT_LOG.md) 최종 결론 작성.
 
 ## 미확인·미결정 항목
 
