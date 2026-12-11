@@ -92,3 +92,31 @@ def test_summarize_ood_predictions_and_plot(tmp_path: Path):
     ]
     saved = eval_ood.plot_ood_summary_figure(models, {"ResNet-50": preds}, tmp_path, fig_out, dpi=90)
     assert saved == fig_out and fig_out.is_file() and fig_out.stat().st_size > 0
+
+
+def test_load_predictor_vit_b16_384_interpolated_pos_embed(tmp_path: Path):
+    import torch
+    from roadcls.model import build_model_from_spec
+    from roadcls.predict import load_predictor, predict_images
+
+    # Simulate Exp 9 (vit_b16_384): 224-sized pos embeddings (197 tokens), 384 runtime preprocess.
+    model = build_model_from_spec({"arch": "vit_b16", "image_size": 224, "head": "common_head"}, pretrained=False)
+    ckpt_path = tmp_path / "best.pth"
+    torch.save(
+        {
+            "model_state_dict": model.state_dict(),
+            "model_spec": {"arch": "vit_b16", "train_blocks": None, "head": "common_head"},
+            "classes": ("normal", "pothole"),
+            "preprocess": {"image_size": 384, "mean": [0.5, 0.5, 0.5], "std": [0.5, 0.5, 0.5]},
+            "threshold": 0.5,
+        },
+        ckpt_path,
+    )
+    img_path = tmp_path / "sample.jpg"
+    _write_jpeg(img_path, (400, 300))
+
+    predictor = load_predictor(ckpt_path, device="cpu")
+    assert predictor.model.image_size == 384
+    out = predict_images(predictor, [img_path], batch_size=1)
+    assert len(out) == 1
+    assert 0.0 <= out[0]["prob_pothole"] <= 1.0

@@ -87,10 +87,22 @@ def load_predictor(
     if "image_size" not in model_spec and "image_size" in preprocess:
         raw_sz = preprocess["image_size"]
         model_spec["image_size"] = int(raw_sz[0] if isinstance(raw_sz, (list, tuple)) else raw_sz)
+    runtime_image_size = int(model_spec.get("image_size", default_size))
+    if model_spec["arch"] == "vit_b16":
+        pos_emb = ckpt["model_state_dict"].get("model.vit.embeddings.position_embeddings")
+        patch_w = ckpt["model_state_dict"].get("model.vit.embeddings.patch_embeddings.projection.weight")
+        if pos_emb is not None and getattr(pos_emb, "ndim", 0) == 3:
+            num_patches = int(pos_emb.shape[1]) - 1
+            grid = math.isqrt(num_patches) if num_patches > 0 else 0
+            patch_size = int(patch_w.shape[-1]) if (patch_w is not None and getattr(patch_w, "ndim", 0) == 4) else 16
+            if grid > 0 and grid * grid == num_patches:
+                model_spec["image_size"] = grid * patch_size
     model_spec["pretrained"] = False
 
     model = build_model_from_spec(model_spec, pretrained=False)
     model.load_state_dict(ckpt["model_state_dict"])
+    if hasattr(model, "image_size"):
+        model.image_size = runtime_image_size
     model.to(target_device)
     model.eval()
 
