@@ -1,7 +1,7 @@
 <!-- knowledge: {"id":"doc_4b4be1e7-54e7-43bf-b913-9d9b95f8ff41","status":"확정","checked":"2026-12-10","sources":["open-items.md","../INDEX.md","../research/DATASETS.md","../research/DECISIONS.md","../research/EXPERIMENT_LOG.md"],"aliases":["현재 상태","current state"],"supersedes":[],"references":[{"id":"doc_b759ff7a-5b02-48f7-acdd-9daed19fa782","relation":"based_on"},{"id":"doc_e113ac18-5c81-46be-aca5-5b0d5d254c23","relation":"based_on"},{"id":"doc_4781d68e-c3a0-4b0f-8a6d-9b64443b2240","relation":"based_on"},{"id":"doc_70ff1d21-9ed8-42d6-84ef-97851bfde64b","relation":"based_on"},{"id":"doc_12b0bc42-412f-4569-8439-b2003bd337aa","relation":"based_on"},{"id":"doc_7d95bfab-b7b3-41f8-a625-7aa7bc69d853","relation":"links_to"},{"id":"doc_359f8cbc-5edd-4f4e-801c-582fc00013b2","relation":"links_to"},{"id":"doc_f6df7308-029f-41e7-bd9b-5f26cd8cea12","relation":"links_to"}]} -->
 # RoadCls 현재 상태
 
-기준일: 2026-12-11
+기준일: 2026-12-12
 
 이 파일은 6 KiB 이하로 유지합니다. 과거 이력은 `docs/logs/` 또는 `docs/archive/`로 옮깁니다.
 
@@ -23,18 +23,16 @@
   - WS 5: `roadcls/xai.py`(6모델 통합 XAI·`viz_anchors.json`·`extract_embeddings`), `roadcls/viz.py`(11개 주제별 통합 Subplot), `scripts/generate_figures.py`.
   - 로컬 검증: `.venv` `pytest` **`175 passed, 15 skipped`**(`timm` 미설치 분만 스킵), `roadcls.__all__` 82개 심볼 로드, `py_compile`, `git diff --check` 통과; 연구 PC 전체 검증(`timm` 포함) 통과 완료.
 - **추가 결정 ([D10](../research/DECISIONS.md))**: `roadcls/bundle.py`·`scripts/extract_bboxes.py`·`build.py` 확장(`bboxes.json` 번들 편입, 기존 `.tar` 자동 탐지·해제), `jobs.py logs -f`/`status --watch` 추가, 발표용 학습과정 스크린샷(`logs_images/`) 커밋, 레거시 루트 6개 스크립트 삭제 완료(`U01`~`U03` 해결).
-- **실전 GPU 스모크 통과 및 3대 연구 PC 본 실험 가동 중 ([EXPERIMENT_LOG.md](../research/EXPERIMENT_LOG.md))**:
-  - 10개 실험 pretrained 1-step `bf16` VRAM 피크 전부 통과(최대 `4.96 GB` Swin-B / `3.94 GB` ViT-384).
-  - 1-epoch E2E(`vit_b16_full_bbox_crop`): Overall F1 `0.7408`, PR-AUC `0.8279`, ROC-AUC `0.9303`, ECE `0.0221`, AIHub Normal FPR `5.45%`(맨홀 `2.29%`, 보수 `21.89%`), 7종 산출물 + XAI/Subplot 검수 완료.
-  - 현재 3대 PC에서 15 epochs 본 실험 병렬 학습 진행 중 (`CVMAIN`: `3 9`, `CVSUB1`: `4 5 6 7`, `CVSUB2`: `1 2 8 10`).
-- **Part 5 추가 실험 구현 완료 ([D11](../research/DECISIONS.md))**: `11 unet_resnet50_full`, `12 deeplabv3_resnet50_full`, `13 yolo11m_seg_full` 백본·XAI·시각화·레코더·오프라인 테스트(`98 passed, 20 skipped`).
+- **본 실험 13/13 전체 완료 및 경량 결과 적재 완료 ([EXPERIMENT_LOG.md](../research/EXPERIMENT_LOG.md), [results.csv](../research/results.csv))**:
+  - **정확도 1위: `swin_base_full` (Test F1 `0.8527`**, AIHub `0.8765`/FPR `6.7%`, RDD `0.8150`/FPR `4.1%`, `<0.1%` 소형 Recall `73.3%`, `3.44 ms/img`).
+  - **효율 파레토 1위: `yolo11m_seg_full` (Test F1 `0.8214` 4위**, `18.65M`, **전체 최속 `0.90 ms/img`**, `<0.1%` 소형 Recall `73.3%` 공동 1위).
+  - 전체 순위(13종): `swin_base` (`0.8527`) > `vit_b16_384` (`0.8381`) > `vit_b16_full` (`0.8240`) > `yolo11m_seg` (`0.8214`) > `dinov2_vitb14` (`0.8202`) > `deeplabv3_r50` (`0.8093`) > `vit_b16_last4` (`0.7997`) > `resnet50` (`0.7982`) > `unet_r50` (`0.7965`) > `mixer_b16` (`0.7946`) > `vgg16_bn` (`0.7788`) > `vit_bbox_crop` (`0.6994`) > `vit_linear` (`0.6555`).
 
 ## 다음 작업
 
-0. 웹 시연 앱 구현: `roadcls/demo.py`·`web/`, 모델 선택·업로드·추론 시간·XAI·Weight map·레이어 흐름·가림 실험·Extreme A/B 비교. 실제 이미지 445장(임의 라벨)과 저장소 `runs/` 사용, VGG16-BN·ViT full CPU 추론 확인. 실행과 검증 범위는 [웹 시연 안내](../workflows/demo-web.md) 참고. 연구 PC GPU·전체 모델·ngrok 접속 검증은 남아 있다.
-1. *(유휴 PC 발생 시)* `git pull` + `pip install ultralytics` 후 Part 5 추가 실험 `11`, `12`, `13` 실행.
-2. *(학습 중 병행 가능)* 직접 촬영 OOD 평가셋(`학교.zip` 64장 + `data.zip/crack` 69장) 라벨 확정 및 `scripts/eval_ood.py` 준비([U04](open-items.md)).
-3. *(학습 완료 후)* `record_run.py --all --include-predictions` 취합 + `best.pth` `CVMAIN` 집결 후 `generate_figures.py --suites all` 생성, DS-02 vs OOD 비교 및 [EXPERIMENT_LOG.md](../research/EXPERIMENT_LOG.md) 최종 결론 작성.
+0. 웹 시연 앱(`roadcls/demo.py`·`web/`): [웹 시연 안내](../workflows/demo-web.md) 참고; 연구 PC GPU·전체 모델·ngrok 검증 남음.
+1. `CVMAIN`에서 전체 13모델 기준 `scripts/generate_figures.py --suites all` (11개 Subplot + XAI) 일괄 생성.
+2. 직접 촬영 OOD 평가셋(`학교.zip` 64장 + `data.zip/crack` 69장) 라벨 확정 및 OOD 일괄 평가([U04](open-items.md)) → DS-02 vs OOD 비교 후 발표·보고서 최종 마무리.
 
 ## 미확인·미결정 항목
 

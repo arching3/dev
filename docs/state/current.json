@@ -1,22 +1,19 @@
 {
   "version": 1,
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-12",
   "timezone": "Asia/Seoul",
   "summary": [
-    "Stage 2 dataset (DS-02) verified (62,951 images: AIHub 28,242 + RDD2022 34,709) and exported to roadcls_stage2.tar (5.45 GB).",
-    "Canonical dataset_id: a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e.",
-    "Pilot 1-epoch ViT-B/16 linear probe verified GPU pipeline end-to-end (overall F1 0.6397, AIHub normal FPR 76.1%).",
-    "Doc Memory CLI and docs/research/ tracking system installed.",
-    "Full research plan CONFIRMED & locked (D03-D10): 10 pretrained runs (Parts 1-4), A1 safe crop + Part 4 online symmetric BBox 1.5-6x crop (M1 p=0.5, E1), 1ep Linear Warmup + Cosine Annealing (eta_min=1e-6) with unified initial LR=3e-5 for Exp 2-10 (Exp 1 linear probe 1e-3), 15 epochs, bs=32, no EarlyStopping, primary metric = overall F1 only, 11 topic-grouped subplot suites + 6-model unified XAI + 3-tier CombinedRoadDataset + fixed viz_anchors.json.",
-    "All 5 workstreams (WS 1-5), bboxes.json bundling, build.py auto-tar import, jobs.py logs/watch, and legacy root script cleanup completed; 10-experiment GPU VRAM smoke (max 4.96 GB) and 1-epoch E2E smoke (vit_b16_full_bbox_crop F1 0.7408, AIHub manhole FPR 2.29%) PASSED.",
-    "Full 15-epoch production training is currently running in parallel across 3 research PCs: CVMAIN (3 9), CVSUB1 (4 5 6 7), CVSUB2 (1 2 8 10); training progress screenshots committed under logs_images/.",
-    "React/FastAPI demo implemented: runs/*/best.pth selector, images/labels.json, upload, inference, native XAI, weight/layer maps, timing, occlusion and Extreme A/B comparison. Local runs/ active; VGG16-BN, ViT-full and ViT-linear CPU inference verified. Research-PC GPU and ngrok remain unverified.",
-    "Part 5 (D11) implemented & offline-tested: Exp 11 unet_resnet50_full, Exp 12 deeplabv3_resnet50_full (bs=1 ASPP BN guard), Exp 13 yolo11m_seg_full (P3/P4/P5 GAP, [0,1] norm); pytest 98 passed / 20 skipped."
+    "Stage 2 dataset (DS-02) verified (62,951 images: AIHub 28,242 + RDD2022 34,709) and exported to roadcls_stage2.tar (5.45 GB); canonical dataset_id: a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e.",
+    "All 13 production 15-epoch runs recorded in docs/research/results.csv and docs/research/runs/ (total 13 runs + 1 pilot).",
+    "Accuracy #1 on DS-02 Test (9,443 images): swin_base_full F1=0.8527 ([0.8411,0.8631], AIHub 0.8765/FPR 6.7%, RDD 0.8150/FPR 4.1%, <0.1% recall 73.3%, 3.44 ms/img).",
+    "Efficiency Pareto #1: yolo11m_seg_full F1=0.8214 (#4 overall, beats DINOv2, tied #1 <0.1% recall 73.3%, fastest 0.90 ms/img, 18.65M params).",
+    "Ranking (13/13): swin_base (0.8527) > vit_b16_384 (0.8381) > vit_b16_full (0.8240) > yolo11m_seg (0.8214) > dinov2_vitb14 (0.8202) > deeplabv3_r50 (0.8093) > vit_b16_last4 (0.7997) > resnet50 (0.7982) > unet_r50 (0.7965) > mixer_b16 (0.7946) > vgg16_bn (0.7788) > vit_bbox_crop (0.6994) > vit_linear (0.6555).",
+    "React/FastAPI demo app implemented (roadcls/demo.py, web/); research-PC GPU & ngrok verification pending."
   ],
   "next": [
-    "Pull Part 5 on idle research PCs, install ultralytics, and run Exp 11, 12, 13.",
-    "Finalize labels for external OOD set (school 64 + data/crack 69) and prepare scripts/eval_ood.py (U04).",
-    "After all runs complete: record_run.py --all --include-predictions, gather best.pth onto CVMAIN, run generate_figures.py --suites all, compare DS-02 F1 vs OOD, and finalize EXPERIMENT_LOG.md."
+    "On CVMAIN: run scripts/generate_figures.py --suites all for all 13 models (fig01-fig11 + XAI).",
+    "Finalize labels for external OOD set (school 64 + data/crack 69) and run OOD evaluation to compare against DS-02 F1 (U04).",
+    "Complete final report & presentation materials using EXPERIMENT_LOG.md, results.csv, logs_images/, and fig01-fig11."
   ],
   "unknowns": [
     "See docs/state/open-items.md (U04 only; U01-U03 resolved)."
@@ -31,12 +28,12 @@
     "experiments": "docs/research/EXPERIMENT_LOG.md"
   },
   "source_sha256": {
-    "state": "687681640258996b31d160b415f6f5d5e716194a264058000bf52be4f4a83645",
+    "state": "1803095170c4b8a6973d5e8f7a2f8164ab6617f26c6779f109893fb1da8d9014",
     "open_items": "d4ee610e0c610331a12e783819fa80a972ac43caa3ea6b1203d4251944643264",
-    "plan": "9e0a9023fe142fff3e6d97af39f7e514cf3bcbb83d41cb28740c11b203954adf",
+    "plan": "fa7b7cf6a9b799c340be30582538cb1183a6a3aea2cfbdd6921c42a7650b65e2",
     "datasets": "a4814b5c7974c6debc08750deb22e8f5f4e6b7e7f207bd199b997d2a9d3554e3",
     "decisions": "450442397513bb1727447d6bde20718418ae41e09786f0972f09c277998c0635",
-    "experiments": "1816cd6b70f4cd47e19485d2d83404121430ee9072ed091230994a7fea259d3d",
+    "experiments": "a45916fda8854f6562c2d15604e252fbf46c031b0d9e5fde9b225aa434ad9a98",
     "impl_plan": "1a4e27a46218e988b064ddf54a5bd7241e563e2bcff9796bd3533fafb642bd2b"
   }
 }

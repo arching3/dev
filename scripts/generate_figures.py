@@ -66,16 +66,24 @@ EXPERIMENT_ORDER = (
     "dinov2_vitb14_full",
     "vit_b16_384",
     "vit_b16_full_bbox_crop",
+    "unet_resnet50_full",
+    "deeplabv3_resnet50_full",
+    "yolo11m_seg_full",
 )
-# Preferred representative run per architecture for the 6-model XAI / embedding suites.
-SIX_MODEL_KEYS = (
+# Preferred representative run per distinct architecture for XAI / embedding suites
+# (Part 2: 6 classification backbones + Part 5: 3 segmentation/detection transfers).
+REPRESENTATIVE_MODEL_KEYS = (
     "vgg16_bn_full",
     "resnet50_full",
     "mixer_b16_full",
     "vit_b16_full",
     "swin_base_full",
     "dinov2_vitb14_full",
+    "unet_resnet50_full",
+    "deeplabv3_resnet50_full",
+    "yolo11m_seg_full",
 )
+SIX_MODEL_KEYS = REPRESENTATIVE_MODEL_KEYS
 
 
 class SuiteSkipped(Exception):
@@ -320,12 +328,12 @@ class Context:
     def six_model_runs(self) -> list[dict[str, Any]]:
         with_ckpt = [r for r in self.runs if r.get("checkpoint_path")]
         by_key = {r["experiment_key"]: r for r in with_ckpt}
-        chosen = [by_key[k] for k in SIX_MODEL_KEYS if k in by_key]
+        chosen = [by_key[k] for k in REPRESENTATIVE_MODEL_KEYS if k in by_key]
         if len(chosen) < 6:
             for r in with_ckpt:
                 if r not in chosen and len(chosen) < 6:
                     chosen.append(r)
-        return chosen[:6]
+        return chosen[: len(REPRESENTATIVE_MODEL_KEYS)]
 
     def anchors(self) -> dict[str, Any]:
         if self._anchors is None:
@@ -630,7 +638,9 @@ def suite11(ctx: Context) -> list[Path]:
         raise SuiteSkipped("no best.pth/anchor images for XAI and no history.csv for dynamics")
     six_labels = {r["label"] for r in runs}
     dyn = {k: v for k, v in histories.items() if not six_labels or k in six_labels} or histories
-    return [plot_suite11_six_model_xai_and_dynamics(rows, dyn, _out(ctx, 11), dpi=ctx.args.dpi)]
+    return [plot_suite11_six_model_xai_and_dynamics(
+        rows, dyn, _out(ctx, 11), max_models=max(6, len(runs)), dpi=ctx.args.dpi
+    )]
 
 
 SUITES: dict[int, Callable[[Context], list[Path]]] = {

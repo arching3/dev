@@ -97,4 +97,4 @@
 - **CVMAIN**: `3 ViT-Full` → `9 ViT-384` (공통 기준선 즉시 확보 + 최장시간 `384px` 전담)
 - **CVSUB1**: `4 VGG16-BN` → `5 ResNet-50` → `6 MLP-Mixer` → `7 Swin-B` (Part 1 비-ViT 3종 + `Swin-B`)
 - **CVSUB2**: `1 ViT-Linear` → `2 ViT-Last4` → `8 DINOv2-B/14` → `10 BBox-Crop 아블레이션` (`data/bboxes.json` 포함; CLI `--bbox-crop-prob 0.5`로 Part 1·2 1위 모델 추가 적용 가능)
-- **Part 5 추가 큐 (유휴 PC에 1개씩 분배, 각 15 epochs)**: `11` (`unet_resnet50_full`), `12` (`deeplabv3_resnet50_full`), `13` (`yolo11m_seg_full`, `pip install ultralytics` 필요)
+- **Part 5 추가 큐 (15 epochs)**: **CVSUB1** `11` (`unet_resnet50_full`) · **CVSUB2** `12` (`deeplabv3_resnet50_full`) · **CVMAIN** `13` (`yolo11m_seg_full`, `pip install ultralytics` 필요)

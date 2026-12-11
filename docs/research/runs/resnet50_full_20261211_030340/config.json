@@ -1,0 +1,65 @@
+{
+  "experiment_key": "resnet50_full",
+  "experiment_title": "resnet50 full",
+  "model_spec": {
+    "arch": "resnet50",
+    "train_blocks": null,
+    "head": "common_head"
+  },
+  "preprocess": {
+    "image_size": 224,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "dataset_id": "a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e",
+  "config": {
+    "epochs": 15,
+    "batch_size": 32,
+    "lr": 3e-05,
+    "lr_scheduler": "warmup_cosine",
+    "warmup_epochs": 1.0,
+    "min_lr": 1e-06,
+    "grad_clip_norm": 1.0,
+    "grad_accum_steps": 1,
+    "bbox_crop_prob": 0.0,
+    "bbox_crop_scale": [
+      1.5,
+      6.0
+    ],
+    "bboxes_path": null,
+    "seed": 123,
+    "num_workers": 4,
+    "max_workers": 4,
+    "image_size": 224,
+    "amp": "auto",
+    "checkpoint_interval_sec": 600,
+    "pretrained": true,
+    "threshold": 0.5,
+    "data_dir": "C:\\Users\\User\\dev\\data",
+    "manifest_path": null,
+    "runs_dir": "C:\\Users\\User\\dev\\runs",
+    "jobs_dir": "C:\\Users\\User\\dev\\jobs",
+    "logs_dir": "C:\\Users\\User\\dev\\logs",
+    "optimizer": "adamw",
+    "optimizer_params": {
+      "weight_decay": 0.01
+    }
+  },
+  "config_hash": "0b418b49a8c72c7eaa0c86e6acd4041d5a7d3ed64df3bc5ea028e92f75a032c1",
+  "train_counts": {
+    "normal": 32074,
+    "pothole": 11991
+  },
+  "val_counts": {
+    "normal": 6873,
+    "pothole": 2570
+  }
+}
