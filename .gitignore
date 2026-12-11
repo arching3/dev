@@ -45,8 +45,6 @@ Thumbs.db
 # watchdog legacy outputs
 .watchdog/
 
-# Web demo dependencies, build output and local demo images
+# Web demo dependencies and build output (images/ is tracked as external OOD evaluation set)
 web/node_modules/
 web/dist/
-images/*
-!images/.gitkeep
