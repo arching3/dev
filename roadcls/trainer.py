@@ -481,7 +481,15 @@ def train_experiment(
     config_hash = cfg.config_hash()
 
     model = experiment.build_model(cfg).to(target_device)
-    criterion = experiment.criterion().to(target_device)
+    try:
+        criterion = experiment.criterion(cfg).to(target_device)
+    except TypeError:
+        criterion = experiment.criterion().to(target_device)
+    eval_criterion = (
+        nn.CrossEntropyLoss().to(target_device)
+        if float(getattr(cfg, "label_smoothing", 0.0)) > 0.0
+        else criterion
+    )
     trainable_params_list = [p for p in model.parameters() if p.requires_grad]
     optimizer = cfg.build_optimizer(trainable_params_list)
     scheduler = build_lr_scheduler(optimizer, cfg, math.ceil(len(train_set) / cfg.batch_size))
@@ -494,6 +502,7 @@ def train_experiment(
     last_path = run_dir / "last.pth"
     prev_path = run_dir / "last.prev.pth"
     best_path = run_dir / "best.pth"
+    best_valloss_path = run_dir / "best_valloss.pth"
     history_path = run_dir / "history.csv"
 
     recovered_from_prev = False
@@ -503,6 +512,8 @@ def train_experiment(
     best_epoch: int | None = None
     best_val_f1: float | None = None
     best_val_loss: float | None = None
+    best_valloss_epoch: int | None = None
+    min_val_loss: float | None = None
     train_loss_sum = 0.0
     train_correct = 0
     train_count = 0
@@ -533,6 +544,8 @@ def train_experiment(
         best_epoch = ckpt.get("best_epoch")
         best_val_f1 = ckpt.get("best_val_f1")
         best_val_loss = ckpt.get("best_val_loss")
+        best_valloss_epoch = ckpt.get("best_valloss_epoch")
+        min_val_loss = ckpt.get("min_val_loss")
         start_epoch = int(ckpt.get("epoch", 1))
         next_batch_idx = int(ckpt.get("next_batch_idx", 0))
 
@@ -595,6 +608,8 @@ def train_experiment(
             "best_epoch": best_epoch,
             "best_val_f1": best_val_f1,
             "best_val_loss": best_val_loss,
+            "best_valloss_epoch": best_valloss_epoch,
+            "min_val_loss": min_val_loss,
             "epoch_accumulators": dict(accumulators),
             "rng_state": capture_rng_state(),
             "bbox_cropper_rng_state": cropper.rng.getstate() if cropper is not None else None,
@@ -766,7 +781,7 @@ def train_experiment(
             target_device,
             threshold=threshold,
             max_misclassified=0,
-            criterion=criterion,
+            criterion=eval_criterion,
         )
         val_elapsed = time.perf_counter() - val_started
 
@@ -787,6 +802,24 @@ def train_experiment(
             best_val_loss = val_loss
             save_best_checkpoint(
                 best_path,
+                model=model,
+                classes=CLASSES,
+                preprocess=preprocess,
+                model_spec=model_spec,
+                epoch=epoch,
+                val_f1=val_f1,
+                val_loss=val_loss,
+                config_dict=config_dict,
+                dataset_id=dataset_id,
+                experiment_key=experiment.key,
+                threshold=threshold,
+            )
+
+        if min_val_loss is None or val_loss < min_val_loss:
+            best_valloss_epoch = int(epoch)
+            min_val_loss = val_loss
+            save_best_checkpoint(
+                best_valloss_path,
                 model=model,
                 classes=CLASSES,
                 preprocess=preprocess,
@@ -864,7 +897,7 @@ def train_experiment(
     model.to(target_device)
 
     val_outputs = evaluate_model(model, val_set, cfg, target_device, threshold=threshold,
-                                 max_misclassified=0, criterion=criterion, return_outputs=True)
+                                 max_misclassified=0, criterion=eval_criterion, return_outputs=True)
     t_star, val_tuned_metrics = select_threshold_on_val(val_outputs["y_true"], val_outputs["probs_pos"])
     test_set = CombinedRoadDataset(manifest_path, data_dir, "test", transform=test_transform, return_meta=True)
     if len(test_set) == 0:
@@ -879,7 +912,7 @@ def train_experiment(
         target_device,
         threshold=threshold,
         max_misclassified=50,
-        criterion=criterion,
+        criterion=eval_criterion,
         return_outputs=True,
     )
 
@@ -906,6 +939,8 @@ def train_experiment(
         "best_epoch": best_epoch,
         "best_val_f1": best_val_f1,
         "best_val_loss": best_val_loss,
+        "best_valloss_epoch": best_valloss_epoch,
+        "min_val_loss": min_val_loss,
         "threshold": threshold,
         "t_star": t_star,
         "val_tuned_f1": val_tuned_metrics["f1"],

@@ -98,3 +98,26 @@
 - **CVSUB1**: `4 VGG16-BN` → `5 ResNet-50` → `6 MLP-Mixer` → `7 Swin-B` (Part 1 비-ViT 3종 + `Swin-B`)
 - **CVSUB2**: `1 ViT-Linear` → `2 ViT-Last4` → `8 DINOv2-B/14` → `10 BBox-Crop 아블레이션` (`data/bboxes.json` 포함; CLI `--bbox-crop-prob 0.5`로 Part 1·2 1위 모델 추가 적용 가능)
 - **Part 5 추가 큐 (15 epochs)**: **CVSUB1** `11` (`unet_resnet50_full`) · **CVSUB2** `12` (`deeplabv3_resnet50_full`) · **CVMAIN** `13` (`yolo11m_seg_full`, `pip install ultralytics` 필요)
+
+---
+
+## 6. 2차 실험 계획 (Phase 2: 실환경 OOD 일반화 개선, [D12](DECISIONS.md))
+
+1차 13모델 탐색 및 외부 현장 OOD(`images/`, n=93) 평가에서 규명된 3대 실패 원인(① 15에폭 과신/캘리브레이션 시프트, ② 원거리–근접 스케일 시프트, ③ 카메라·우천 질감 과적합)을 해결하기 위해 **상위 3백본(`Swin-B`, `ViT-B/16 384px`, `YOLO11m-seg`)**으로 압축해 **Stage 2A + Stage 2B**를 진행한다. **Stage 2C(외부 근접 데이터 추가·현장 적응)는 기각**하고 `images/` 93장은 완전 미노출 OOD 평가셋으로 동결한다.
+
+### Stage 2A — 무학습 보정 · 추론 최적화 (`scripts/eval_phase2a.py`, 기존 1차 `best.pth`)
+1. **Post-hoc Temperature Scaling**: **DS-02 `val` 로짓만**으로 스칼라 온도 `T` 적합(OOD 누수 0%) → DS-02 Test 및 OOD 93장 `F1`/`ECE` 평가.
+2. **4-View Multi-Scale TTA**: EXIF 보정 후 `원본 + 좌우반전 + 하단 도로 정사각 크롭 + 중앙 0.7× 크롭` 4뷰 추론(`tta_mean` / `tta_hybrid`).
+3. **상보 이종 앙상블**: `Swin-B + ViT-B/16 384px`, `Swin-B + YOLO11m-seg`, `3-Model Ensemble` (Temperature 보정 로짓 평균 & TTA 결합) → `docs/research/phase2a/` 및 `fig13_phase2a_calibration_tta_ensemble.png`.
+
+### Stage 2B — Zero-Shot OOD 강건 재학습 + WiSE-FT (DS-02만 학습, `Exp 14~17`)
+- **공통 레시피 (`A2_ood` + 정규화)**: `RandomResizedCrop(scale=(0.55,1.0), ratio=(0.65,1.5))` + HFlip + Rotation(±10°) + Perspective(0.15) + 강화 ColorJitter(0.35/0.35/0.30/0.05) + Grayscale(0.1) + Autocontrast(0.2) + GaussianBlur(0.25) + RandomErasing(0.2); **`Label Smoothing=0.1`**, **`weight_decay=0.05`**, **`head_dropout=0.2`**, `15 epochs`, `lr=3e-5`, `1ep Warmup + Cosine`, `best.pth`(최고 `val_f1`) + **`best_valloss.pth`(최저 비스무딩 `val_loss`)** 이중 저장.
+
+| Exp | Key | 백본 | 해상도 / 배치 | BBox 혼합 크롭 | PC 배치 |
+| :---: | --- | --- | :---: | --- | :---: |
+| **14** | `swin_base_ood_aug` | `Swin-B` | `224` / `32` | 없음 (`p=0.0`, 순수 `A2_ood`+정규화 대조군) | `CVSUB1` |
+| **15** | `swin_base_ood_full` | `Swin-B` | `224` / `32` | `p=0.25`, `scale=(2.0, 6.0)` | `CVMAIN` |
+| **16** | `vit_b16_384_ood_full` | `ViT-B/16` | `384` / `16×2` | `p=0.25`, `scale=(2.0, 6.0)` | `CVMAIN` |
+| **17** | `yolo11m_seg_ood_full` | `YOLO11m-seg` | `224` / `32` | `p=0.25`, `scale=(2.0, 6.0)` | `CVSUB2` |
+
+- **사후 WiSE-FT (`scripts/eval_wise_ft.py`)**: 사전학습 백본과 파인튜닝 백본 선형 보간 `α ∈ {0.3, 0.5, 0.7, 0.85, 1.0}` (`CommonHead`는 파인튜닝 가중치 유지) + `best_valloss.pth` 동시 평가 → `docs/research/phase2b/` 및 `fig14_wise_ft_pareto.png`.

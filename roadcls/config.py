@@ -76,6 +76,7 @@ class Config:
     bbox_crop_prob: float = 0.0
     bbox_crop_scale: tuple[float, float] = (1.5, 6.0)
     bboxes_path: Path | None = None
+    label_smoothing: float = 0.0
     seed: int = 123
     num_workers: int = 4
     max_workers: int = 4
@@ -95,13 +96,18 @@ class Config:
     def __post_init__(self) -> None:
         if self.lr_scheduler not in ("warmup_cosine", "cosine", "none"):
             raise ValueError("lr_scheduler must be warmup_cosine, cosine, or none")
-        for name in ("warmup_epochs", "min_lr", "bbox_crop_prob", "grad_clip_norm"):
+        for name in ("warmup_epochs", "min_lr", "bbox_crop_prob", "grad_clip_norm", "label_smoothing"):
             value = getattr(self, name)
             if name == "grad_clip_norm" and value is None:
                 continue
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
                 raise ValueError(f"{name} must be finite")
-            if value < 0 or (name == "grad_clip_norm" and value == 0) or (name == "bbox_crop_prob" and value > 1):
+            if (
+                value < 0
+                or (name == "grad_clip_norm" and value == 0)
+                or (name == "bbox_crop_prob" and value > 1)
+                or (name == "label_smoothing" and value >= 1)
+            ):
                 raise ValueError(f"Invalid {name}: {value!r}")
             object.__setattr__(self, name, float(value))
         if not _is_int(self.grad_accum_steps) or self.grad_accum_steps < 1:
@@ -230,6 +236,7 @@ class Config:
             "bbox_crop_prob": self.bbox_crop_prob,
             "bbox_crop_scale": list(self.bbox_crop_scale),
             "bboxes_path": str(self.bboxes_path) if self.bboxes_path is not None else None,
+            "label_smoothing": float(self.label_smoothing),
             "seed": int(self.seed),
             "num_workers": int(self.num_workers),
             "max_workers": int(self.max_workers),
@@ -265,6 +272,8 @@ class Config:
             "lr_scheduler", "warmup_epochs", "min_lr", "grad_clip_norm",
             "grad_accum_steps", "bbox_crop_prob", "bbox_crop_scale",
         )})
+        if float(self.label_smoothing) > 0.0:
+            payload["label_smoothing"] = float(self.label_smoothing)
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 

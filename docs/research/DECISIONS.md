@@ -92,3 +92,12 @@
   1. **`Exp 11` (`unet_resnet50_full`)**: `ResNet-50(IMAGENET1K_V2)` Encoder + 4-stage Skip Decoder → 세그멘테이션 `1×1 Conv` 제거 → `GAP(128)` → `CommonHead` (`Exp 5 ResNet-50`과 동일 사전학습 가중치로 순수 U-Net 디코더·스킵 연결 효과 통제 비교).
   2. **`Exp 12` (`deeplabv3_resnet50_full`)**: `torchvision` COCO-Seg 사전학습 `DeepLabV3-ResNet50` Backbone + ASPP → `1×1 Conv` 제거 → `GAP(256)` → `CommonHead` (`44,065 % 32 == 1` 말미 배치용 `ASPPPooling` BN eval 가드 포함).
   3. **`Exp 13` (`yolo11m_seg_full`)**: `ultralytics` COCO Instance Segmentation 사전학습 `yolo11m-seg.pt` Backbone + FPN/PANet Neck → `Segment` 헤드 제거 → `P3/P4/P5` 3스케일 `GAP` 결합 → `CommonHead` (`[0, 1]` 정규화 매칭).
+
+## D12 (2026-12-12): 2차 실험(Phase 2: 실환경 OOD 일반화 개선) 범위 확정 — 상위 3백본 · Stage 2A + 2B
+
+- **배경**: 1차 13모델 탐색 및 외부 현장 OOD 평가(`images/`, n=93) 결과, 내부분포(DS-02) 최고 `0.8527` 대비 고정 `t=0.5` OOD 최고 `0.6747`(캠퍼스 우천 도로 최고 `0.500`)로 유의미한 도메인 갭이 확인되었으며, 원인이 ① 15에폭 과신/캘리브레이션 시프트, ② 원거리–근접 스케일 시프트, ③ 카메라·우천 질감 과적합 3축으로 규명됨([EXPERIMENT_LOG.md](EXPERIMENT_LOG.md)).
+- **결정**:
+  1. **대상 백본 3종 압축**: 1차 탐색 상위 3종 — **`Swin-B`**(DS-02 1위·OOD ROC-AUC 1위), **`ViT-B/16 384px`**(고정 `t=0.5` OOD 1위·DS-02 2위), **`YOLO11m-seg`**(효율 파레토 1위·캠퍼스 F1 1위)만 2차 실험 대상으로 선별.
+  2. **Stage 2A (무학습 보정·추론 최적화)**: DS-02 Val 기반 **Temperature Scaling**, **Multi-Scale TTA**, **상보 앙상블**(`Swin-B + ViT-384` / `Swin-B + YOLO11m-seg`)을 먼저 검증.
+  3. **Stage 2B (Zero-Shot OOD 강건 학습 + WiSE-FT)**: **DS-02만 사용해 학습**하며 ① 혼합 멀티스케일 크롭(`p_bbox_crop` + 다양한 종횡비 `RandomResizedCrop`), ② 도메인 무작위화 증강(`ColorJitter`/블러/기울기·원근/`RandomErasing`) + `Label Smoothing`, ③ 사전학습 보존(`WiSE-FT` 가중치 보간 / LLRD)을 검증.
+  4. **Stage 2C 기각 및 평가셋 동결**: 외부 근접 데이터 추가·현장 소량 적응(Stage 2C)은 기각하고, `images/` 93장은 2차에서도 학습에 일절 사용하지 않는 **완전 미노출 Zero-Shot OOD 벤치마크**로 동결.

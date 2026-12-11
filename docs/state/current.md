@@ -11,28 +11,25 @@
 - **Stage 2 기준 데이터셋(DS-02) 확정 및 번들 생성 완료**: 총 62,951장 (`train` 44,065 / `val` 9,443 / `test` 9,443; AIHub 28,242 [44.9%] + RDD2022 34,709 [55.1%]), `dataset_id=a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e`, 번들 `roadcls_stage2.tar` (5.45 GB, 62,954파일).
 - 파일럿 1에폭 ViT-B/16 Linear Probe 검증 완료(전체 F1 `0.6397`, RDD2022 F1 `0.6437`, AIHub F1 `0.6047` / Normal FPR `76.1%`).
 - Doc Memory 기반 로컬 문서·연구 관리 체계(`scripts/*.cjs`, `scripts/record_run.py`, `docs/research/`) 설치 완료.
-- **본 연구 설계 전체 확정 완료 ([D03~D08](../research/DECISIONS.md), [EXPERIMENT_PLAN.md](../research/EXPERIMENT_PLAN.md))**:
-  - 전 모델 pretrained, 10개 실험(Part 1 4대 아키텍처 / Part 2 Swin-B·DINOv2-B/14 / Part 3 ViT 전이범위·384px / Part 4 온라인 대칭 BBox 1.5~6× 크롭 `M1`+`E1`).
-  - 학습: `15 epochs`, **`1ep Linear Warmup + Cosine Annealing (min 1e-6)`**, **파인튜닝(`Exp 2~10`) 공통 초기 LR `3e-5` 통일**(`Exp 1 Linear Probe`만 `1e-3`), `A1` 안전 증강, `CrossEntropyLoss`, `AdamW(wd=0.01)`, `GradClip 1.0`, 유효 배치 `32`, EarlyStopping 미사용.
-  - 평가·시각화: **전체 통합 F1 단일 평가 기준**, 나머지 지표·통계 신뢰도는 측정·시각화 전용; **총 11개 주제별 통합 Subplot + 6모델 전체 XAI**(CNN·비-CNN 공통 공간 시선 및 내부 필터/가중치/어텐션).
-
-- **상세 구현 계획(WS 1~5) 전체 코드 구현 및 로컬 검증 완료 ([IMPLEMENTATION_PLAN.md](../research/IMPLEMENTATION_PLAN.md), [D09](../research/DECISIONS.md))**:
-  - WS 1: `roadcls/bboxes.py`, `scripts/extract_bboxes.py`, `roadcls/data.py` (`CombinedRoadDataset`, `SymmetricBBoxCropper`, `val`/`test` 크롭 차단).
-  - WS 2+3: `requirements.txt`(`timm`), 6 pretrained 백본 + `CommonHead`, `EXPERIMENTS[1..10]`, Warmup+Cosine 스케줄러, `GradClip(1.0)`, `grad_accum_steps`, 체크포인트 재개, `test_predictions.csv` 및 `infer_ms`.
-  - WS 4: `roadcls/metrics.py`(PR-AUC/ROC-AUC/ECE/슬라이스/부트스트랩 95% CI/McNemar), `scripts/record_run.py`, `notebooks/analyze.ipynb`, 신규 테스트 3종.
-  - WS 5: `roadcls/xai.py`(6모델 통합 XAI·`viz_anchors.json`·`extract_embeddings`), `roadcls/viz.py`(11개 주제별 통합 Subplot), `scripts/generate_figures.py`.
-  - 로컬 검증: `.venv` `pytest` **`175 passed, 15 skipped`**(`timm` 미설치 분만 스킵), `roadcls.__all__` 82개 심볼 로드, `py_compile`, `git diff --check` 통과; 연구 PC 전체 검증(`timm` 포함) 통과 완료.
-- **추가 결정 ([D10](../research/DECISIONS.md))**: `roadcls/bundle.py`·`scripts/extract_bboxes.py`·`build.py` 확장(`bboxes.json` 번들 편입, 기존 `.tar` 자동 탐지·해제), `jobs.py logs -f`/`status --watch` 추가, 발표용 학습과정 스크린샷(`logs_images/`) 커밋, 레거시 루트 6개 스크립트 삭제 완료(`U01`~`U03` 해결).
-- **본 실험 13/13 전체 완료 및 경량 결과 적재 완료 ([EXPERIMENT_LOG.md](../research/EXPERIMENT_LOG.md), [results.csv](../research/results.csv))**:
-  - **정확도 1위: `swin_base_full` (Test F1 `0.8527`**, AIHub `0.8765`/FPR `6.7%`, RDD `0.8150`/FPR `4.1%`, `<0.1%` 소형 Recall `73.3%`, `3.44 ms/img`).
-  - **효율 파레토 1위: `yolo11m_seg_full` (Test F1 `0.8214` 4위**, `18.65M`, **전체 최속 `0.90 ms/img`**, `<0.1%` 소형 Recall `73.3%` 공동 1위).
-  - 전체 순위(13종): `swin_base` (`0.8527`) > `vit_b16_384` (`0.8381`) > `vit_b16_full` (`0.8240`) > `yolo11m_seg` (`0.8214`) > `dinov2_vitb14` (`0.8202`) > `deeplabv3_r50` (`0.8093`) > `vit_b16_last4` (`0.7997`) > `resnet50` (`0.7982`) > `unet_r50` (`0.7965`) > `mixer_b16` (`0.7946`) > `vgg16_bn` (`0.7788`) > `vit_bbox_crop` (`0.6994`) > `vit_linear` (`0.6555`).
+- **1차 본 연구 설계·구현 완료 ([D03~D11](../research/DECISIONS.md), [EXPERIMENT_PLAN.md](../research/EXPERIMENT_PLAN.md), [IMPLEMENTATION_PLAN.md](../research/IMPLEMENTATION_PLAN.md))**:
+  - 전 모델 pretrained + `CommonHead`, `15 epochs`, `1ep Warmup + Cosine (min 1e-6)`, 파인튜닝 공통 LR `3e-5` (`Linear Probe`만 `1e-3`), `A1` 증강, `bs=32`, **전체 통합 F1 단일 기준**.
+  - WS 1~5 전체 구현(`CombinedRoadDataset`, `SymmetricBBoxCropper`, 9종 백본·XAI, 11+1종 통합 Subplot, `bboxes.json` 번들 편입, `jobs.py logs -f`, `eval_ood.py`, 레거시 6파일 정리) 및 로컬·연구 PC 테스트 통과.
+- **1차 본 실험 13/13 전체 완료 및 시각화(`fig01`~`fig11`, 9모델 XAI·t-SNE) 생성 완료 ([EXPERIMENT_LOG.md](../research/EXPERIMENT_LOG.md), [results.csv](../research/results.csv))**:
+  - **DS-02 정확도 1위**: `swin_base_full` (**Test F1 `0.8527`**, AIHub `0.8765`/FPR `6.7%`, RDD `0.8150`/FPR `4.1%`, `<0.1%` 소형 Recall `73.3%`, `3.44 ms/img`).
+  - **DS-02 효율 파레토 1위**: `yolo11m_seg_full` (**Test F1 `0.8214` 4위**, `18.65M`, **전체 최속 `0.90 ms/img`**, 소형 Recall `73.3%` 공동 1위).
+- **1차 외부 현장 OOD 평가 완료 (`U04` 종료, `images/` 정제 93장, `ood_summary.csv`, `fig12_ood_evaluation.png`)**:
+  - 구성: 블랙박스 정상 25 + 캠퍼스 우천 스마트폰 28(정상 21 / 포트홀 7) + 웹 포장 포트홀 40 (`normal` 46 / `pothole` 47, Opus 5.5 High 100장 전수 감사 후 비포장 4·모호 7 삭제 + 사용자 확정 7장 반영).
+  - **OOD 고정 `t=0.5` 1위**: `ViT-B/16 384px` (`0.6747`), **2위**: `ViT-B/16 BBox-Crop` (`0.6437`, val `t*` `0.7027` 1위, Δ`-0.056` 최소 — 양방향 스케일 시프트 입증).
+  - **OOD 분리력(ROC/PR-AUC) 1위**: `Swin-B` (ROC `0.812`, PR `0.815`, Oracle `0.7957 @ t=0.0005` — 캘리브레이션 시프트).
+  - **한국 캠퍼스(`school_phone` 28장) 1·2위**: `YOLO11m-seg` (F1 `0.500`, FPR `9.5%`) / `Swin-B` (F1 `0.462`, FPR `14.3%`).
+- **2차 실험 설계 확정 및 코드 구현 완료 ([D12](../research/DECISIONS.md), [EXPERIMENT_PLAN.md](../research/EXPERIMENT_PLAN.md))**:
+  - 상위 3백본(`Swin-B`, `ViT-B/16 384px`, `YOLO11m-seg`) · Stage 2A(`scripts/eval_phase2a.py`: Temp Scaling, 4-View TTA, 이종 앙상블) + Stage 2B(`Exp 14~17`: `A2_ood`, `Mixed-Scale p=0.25`, `Label Smoothing 0.1`, `WD 0.05`, `head_dropout 0.2`, `best_valloss.pth` 이중 저장, `scripts/eval_wise_ft.py`); Stage 2C 기각(`images/` 93장 동결).
 
 ## 다음 작업
 
-0. 웹 시연 앱(`roadcls/demo.py`·`web/`): [웹 시연 안내](../workflows/demo-web.md) 참고; 연구 PC GPU·전체 모델·ngrok 검증 남음.
-1. `CVMAIN`에서 전체 13모델 기준 `scripts/generate_figures.py --suites all` (11개 Subplot + XAI) 일괄 생성.
-2. 직접 촬영 OOD 평가셋(`학교.zip` 64장 + `data.zip/crack` 69장) 라벨 확정 및 OOD 일괄 평가([U04](open-items.md)) → DS-02 vs OOD 비교 후 발표·보고서 최종 마무리.
+1. **`CVMAIN`에서 Stage 2A 즉시 실행**(`scripts/eval_phase2a.py` — 1차 가중치로 Temperature Scaling·TTA·앙상블 ~5분 검증).
+2. **연구 PC 3대에서 Stage 2B(`Exp 14~17`) 병렬 학습** (`CVSUB1` 14, `CVMAIN` 15·16, `CVSUB2` 17) → `eval_ood.py`·`eval_wise_ft.py`·`eval_phase2a.py` 실행 및 기록([U06](open-items.md)).
+3. 웹 시연 앱(`roadcls/demo.py`·`web/`, [demo-web.md](../workflows/demo-web.md)) GPU·ngrok 실기 검증 및 최종 보고서·발표 작성.
 
 ## 미확인·미결정 항목
 

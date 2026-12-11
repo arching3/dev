@@ -3,20 +3,19 @@
   "updated_at": "2026-12-12",
   "timezone": "Asia/Seoul",
   "summary": [
-    "Stage 2 dataset (DS-02) verified (62,951 images: AIHub 28,242 + RDD2022 34,709) and exported to roadcls_stage2.tar (5.45 GB); canonical dataset_id: a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e.",
-    "All 13 production 15-epoch runs recorded in docs/research/results.csv and docs/research/runs/ (total 13 runs + 1 pilot).",
-    "Accuracy #1 on DS-02 Test (9,443 images): swin_base_full F1=0.8527 ([0.8411,0.8631], AIHub 0.8765/FPR 6.7%, RDD 0.8150/FPR 4.1%, <0.1% recall 73.3%, 3.44 ms/img).",
-    "Efficiency Pareto #1: yolo11m_seg_full F1=0.8214 (#4 overall, beats DINOv2, tied #1 <0.1% recall 73.3%, fastest 0.90 ms/img, 18.65M params).",
-    "Ranking (13/13): swin_base (0.8527) > vit_b16_384 (0.8381) > vit_b16_full (0.8240) > yolo11m_seg (0.8214) > dinov2_vitb14 (0.8202) > deeplabv3_r50 (0.8093) > vit_b16_last4 (0.7997) > resnet50 (0.7982) > unet_r50 (0.7965) > mixer_b16 (0.7946) > vgg16_bn (0.7788) > vit_bbox_crop (0.6994) > vit_linear (0.6555).",
-    "React/FastAPI demo app implemented (roadcls/demo.py, web/); research-PC GPU & ngrok verification pending."
+    "Stage 2 dataset (DS-02) verified (62,951 images) and exported to roadcls_stage2.tar (5.45 GB); dataset_id: a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e.",
+    "Phase 1 (13/13 runs) complete + fig01-fig11 (incl. 9-backbone XAI/t-SNE). DS-02 #1: swin_base_full (F1 0.8527); Pareto #1: yolo11m_seg_full (F1 0.8214, 0.90 ms/img, 18.65M).",
+    "External OOD evaluation (images/, n=93 verified paved roads: 25 dashcam + 28 school phone + 40 web pothole) complete (U04 closed, fig12 + ood_summary.csv).",
+    "OOD key findings: fixed t=0.5 #1 ViT-B/16 384px (0.6747), #2 ViT-B/16 BBox-Crop (0.6437, t* 0.7027 #1, delta -0.056); Swin-B #1 ROC-AUC (0.812) & Oracle F1 (0.7957 @ t=0.0005, calibration shift); Korean campus (n=28) #1 YOLO11m-seg (F1 0.500, FPR 9.5%), #2 Swin-B (F1 0.462).",
+    "Phase 2 (D12) designed & implemented: Stage 2A (scripts/eval_phase2a.py: Temp Scaling, 4-View TTA, Ensembles) + Stage 2B (Exp 14-17 on Swin-B/ViT-384/YOLO11m-seg with A2_ood, Mixed-Scale p=0.25, label_smoothing=0.1, best_valloss.pth, scripts/eval_wise_ft.py); Stage 2C rejected."
   ],
   "next": [
-    "On CVMAIN: run scripts/generate_figures.py --suites all for all 13 models (fig01-fig11 + XAI).",
-    "Finalize labels for external OOD set (school 64 + data/crack 69) and run OOD evaluation to compare against DS-02 F1 (U04).",
-    "Complete final report & presentation materials using EXPERIMENT_LOG.md, results.csv, logs_images/, and fig01-fig11."
+    "On CVMAIN: run scripts/eval_phase2a.py on Phase 1 Top-3 checkpoints (Temp Scaling, 4-View TTA, Ensembles).",
+    "Run Stage 2B (Exp 14-17) across 3 PCs (CVSUB1: 14, CVMAIN: 15/16, CVSUB2: 17), then evaluate on DS-02 + OOD (93) + WiSE-FT (U06).",
+    "Verify web demo (roadcls/demo.py, web/) on GPU/ngrok and assemble final report & presentation."
   ],
   "unknowns": [
-    "See docs/state/open-items.md (U04 only; U01-U03 resolved)."
+    "See docs/state/open-items.md (U06 open; U01-U05 resolved)."
   ],
   "sources": {
     "state": "docs/state/current.md",
@@ -28,12 +27,12 @@
     "experiments": "docs/research/EXPERIMENT_LOG.md"
   },
   "source_sha256": {
-    "state": "1803095170c4b8a6973d5e8f7a2f8164ab6617f26c6779f109893fb1da8d9014",
-    "open_items": "d4ee610e0c610331a12e783819fa80a972ac43caa3ea6b1203d4251944643264",
-    "plan": "fa7b7cf6a9b799c340be30582538cb1183a6a3aea2cfbdd6921c42a7650b65e2",
+    "state": "4e40261d1a34ceffe517c9a5c3baa36602091701722239d1442ce14adb795cfa",
+    "open_items": "1603dcd8ace0eb3c0502e2d5f9fe9818e1c1b02e71364aceeccf5ff4a1ecb883",
+    "plan": "20f0186824051685affc614b3fda9b1139154e9a082f4df7d897ef279ab4497c",
     "datasets": "a4814b5c7974c6debc08750deb22e8f5f4e6b7e7f207bd199b997d2a9d3554e3",
-    "decisions": "450442397513bb1727447d6bde20718418ae41e09786f0972f09c277998c0635",
-    "experiments": "a45916fda8854f6562c2d15604e252fbf46c031b0d9e5fde9b225aa434ad9a98",
+    "decisions": "84e0775d90307ee5b15e81ea14b9838918e478fd26a9e268bb4d1fd0543147e7",
+    "experiments": "97b987956e66abcea07b52aacd7deba8c6091320ad5e47f76b879d5f711a1648",
     "impl_plan": "1a4e27a46218e988b064ddf54a5bd7241e563e2bcff9796bd3533fafb642bd2b"
   }
 }

@@ -1,0 +1,24 @@
+{
+  "split": "test",
+  "seed": 123,
+  "anchors": {
+    "pothole_aihub": "images/aihub/V5F_HY_6448_20210126_101049_E_CH1_Seoul_Rain_Frontback_Day_30720.jpg",
+    "pothole_rdd": "images/rdd2022/Japan/Japan_010132.jpg",
+    "pothole_small": "images/aihub/V5F_HY_2217_20201111_084918_E_CH1_Seoul_Sun_Highway_Day_80978.jpg",
+    "pothole_large": "images/rdd2022/India/India_000570.jpg",
+    "normal_manhole": "images/aihub/V4F_HY_9011_20201221_123621_N_CH1_Seoul_Sun_Mainroad_Day_41665.jpg",
+    "normal_filled": "images/aihub/V4F_HY_6899_20210111_094637_N_CH0_Seoul_Sun_Mainroad_Day_70366.jpg",
+    "normal_crack": "images/rdd2022/United_States/United_States_000757.jpg",
+    "normal_plain_rdd": "images/rdd2022/India/India_007370.jpg"
+  },
+  "ordered_paths": [
+    "images/aihub/V5F_HY_6448_20210126_101049_E_CH1_Seoul_Rain_Frontback_Day_30720.jpg",
+    "images/rdd2022/Japan/Japan_010132.jpg",
+    "images/aihub/V5F_HY_2217_20201111_084918_E_CH1_Seoul_Sun_Highway_Day_80978.jpg",
+    "images/rdd2022/India/India_000570.jpg",
+    "images/aihub/V4F_HY_9011_20201221_123621_N_CH1_Seoul_Sun_Mainroad_Day_41665.jpg",
+    "images/aihub/V4F_HY_6899_20210111_094637_N_CH0_Seoul_Sun_Mainroad_Day_70366.jpg",
+    "images/rdd2022/United_States/United_States_000757.jpg",
+    "images/rdd2022/India/India_007370.jpg"
+  ]
+}

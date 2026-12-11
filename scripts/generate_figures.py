@@ -69,6 +69,10 @@ EXPERIMENT_ORDER = (
     "unet_resnet50_full",
     "deeplabv3_resnet50_full",
     "yolo11m_seg_full",
+    "swin_base_ood_aug",
+    "swin_base_ood_full",
+    "vit_b16_384_ood_full",
+    "yolo11m_seg_ood_full",
 )
 # Preferred representative run per distinct architecture for XAI / embedding suites
 # (Part 2: 6 classification backbones + Part 5: 3 segmentation/detection transfers).

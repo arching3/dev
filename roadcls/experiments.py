@@ -48,6 +48,39 @@ def bbox_post_transform(size: int = VIT_IMAGE_SIZE, mean=VIT_MEAN, std=VIT_STD) 
     ])
 
 
+def ood_augment_transform(size: int = VIT_IMAGE_SIZE, mean=VIT_MEAN, std=VIT_STD) -> transforms.Compose:
+    """Phase 2 (D12) domain-randomization augmentation for zero-shot OOD generalization."""
+    return transforms.Compose([
+        transforms.RandomResizedCrop(size, scale=(0.55, 1.0), ratio=(0.65, 1.50)),
+        transforms.RandomHorizontalFlip(p=0.5),
+        transforms.RandomApply([transforms.RandomRotation(degrees=10)], p=0.4),
+        transforms.RandomPerspective(distortion_scale=0.15, p=0.25),
+        transforms.ColorJitter(brightness=0.35, contrast=0.35, saturation=0.30, hue=0.05),
+        transforms.RandomGrayscale(p=0.10),
+        transforms.RandomAutocontrast(p=0.20),
+        transforms.RandomApply([transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.5))], p=0.25),
+        transforms.ToTensor(),
+        transforms.Normalize(mean, std),
+        transforms.RandomErasing(p=0.20, scale=(0.02, 0.12), ratio=(0.3, 3.3), value=0),
+    ])
+
+
+def ood_bbox_post_transform(size: int = VIT_IMAGE_SIZE, mean=VIT_MEAN, std=VIT_STD) -> transforms.Compose:
+    """Post-BBox-crop domain-randomization transform for Phase 2 mixed-scale training."""
+    return transforms.Compose([
+        transforms.Resize((size, size)),
+        transforms.RandomHorizontalFlip(p=0.5),
+        transforms.RandomApply([transforms.RandomRotation(degrees=10)], p=0.3),
+        transforms.ColorJitter(brightness=0.35, contrast=0.35, saturation=0.30, hue=0.05),
+        transforms.RandomGrayscale(p=0.10),
+        transforms.RandomAutocontrast(p=0.20),
+        transforms.RandomApply([transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.5))], p=0.25),
+        transforms.ToTensor(),
+        transforms.Normalize(mean, std),
+        transforms.RandomErasing(p=0.15, scale=(0.02, 0.10), ratio=(0.3, 3.3), value=0),
+    ])
+
+
 def preprocess_spec(size: int = VIT_IMAGE_SIZE, *, arch: str | None = None, mean=None, std=None) -> dict[str, Any]:
     """Serializable preprocessing specification saved into checkpoints and predictions."""
     default_mean, default_std = get_backbone_norm_stats(arch) if arch is not None else (VIT_MEAN, VIT_STD)
@@ -65,6 +98,8 @@ _TRANSFORM_BUILDERS = {
     "augment": augment_transform,
     "safe_augment": safe_augment_transform,
     "bbox_post": bbox_post_transform,
+    "ood_augment": ood_augment_transform,
+    "ood_bbox_post": ood_bbox_post_transform,
 }
 
 
@@ -120,13 +155,18 @@ class Experiment:
         return {"mean": mean, "std": std}
 
     def get_bbox_post_transform(self, cfg: Config = CONFIG) -> transforms.Compose:
+        if self.train_transform_name == "ood_augment":
+            return ood_bbox_post_transform(cfg.image_size, **self._norm_kwargs())
         return bbox_post_transform(cfg.image_size, **self._norm_kwargs())
 
     def get_preprocess_spec(self, cfg: Config = CONFIG) -> dict[str, Any]:
         return preprocess_spec(cfg.image_size, **self._norm_kwargs())
 
-    def criterion(self) -> nn.Module:
-        """Return loss criterion (CrossEntropyLoss with mean reduction)."""
+    def criterion(self, cfg: Config | None = None) -> nn.Module:
+        """Return loss criterion (CrossEntropyLoss with optional label smoothing)."""
+        ls = float(getattr(cfg, "label_smoothing", 0.0)) if cfg is not None else 0.0
+        if ls > 0.0:
+            return nn.CrossEntropyLoss(label_smoothing=ls)
         return nn.CrossEntropyLoss()
 
 
@@ -189,3 +229,31 @@ for number, key, arch, blocks, extra in (
                         {"arch": arch, "train_blocks": blocks, "head": "common_head"},
                         train_transform_name="safe_augment",
                         overrides={"lr": 3e-5, "epochs": 15, "batch_size": 32, **extra}))
+
+# Phase 2 (D12): Zero-Shot OOD-robust fine-tuning on Top-3 backbones (Exp 14..17).
+_PHASE2_COMMON: dict[str, Any] = {
+    "lr": 3e-5,
+    "epochs": 15,
+    "batch_size": 32,
+    "label_smoothing": 0.1,
+    "optimizer_params": {"weight_decay": 0.05},
+}
+for number, key, arch, extra in (
+    (14, "swin_base_ood_aug", "swin_base", {"bbox_crop_prob": 0.0}),
+    (15, "swin_base_ood_full", "swin_base", {"bbox_crop_prob": 0.25, "bbox_crop_scale": (2.0, 6.0)}),
+    (
+        16,
+        "vit_b16_384_ood_full",
+        "vit_b16",
+        {"image_size": 384, "batch_size": 16, "grad_accum_steps": 2, "bbox_crop_prob": 0.25, "bbox_crop_scale": (2.0, 6.0)},
+    ),
+    (17, "yolo11m_seg_ood_full", "yolo11m_seg", {"bbox_crop_prob": 0.25, "bbox_crop_scale": (2.0, 6.0)}),
+):
+    register(Experiment(
+        number,
+        key,
+        key.replace("_", " "),
+        {"arch": arch, "train_blocks": None, "head": "common_head", "head_dropout": 0.2},
+        train_transform_name="ood_augment",
+        overrides={**_PHASE2_COMMON, **extra},
+    ))

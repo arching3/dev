@@ -178,16 +178,17 @@ def test_unknown_architecture_rejected():
 # ---------------------------------------------------------------------------
 
 
-def test_registry_has_all_thirteen_experiments():
-    assert sorted(EXPERIMENTS) == list(range(1, 14))
+def test_registry_has_all_seventeen_experiments():
+    assert sorted(EXPERIMENTS) == list(range(1, 18))
     for number, exp in EXPERIMENTS.items():
         assert exp.number == number
-    keys = [EXPERIMENTS[n].key for n in range(1, 14)]
-    assert len(set(keys)) == 13
+    keys = [EXPERIMENTS[n].key for n in range(1, 18)]
+    assert len(set(keys)) == 17
     assert keys == [
         "vit_b16_linear_probe", "vit_b16_last4", "vit_b16_full", "vgg16_bn_full", "resnet50_full",
         "mixer_b16_full", "swin_base_full", "dinov2_vitb14_full", "vit_b16_384", "vit_b16_full_bbox_crop",
         "unet_resnet50_full", "deeplabv3_resnet50_full", "yolo11m_seg_full",
+        "swin_base_ood_aug", "swin_base_ood_full", "vit_b16_384_ood_full", "yolo11m_seg_ood_full",
     ]
 
 
@@ -197,6 +198,7 @@ def test_registry_backbones_and_heads():
         1: "vit_b16", 2: "vit_b16", 3: "vit_b16", 4: "vgg16_bn", 5: "resnet50",
         6: "mixer_b16", 7: "swin_base", 8: "dinov2_vitb14", 9: "vit_b16", 10: "vit_b16",
         11: "unet_resnet50", 12: "deeplabv3_resnet50", 13: "yolo11m_seg",
+        14: "swin_base", 15: "swin_base", 16: "vit_b16", 17: "yolo11m_seg",
     }
     assert EXPERIMENTS[1].model_spec["train_blocks"] == 0
     assert EXPERIMENTS[2].model_spec["train_blocks"] == 4
@@ -204,10 +206,10 @@ def test_registry_backbones_and_heads():
 
 
 def test_registry_learning_rates_and_epochs():
-    for n in range(2, 14):
+    for n in range(2, 18):
         assert EXPERIMENTS[n].config().lr == pytest.approx(3e-5), n
     assert EXPERIMENTS[1].config().lr == pytest.approx(1e-3)
-    for n in range(1, 14):
+    for n in range(1, 18):
         assert EXPERIMENTS[n].config().epochs == 15, n
 
 
