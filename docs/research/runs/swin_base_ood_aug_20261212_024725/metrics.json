@@ -1,0 +1,1693 @@
+{
+  "experiment_key": "swin_base_ood_aug",
+  "run_id": "swin_base_ood_aug_20261212_024725",
+  "dataset_id": "a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e",
+  "config_hash": "968b99304fce5965b3c4a6bc5128ad6fe61289ea022ab5ba731b674cd5525348",
+  "best_epoch": 13,
+  "best_val_f1": 0.860198327824227,
+  "best_val_loss": 0.21740221732168724,
+  "best_valloss_epoch": 6,
+  "min_val_loss": 0.21480264192060256,
+  "threshold": 0.5,
+  "t_star": 0.5,
+  "val_tuned_f1": 0.860198327824227,
+  "trainable_params": 86747322,
+  "total_params": 86747322,
+  "infer_ms_per_img": 3.4349359737319816,
+  "test": {
+    "prob_metrics": {
+      "overall": {
+        "pr_auc": 0.9188543694702743,
+        "roc_auc": 0.967962919244707,
+        "ece": 0.04249814913437412,
+        "reliability_bins": [
+          {
+            "bin_idx": 0,
+            "lower": 0.0,
+            "upper": 0.06666666666666667,
+            "count": 5734,
+            "avg_confidence": 0.048203319693806077,
+            "avg_accuracy": 0.013603069410533658,
+            "gap": 0.03460025028327242
+          },
+          {
+            "bin_idx": 1,
+            "lower": 0.06666666666666667,
+            "upper": 0.13333333333333333,
+            "count": 679,
+            "avg_confidence": 0.08962379063483718,
+            "avg_accuracy": 0.15758468335787923,
+            "gap": 0.06796089272304205
+          },
+          {
+            "bin_idx": 2,
+            "lower": 0.13333333333333333,
+            "upper": 0.2,
+            "count": 181,
+            "avg_confidence": 0.1650094096831854,
+            "avg_accuracy": 0.2541436464088398,
+            "gap": 0.0891342367256544
+          },
+          {
+            "bin_idx": 3,
+            "lower": 0.2,
+            "upper": 0.26666666666666666,
+            "count": 91,
+            "avg_confidence": 0.2295185447066695,
+            "avg_accuracy": 0.32967032967032966,
+            "gap": 0.10015178496366017
+          },
+          {
+            "bin_idx": 4,
+            "lower": 0.26666666666666666,
+            "upper": 0.3333333333333333,
+            "count": 92,
+            "avg_confidence": 0.29943794174038846,
+            "avg_accuracy": 0.4782608695652174,
+            "gap": 0.17882292782482895
+          },
+          {
+            "bin_idx": 5,
+            "lower": 0.3333333333333333,
+            "upper": 0.4,
+            "count": 57,
+            "avg_confidence": 0.368354025117138,
+            "avg_accuracy": 0.543859649122807,
+            "gap": 0.17550562400566905
+          },
+          {
+            "bin_idx": 6,
+            "lower": 0.4,
+            "upper": 0.4666666666666667,
+            "count": 51,
+            "avg_confidence": 0.43167797724405926,
+            "avg_accuracy": 0.49019607843137253,
+            "gap": 0.058518101187313265
+          },
+          {
+            "bin_idx": 7,
+            "lower": 0.4666666666666667,
+            "upper": 0.5333333333333333,
+            "count": 62,
+            "avg_confidence": 0.49656460025618154,
+            "avg_accuracy": 0.3709677419354839,
+            "gap": 0.12559685832069767
+          },
+          {
+            "bin_idx": 8,
+            "lower": 0.5333333333333333,
+            "upper": 0.6,
+            "count": 52,
+            "avg_confidence": 0.5646764464103259,
+            "avg_accuracy": 0.5384615384615384,
+            "gap": 0.026214907948787447
+          },
+          {
+            "bin_idx": 9,
+            "lower": 0.6,
+            "upper": 0.6666666666666666,
+            "count": 63,
+            "avg_confidence": 0.6328223234131223,
+            "avg_accuracy": 0.47619047619047616,
+            "gap": 0.15663184722264611
+          },
+          {
+            "bin_idx": 10,
+            "lower": 0.6666666666666666,
+            "upper": 0.7333333333333333,
+            "count": 55,
+            "avg_confidence": 0.7006485223770141,
+            "avg_accuracy": 0.5636363636363636,
+            "gap": 0.13701215874065054
+          },
+          {
+            "bin_idx": 11,
+            "lower": 0.7333333333333333,
+            "upper": 0.8,
+            "count": 104,
+            "avg_confidence": 0.7653526107852275,
+            "avg_accuracy": 0.6153846153846154,
+            "gap": 0.14996799540061212
+          },
+          {
+            "bin_idx": 12,
+            "lower": 0.8,
+            "upper": 0.8666666666666667,
+            "count": 161,
+            "avg_confidence": 0.8349885377824676,
+            "avg_accuracy": 0.7204968944099379,
+            "gap": 0.1144916433725297
+          },
+          {
+            "bin_idx": 13,
+            "lower": 0.8666666666666667,
+            "upper": 0.9333333333333333,
+            "count": 575,
+            "avg_confidence": 0.9105092156451682,
+            "avg_accuracy": 0.8573913043478261,
+            "gap": 0.05311791129734211
+          },
+          {
+            "bin_idx": 14,
+            "lower": 0.9333333333333333,
+            "upper": 1.0,
+            "count": 1486,
+            "avg_confidence": 0.9509061924702066,
+            "avg_accuracy": 0.9582772543741588,
+            "gap": 0.007371061903952203
+          }
+        ],
+        "count": 9443,
+        "warnings": []
+      },
+      "by_source": {
+        "aihub": {
+          "pr_auc": 0.9435922684585758,
+          "roc_auc": 0.9696010813342599,
+          "ece": 0.04535113111783849,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 2192,
+              "avg_confidence": 0.04970193616485046,
+              "avg_accuracy": 0.017791970802919707,
+              "gap": 0.031909965361930755
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 328,
+              "avg_confidence": 0.088799837227093,
+              "avg_accuracy": 0.18292682926829268,
+              "gap": 0.09412699204119968
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 70,
+              "avg_confidence": 0.1661359891295433,
+              "avg_accuracy": 0.35714285714285715,
+              "gap": 0.19100686801331385
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 40,
+              "avg_confidence": 0.22962555661797523,
+              "avg_accuracy": 0.525,
+              "gap": 0.2953744433820248
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 32,
+              "avg_confidence": 0.30357429198920727,
+              "avg_accuracy": 0.65625,
+              "gap": 0.35267570801079273
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 28,
+              "avg_confidence": 0.3650392198136875,
+              "avg_accuracy": 0.6428571428571429,
+              "gap": 0.27781792304345543
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 27,
+              "avg_confidence": 0.43518350632102404,
+              "avg_accuracy": 0.5925925925925926,
+              "gap": 0.15740908627156852
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 20,
+              "avg_confidence": 0.4924414873123169,
+              "avg_accuracy": 0.5,
+              "gap": 0.007558512687683094
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 24,
+              "avg_confidence": 0.5638009632627169,
+              "avg_accuracy": 0.5416666666666666,
+              "gap": 0.022134296596050262
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 33,
+              "avg_confidence": 0.6302496917320021,
+              "avg_accuracy": 0.696969696969697,
+              "gap": 0.06672000523769495
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 26,
+              "avg_confidence": 0.697390609062635,
+              "avg_accuracy": 0.46153846153846156,
+              "gap": 0.23585214752417338
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 49,
+              "avg_confidence": 0.7629372258575595,
+              "avg_accuracy": 0.7142857142857143,
+              "gap": 0.04865151157184522
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 90,
+              "avg_confidence": 0.835854752196206,
+              "avg_accuracy": 0.7666666666666667,
+              "gap": 0.06918808552953926
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 350,
+              "avg_confidence": 0.9101446419102805,
+              "avg_accuracy": 0.8914285714285715,
+              "gap": 0.01871607048170909
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 927,
+              "avg_confidence": 0.9497203022530936,
+              "avg_accuracy": 0.9697950377562028,
+              "gap": 0.02007473550310923
+            }
+          ],
+          "count": 4236,
+          "warnings": []
+        },
+        "rdd2022": {
+          "pr_auc": 0.8809902921510475,
+          "roc_auc": 0.963851769083974,
+          "ece": 0.04554519498806975,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 3542,
+              "avg_confidence": 0.04727588680150531,
+              "avg_accuracy": 0.01101072840203275,
+              "gap": 0.03626515839947256
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 351,
+              "avg_confidence": 0.09039375279364083,
+              "avg_accuracy": 0.1339031339031339,
+              "gap": 0.04350938110949308
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 111,
+              "avg_confidence": 0.1642989541764732,
+              "avg_accuracy": 0.1891891891891892,
+              "gap": 0.024890235012716005
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 51,
+              "avg_confidence": 0.22943461379584143,
+              "avg_accuracy": 0.17647058823529413,
+              "gap": 0.0529640255605473
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 60,
+              "avg_confidence": 0.29723188827435176,
+              "avg_accuracy": 0.38333333333333336,
+              "gap": 0.0861014450589816
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 29,
+              "avg_confidence": 0.371554526789435,
+              "avg_accuracy": 0.4482758620689655,
+              "gap": 0.07672133527953051
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 24,
+              "avg_confidence": 0.42773425703247386,
+              "avg_accuracy": 0.375,
+              "gap": 0.052734257032473864
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 42,
+              "avg_confidence": 0.4985279873723075,
+              "avg_accuracy": 0.30952380952380953,
+              "gap": 0.189004177848498
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 28,
+              "avg_confidence": 0.5654268605368478,
+              "avg_accuracy": 0.5357142857142857,
+              "gap": 0.029712574822562066
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 30,
+              "avg_confidence": 0.6356522182623545,
+              "avg_accuracy": 0.23333333333333334,
+              "gap": 0.4023188849290212
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 29,
+              "avg_confidence": 0.7035694101761127,
+              "avg_accuracy": 0.6551724137931034,
+              "gap": 0.048396996383009316
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 55,
+              "avg_confidence": 0.7675044991753318,
+              "avg_accuracy": 0.5272727272727272,
+              "gap": 0.24023177190260459
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 71,
+              "avg_confidence": 0.8338905195115318,
+              "avg_accuracy": 0.6619718309859155,
+              "gap": 0.17191868852561631
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 225,
+              "avg_confidence": 0.9110763303438822,
+              "avg_accuracy": 0.8044444444444444,
+              "gap": 0.10663188589943784
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 559,
+              "avg_confidence": 0.9528727760681739,
+              "avg_accuracy": 0.9391771019677997,
+              "gap": 0.0136956741003742
+            }
+          ],
+          "count": 5207,
+          "warnings": []
+        }
+      }
+    },
+    "slices": {
+      "aihub_hard_negatives": {
+        "manhole": {
+          "count": 2318,
+          "fp": 48,
+          "tn": 2270,
+          "fpr": 0.02070750647109577
+        },
+        "filled": {
+          "count": 434,
+          "fp": 94,
+          "tn": 340,
+          "fpr": 0.21658986175115208
+        },
+        "crack": {
+          "count": 568,
+          "fp": 40,
+          "tn": 528,
+          "fpr": 0.07042253521126761
+        }
+      },
+      "pothole_area_bins": {
+        "<0.001": {
+          "count": 270,
+          "tp": 197,
+          "fn": 73,
+          "recall": 0.7296296296296296
+        },
+        "0.001_0.005": {
+          "count": 747,
+          "tp": 605,
+          "fn": 142,
+          "recall": 0.8099062918340026
+        },
+        ">=0.005": {
+          "count": 1553,
+          "tp": 1392,
+          "fn": 161,
+          "recall": 0.8963296844816484
+        }
+      },
+      "pothole_area_quintiles": {
+        "Q1": {
+          "min": 2.7062401699331113e-05,
+          "max": 0.001804030506601388,
+          "count": 514,
+          "tp": 382,
+          "fn": 132,
+          "recall": 0.7431906614785992
+        },
+        "Q2": {
+          "min": 0.0018041516613706728,
+          "max": 0.005108274175417155,
+          "count": 514,
+          "tp": 429,
+          "fn": 85,
+          "recall": 0.8346303501945526
+        },
+        "Q3": {
+          "min": 0.005126178996977808,
+          "max": 0.014150552925810488,
+          "count": 514,
+          "tp": 473,
+          "fn": 41,
+          "recall": 0.9202334630350194
+        },
+        "Q4": {
+          "min": 0.014192422976477452,
+          "max": 0.06067366957961154,
+          "count": 514,
+          "tp": 444,
+          "fn": 70,
+          "recall": 0.8638132295719845
+        },
+        "Q5": {
+          "min": 0.06078316543199999,
+          "max": 0.7660785363770002,
+          "count": 514,
+          "tp": 466,
+          "fn": 48,
+          "recall": 0.9066147859922179
+        }
+      },
+      "pothole_count_bins": {
+        "1": {
+          "count": 1523,
+          "tp": 1244,
+          "fn": 279,
+          "recall": 0.8168089297439265
+        },
+        "2": {
+          "count": 592,
+          "tp": 531,
+          "fn": 61,
+          "recall": 0.8969594594594594
+        },
+        "3+": {
+          "count": 455,
+          "tp": 419,
+          "fn": 36,
+          "recall": 0.9208791208791208
+        }
+      },
+      "aihub_env": {
+        "weather": {
+          "Cloud": {
+            "accuracy": 0.930976430976431,
+            "precision": 0.9166666666666666,
+            "recall": 0.8862559241706162,
+            "f1": 0.9012048192771084,
+            "confusion_matrix": [
+              [
+                366,
+                17
+              ],
+              [
+                24,
+                187
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 594,
+            "class_counts": {
+              "normal": 383,
+              "pothole": 211
+            },
+            "warnings": [],
+            "normal_fpr": 0.044386422976501305
+          },
+          "Fog": {
+            "accuracy": 0.9848484848484849,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "confusion_matrix": [
+              [
+                65,
+                0
+              ],
+              [
+                1,
+                0
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 66,
+            "class_counts": {
+              "normal": 65,
+              "pothole": 1
+            },
+            "warnings": [],
+            "normal_fpr": 0.0
+          },
+          "Rain": {
+            "accuracy": 0.98989898989899,
+            "precision": 0.98989898989899,
+            "recall": 1.0,
+            "f1": 0.9949238578680203,
+            "confusion_matrix": [
+              [
+                0,
+                3
+              ],
+              [
+                0,
+                294
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 297,
+            "class_counts": {
+              "normal": 3,
+              "pothole": 294
+            },
+            "warnings": [],
+            "normal_fpr": 1.0
+          },
+          "Snow": {
+            "accuracy": 0.9193548387096774,
+            "precision": 1.0,
+            "recall": 0.6153846153846154,
+            "f1": 0.761904761904762,
+            "confusion_matrix": [
+              [
+                49,
+                0
+              ],
+              [
+                5,
+                8
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 62,
+            "class_counts": {
+              "normal": 49,
+              "pothole": 13
+            },
+            "warnings": [],
+            "normal_fpr": 0.0
+          },
+          "Sun": {
+            "accuracy": 0.9076779608330743,
+            "precision": 0.8796389167502507,
+            "recall": 0.8320683111954459,
+            "f1": 0.8551925889809848,
+            "confusion_matrix": [
+              [
+                2043,
+                120
+              ],
+              [
+                177,
+                877
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 3217,
+            "class_counts": {
+              "normal": 2163,
+              "pothole": 1054
+            },
+            "warnings": [],
+            "normal_fpr": 0.05547850208044383
+          }
+        },
+        "daytime": {
+          "Day": {
+            "accuracy": 0.9176039119804401,
+            "precision": 0.9066202090592335,
+            "recall": 0.8650265957446809,
+            "f1": 0.8853351480095272,
+            "confusion_matrix": [
+              [
+                2452,
+                134
+              ],
+              [
+                203,
+                1301
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 4090,
+            "class_counts": {
+              "normal": 2586,
+              "pothole": 1504
+            },
+            "warnings": [],
+            "normal_fpr": 0.051817478731631866
+          },
+          "Sunrise": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "confusion_matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                3
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 3,
+            "class_counts": {
+              "normal": 0,
+              "pothole": 3
+            },
+            "warnings": [
+              "Only class 'pothole' present in y_true; missing 'normal'."
+            ],
+            "normal_fpr": null
+          },
+          "Sunset": {
+            "accuracy": 0.9300699300699301,
+            "precision": 0.9117647058823529,
+            "recall": 0.9393939393939394,
+            "f1": 0.9253731343283583,
+            "confusion_matrix": [
+              [
+                71,
+                6
+              ],
+              [
+                4,
+                62
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 143,
+            "class_counts": {
+              "normal": 77,
+              "pothole": 66
+            },
+            "warnings": [],
+            "normal_fpr": 0.07792207792207792
+          }
+        },
+        "road_type": {
+          "Frontback": {
+            "accuracy": 0.939469320066335,
+            "precision": 0.9741219963031423,
+            "recall": 0.8993174061433447,
+            "f1": 0.9352262644188108,
+            "confusion_matrix": [
+              [
+                606,
+                14
+              ],
+              [
+                59,
+                527
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 1206,
+            "class_counts": {
+              "normal": 620,
+              "pothole": 586
+            },
+            "warnings": [],
+            "normal_fpr": 0.02258064516129032
+          },
+          "Highway": {
+            "accuracy": 0.8444444444444444,
+            "precision": 0.9021739130434783,
+            "recall": 0.907103825136612,
+            "f1": 0.904632152588556,
+            "confusion_matrix": [
+              [
+                24,
+                18
+              ],
+              [
+                17,
+                166
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 225,
+            "class_counts": {
+              "normal": 42,
+              "pothole": 183
+            },
+            "warnings": [],
+            "normal_fpr": 0.42857142857142855
+          },
+          "Kidzone": {
+            "accuracy": 0.9230769230769231,
+            "precision": 0.8333333333333334,
+            "recall": 0.625,
+            "f1": 0.7142857142857143,
+            "confusion_matrix": [
+              [
+                43,
+                1
+              ],
+              [
+                3,
+                5
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 52,
+            "class_counts": {
+              "normal": 44,
+              "pothole": 8
+            },
+            "warnings": [],
+            "normal_fpr": 0.022727272727272728
+          },
+          "Mainroad": {
+            "accuracy": 0.9146385760988013,
+            "precision": 0.8619354838709677,
+            "recall": 0.8391959798994975,
+            "f1": 0.8504137492043284,
+            "confusion_matrix": [
+              [
+                1850,
+                107
+              ],
+              [
+                128,
+                668
+              ]
+            ],
+            "classes": [
+              "normal",
+              "pothole"
+            ],
+            "positive": "pothole",
+            "count": 2753,
+            "class_counts": {
+              "normal": 1957,
+              "pothole": 796
+            },
+            "warnings": [],
+            "normal_fpr": 0.054675523760858456
+          }
+        }
+      },
+      "rdd_by_country": {
+        "China_Drone": {
+          "accuracy": 0.9534883720930233,
+          "precision": 0.8936170212765957,
+          "recall": 0.9333333333333333,
+          "f1": 0.9130434782608695,
+          "confusion_matrix": [
+            [
+              244,
+              10
+            ],
+            [
+              6,
+              84
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 344,
+          "class_counts": {
+            "normal": 254,
+            "pothole": 90
+          },
+          "warnings": [],
+          "normal_fpr": 0.03937007874015748
+        },
+        "China_MotorBike": {
+          "accuracy": 0.9963768115942029,
+          "precision": 1.0,
+          "recall": 0.9615384615384616,
+          "f1": 0.9803921568627451,
+          "confusion_matrix": [
+            [
+              250,
+              0
+            ],
+            [
+              1,
+              25
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 276,
+          "class_counts": {
+            "normal": 250,
+            "pothole": 26
+          },
+          "warnings": [],
+          "normal_fpr": 0.0
+        },
+        "Czech": {
+          "accuracy": 1.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "confusion_matrix": [
+            [
+              412,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 412,
+          "class_counts": {
+            "normal": 412,
+            "pothole": 0
+          },
+          "warnings": [
+            "Only class 'normal' present in y_true; missing 'pothole'."
+          ],
+          "normal_fpr": 0.0
+        },
+        "India": {
+          "accuracy": 0.894681960375391,
+          "precision": 0.6296296296296297,
+          "recall": 0.625,
+          "f1": 0.6273062730627306,
+          "confusion_matrix": [
+            [
+              773,
+              50
+            ],
+            [
+              51,
+              85
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 959,
+          "class_counts": {
+            "normal": 823,
+            "pothole": 136
+          },
+          "warnings": [],
+          "normal_fpr": 0.060753341433778855
+        },
+        "Japan": {
+          "accuracy": 0.8240058910162003,
+          "precision": 0.8320209973753281,
+          "recall": 0.851006711409396,
+          "f1": 0.8414067684140677,
+          "confusion_matrix": [
+            [
+              485,
+              128
+            ],
+            [
+              111,
+              634
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 1358,
+          "class_counts": {
+            "normal": 613,
+            "pothole": 745
+          },
+          "warnings": [],
+          "normal_fpr": 0.20880913539967375
+        },
+        "Norway": {
+          "accuracy": 1.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "confusion_matrix": [
+            [
+              1163,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 1163,
+          "class_counts": {
+            "normal": 1163,
+            "pothole": 0
+          },
+          "warnings": [
+            "Only class 'normal' present in y_true; missing 'pothole'."
+          ],
+          "normal_fpr": 0.0
+        },
+        "United_States": {
+          "accuracy": 1.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "confusion_matrix": [
+            [
+              695,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 695,
+          "class_counts": {
+            "normal": 695,
+            "pothole": 0
+          },
+          "warnings": [
+            "Only class 'normal' present in y_true; missing 'pothole'."
+          ],
+          "normal_fpr": 0.0
+        }
+      },
+      "count": 9443
+    },
+    "bootstrap_f1_ci": {
+      "f1": 0.861743912018853,
+      "ci_low": 0.85115486052575,
+      "ci_high": 0.8718871167532781,
+      "alpha": 0.05,
+      "n_boot": 1000,
+      "count": 9443
+    },
+    "tuned_at_t_star": {
+      "overall": {
+        "accuracy": 0.9254474213703272,
+        "precision": 0.8699444885011896,
+        "recall": 0.8536964980544747,
+        "f1": 0.861743912018853,
+        "confusion_matrix": [
+          [
+            6545,
+            328
+          ],
+          [
+            376,
+            2194
+          ]
+        ],
+        "classes": [
+          "normal",
+          "pothole"
+        ],
+        "positive": "pothole",
+        "count": 9443,
+        "class_counts": {
+          "normal": 6873,
+          "pothole": 2570
+        },
+        "warnings": []
+      },
+      "by_source": {
+        "aihub": {
+          "accuracy": 0.9180830972615676,
+          "precision": 0.9070385126162018,
+          "recall": 0.8684043229497775,
+          "f1": 0.8873010717765508,
+          "confusion_matrix": [
+            [
+              2523,
+              140
+            ],
+            [
+              207,
+              1366
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 4236,
+          "class_counts": {
+            "normal": 2663,
+            "pothole": 1573
+          },
+          "warnings": []
+        },
+        "rdd2022": {
+          "accuracy": 0.9314384482427501,
+          "precision": 0.8149606299212598,
+          "recall": 0.8304914744232698,
+          "f1": 0.8226527570789866,
+          "confusion_matrix": [
+            [
+              4022,
+              188
+            ],
+            [
+              169,
+              828
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 5207,
+          "class_counts": {
+            "normal": 4210,
+            "pothole": 997
+          },
+          "warnings": []
+        }
+      },
+      "threshold": 0.5
+    },
+    "overall": {
+      "accuracy": 0.9254474213703272,
+      "precision": 0.8699444885011896,
+      "recall": 0.8536964980544747,
+      "f1": 0.861743912018853,
+      "confusion_matrix": [
+        [
+          6545,
+          328
+        ],
+        [
+          376,
+          2194
+        ]
+      ],
+      "classes": [
+        "normal",
+        "pothole"
+      ],
+      "positive": "pothole",
+      "count": 9443,
+      "class_counts": {
+        "normal": 6873,
+        "pothole": 2570
+      },
+      "warnings": []
+    },
+    "by_source": {
+      "aihub": {
+        "accuracy": 0.9180830972615676,
+        "precision": 0.9070385126162018,
+        "recall": 0.8684043229497775,
+        "f1": 0.8873010717765508,
+        "confusion_matrix": [
+          [
+            2523,
+            140
+          ],
+          [
+            207,
+            1366
+          ]
+        ],
+        "classes": [
+          "normal",
+          "pothole"
+        ],
+        "positive": "pothole",
+        "count": 4236,
+        "class_counts": {
+          "normal": 2663,
+          "pothole": 1573
+        },
+        "warnings": []
+      },
+      "rdd2022": {
+        "accuracy": 0.9314384482427501,
+        "precision": 0.8149606299212598,
+        "recall": 0.8304914744232698,
+        "f1": 0.8226527570789866,
+        "confusion_matrix": [
+          [
+            4022,
+            188
+          ],
+          [
+            169,
+            828
+          ]
+        ],
+        "classes": [
+          "normal",
+          "pothole"
+        ],
+        "positive": "pothole",
+        "count": 5207,
+        "class_counts": {
+          "normal": 4210,
+          "pothole": 997
+        },
+        "warnings": []
+      }
+    },
+    "warnings": [],
+    "loss": 0.2099085440956838,
+    "count": 9443,
+    "misclassified": [
+      {
+        "path": "images/aihub/V2F_HY_8686_20210114_111222_E_CH0_Seoul_Sun_Mainroad_Day_17713.jpg",
+        "source": "aihub",
+        "group": "aihub:V2F_20210114_111222",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.9336731433868408
+      },
+      {
+        "path": "images/rdd2022/India/India_008888.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:India:train:India_008888",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.8267117738723755
+      },
+      {
+        "path": "images/rdd2022/India/India_003090.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:India:train:India_003090",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.09534946084022522
+      },
+      {
+        "path": "images/aihub/V4F_HY_0896_20210129_104137_N_CH1_Seoul_Sun_Mainroad_Day_70408.jpg",
+        "source": "aihub",
+        "group": "aihub:V4F_20210129_104137",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.09235979616641998
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_009331.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:test:Japan_009331",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.942081868648529
+      },
+      {
+        "path": "images/aihub/V2F_HY_9670_20210114_095208_E_CH1_Seoul_Sun_Mainroad_Day_49750.jpg",
+        "source": "aihub",
+        "group": "aihub:V2F_20210114_095208",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.07211220264434814
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_004760.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:test:Japan_004760",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.9213575720787048
+      },
+      {
+        "path": "images/aihub/V3F_HY_0396_20160212_022355_N_CH1_Seoul_Sun_Mainroad_Day_05035.jpg",
+        "source": "aihub",
+        "group": "aihub:V3F_20160212_022355",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.596433162689209
+      },
+      {
+        "path": "images/aihub/V3F_HY_7330_20160212_020215_N_CH1_Seoul_Cloud_Mainroad_Day_09468.jpg",
+        "source": "aihub",
+        "group": "aihub:V3F_20160212_020215",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.13432104885578156
+      },
+      {
+        "path": "images/rdd2022/India/India_003585.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:India:train:India_003585",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.5747528076171875
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_003651.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_003651",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.27727726101875305
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_004184.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_004184",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.7329742908477783
+      },
+      {
+        "path": "images/aihub/V2F_HY_7635_20201102_115716_N_CH0_Seoul_Sun_Frontback_Day_98395.jpg",
+        "source": "aihub",
+        "group": "aihub:V2F_20201102_115716",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.3250918984413147
+      },
+      {
+        "path": "images/aihub/V1F_HY_8323_20210114_101410_N_CH1_Seoul_Sun_Mainroad_Day_30439.jpg",
+        "source": "aihub",
+        "group": "aihub:V1F_20210114_101410",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.06418264657258987
+      },
+      {
+        "path": "images/aihub/V3F_HY_8336_20160212_015730_N_CH1_Seoul_Sun_Mainroad_Day_43598.jpg",
+        "source": "aihub",
+        "group": "aihub:V3F_20160212_015730",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.9626730680465698
+      },
+      {
+        "path": "images/aihub/V4F_HY_7304_20210129_110539_N_CH1_Seoul_Sun_Mainroad_Day_44931.jpg",
+        "source": "aihub",
+        "group": "aihub:V4F_20210129_110539",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.8951566815376282
+      },
+      {
+        "path": "images/aihub/V1F_HY_4188_20160212_015453_E_CH0_Seoul_Sun_Mainroad_Day_60802.jpg",
+        "source": "aihub",
+        "group": "aihub:V1F_20160212_015453",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.06804042309522629
+      },
+      {
+        "path": "images/aihub/V2F_HY_6764_20210114_100610_N_CH0_Seoul_Sun_Mainroad_Day_16124.jpg",
+        "source": "aihub",
+        "group": "aihub:V2F_20210114_100610",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.53946852684021
+      },
+      {
+        "path": "images/rdd2022/India/India_007879.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:India:val:India_007879",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.7327831387519836
+      },
+      {
+        "path": "images/aihub/V2F_HY_9747_20201102_115716_E_CH0_Seoul_Sun_Frontback_Day_33909.jpg",
+        "source": "aihub",
+        "group": "aihub:V2F_20201102_115716",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.15533454716205597
+      },
+      {
+        "path": "images/aihub/V2F_HY_0592_20201103_170848_E_CH0_Seoul_Sun_Highway_Sunset_25157.jpg",
+        "source": "aihub",
+        "group": "aihub:V2F_20201103_170848",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.17078442871570587
+      },
+      {
+        "path": "images/aihub/V2F_HY_1878_20201102_115716_N_CH1_Seoul_Sun_Frontback_Day_41168.jpg",
+        "source": "aihub",
+        "group": "aihub:V2F_20201102_115716",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.29782721400260925
+      },
+      {
+        "path": "images/aihub/V3F_HY_8047_20160212_013212_E_CH0_Seoul_Sun_Mainroad_Day_07175.jpg",
+        "source": "aihub",
+        "group": "aihub:V3F_20160212_013212",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.8606036305427551
+      },
+      {
+        "path": "images/aihub/V3F_HY_9368_20160212_014515_N_CH1_Seoul_Cloud_Mainroad_Day_77448.jpg",
+        "source": "aihub",
+        "group": "aihub:V3F_20160212_014515",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.7612723708152771
+      },
+      {
+        "path": "images/aihub/V2F_HY_5031_20201102_113608_E_CH1_Seoul_Sun_Frontback_Day_20443.jpg",
+        "source": "aihub",
+        "group": "aihub:V2F_20201102_113608",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.05399884283542633
+      },
+      {
+        "path": "images/rdd2022/India/India_005303.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:India:train:India_005303",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.6442251205444336
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_000439.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_000439",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.954647421836853
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_005842.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:test:Japan_005842",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.9284088015556335
+      },
+      {
+        "path": "images/aihub/V5F_HY_6105_20201214_131027_N_CH2_Seoul_Snow_Frontback_Day_11514.jpg",
+        "source": "aihub",
+        "group": "aihub:V5F_20201214_131027",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.06560482829809189
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_011433.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_011433",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.06754669547080994
+      },
+      {
+        "path": "images/aihub/V5F_HY_5523_20210120_093951_N_CH2_Seoul_Sun_Mainroad_Day_05886.jpg",
+        "source": "aihub",
+        "group": "aihub:V5F_20210120_093951",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.9407896995544434
+      },
+      {
+        "path": "images/aihub/V2F_HY_2568_20201102_115716_E_CH0_Seoul_Sun_Frontback_Day_89657.jpg",
+        "source": "aihub",
+        "group": "aihub:V2F_20201102_115716",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.3881540894508362
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_008390.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_008390",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.7786493301391602
+      },
+      {
+        "path": "images/rdd2022/India/India_004816.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:India:val:India_004816",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.4068619906902313
+      },
+      {
+        "path": "images/rdd2022/India/India_007137.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:India:test:India_007137",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.7468782067298889
+      },
+      {
+        "path": "images/aihub/V5F_HY_2520_20210120_105054_N_CH1_Seoul_Sun_Mainroad_Day_37056.jpg",
+        "source": "aihub",
+        "group": "aihub:V5F_20210120_105054",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.8039445281028748
+      },
+      {
+        "path": "images/aihub/V3F_HY_3104_20160212_013331_N_CH1_Seoul_Sun_Mainroad_Day_70012.jpg",
+        "source": "aihub",
+        "group": "aihub:V3F_20160212_013331",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.1108555942773819
+      },
+      {
+        "path": "images/aihub/V4F_HY_6021_20201030_152021_E_CH1_Seoul_Sun_Frontback_Day_83864.jpg",
+        "source": "aihub",
+        "group": "aihub:V4F_20201030_152021",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.16438227891921997
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_007347.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_007347",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.7371581792831421
+      },
+      {
+        "path": "images/aihub/V5F_HY_3831_20210115_145157_N_CH1_Seoul_Sun_Mainroad_Day_60796.jpg",
+        "source": "aihub",
+        "group": "aihub:V5F_20210115_145157",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.34554681181907654
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_009182.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_009182",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.09807932376861572
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_002781.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_002781",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.7579735517501831
+      },
+      {
+        "path": "images/rdd2022/India/India_008190.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:India:train:India_008190",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.637030839920044
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_012523.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:val:Japan_012523",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.07949570566415787
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_006510.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_006510",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.05146276578307152
+      },
+      {
+        "path": "images/aihub/V3F_HY_3745_20160212_014414_E_CH1_Seoul_Sun_Highway_Sunset_90028.jpg",
+        "source": "aihub",
+        "group": "aihub:V3F_20160212_014414",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.9700134992599487
+      },
+      {
+        "path": "images/aihub/V5F_HY_8045_20201215_121543_E_CH1_Seoul_Sun_Mainroad_Day_78814.jpg",
+        "source": "aihub",
+        "group": "aihub:V5F_20201215_121543",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.06325051933526993
+      },
+      {
+        "path": "images/rdd2022/Japan/Japan_005187.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:Japan:train:Japan_005187",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.6793914437294006
+      },
+      {
+        "path": "images/rdd2022/India/India_009076.jpg",
+        "source": "rdd2022",
+        "group": "rdd2022:India:train:India_009076",
+        "true_label": 0,
+        "pred_label": 1,
+        "prob_pothole": 0.9645892381668091
+      },
+      {
+        "path": "images/aihub/V4F_HY_0101_20210129_095617_N_CH1_Seoul_Sun_Mainroad_Day_08426.jpg",
+        "source": "aihub",
+        "group": "aihub:V4F_20210129_095617",
+        "true_label": 1,
+        "pred_label": 0,
+        "prob_pothole": 0.2223622053861618
+      }
+    ]
+  },
+  "history_epochs": 15
+}

@@ -2417,3 +2417,747 @@ yolo11m_seg_full_20261211_191003,yolo11m_seg_full,YOLO11m-seg,portrait_road_crop
 yolo11m_seg_full_20261211_191003,yolo11m_seg_full,YOLO11m-seg,portrait_road_crop,web_pothole_us_010.jpg,web_commons,0,1,0.999763,1,1
 yolo11m_seg_full_20261211_191003,yolo11m_seg_full,YOLO11m-seg,portrait_road_crop,web_pothole_us_022.jpg,web_commons,1,1,0.000616,0,0
 yolo11m_seg_full_20261211_191003,yolo11m_seg_full,YOLO11m-seg,portrait_road_crop,web_pothole_us_025.jpg,web_commons,0,1,0.030183,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1000040254792788.jpg,dashcam_digits,0,0,0.052879,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1027065855939321.jpg,dashcam_digits,0,0,0.892485,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1094631646036976.jpg,dashcam_digits,0,0,0.041941,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,115020771288919.jpg,dashcam_digits,0,0,0.017432,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1185515583058599.jpg,dashcam_digits,0,0,0.045192,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1205416904421768.jpg,dashcam_digits,0,0,0.068422,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1237684010278601.jpg,dashcam_digits,0,0,0.238290,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1315900239461382.jpg,dashcam_digits,0,0,0.068118,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1350033786311538.jpg,dashcam_digits,0,0,0.058993,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1385085025987633.jpg,dashcam_digits,0,0,0.065895,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1441833036575422.jpg,dashcam_digits,0,0,0.054174,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1593405801336432.jpg,dashcam_digits,0,0,0.059091,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1721531808263654.jpg,dashcam_digits,0,0,0.033839,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,183813784148760.jpg,dashcam_digits,0,0,0.051042,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,1939441903077455.jpg,dashcam_digits,0,0,0.058065,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,214609671275282.jpg,dashcam_digits,0,0,0.054249,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,245875861437148.jpg,dashcam_digits,0,0,0.041198,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,275552591464254.jpg,dashcam_digits,0,0,0.041095,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,4005537383052124.jpg,dashcam_digits,0,0,0.050617,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,542339024642471.jpg,dashcam_digits,0,0,0.042630,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,623169180709947.jpg,dashcam_digits,0,0,0.061163,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,668540739161484.jpg,dashcam_digits,0,0,0.178790,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,771772371231245.jpg,dashcam_digits,0,0,0.053708,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,896433724763502.jpg,dashcam_digits,0,0,0.077243,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,997115199220541.jpg,dashcam_digits,0,0,0.041499,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_085436.jpg,school_phone,1,0,0.555009,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_085513.jpg,school_phone,1,0,0.109409,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_085545.jpg,school_phone,1,0,0.049484,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_085648.jpg,school_phone,1,1,0.036389,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_085749.jpg,school_phone,1,1,0.182968,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090041.jpg,school_phone,1,1,0.047040,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090118.jpg,school_phone,1,0,0.034814,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090221.jpg,school_phone,1,1,0.053223,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090233.jpg,school_phone,1,1,0.037216,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090243.jpg,school_phone,1,0,0.529340,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090355.jpg,school_phone,1,0,0.141487,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090448.jpg,school_phone,1,0,0.049009,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090530.jpg,school_phone,1,0,0.030193,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090620.jpg,school_phone,1,0,0.837973,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090653.jpg,school_phone,1,0,0.060218,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_090754.jpg,school_phone,1,0,0.052124,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_113435.jpg,school_phone,1,0,0.302522,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_113449.jpg,school_phone,1,1,0.056045,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_113501.jpg,school_phone,1,0,0.031986,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_113535.jpg,school_phone,1,0,0.063679,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_113639.jpg,school_phone,1,0,0.010663,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_113758.jpg,school_phone,1,0,0.034873,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_113836.jpg,school_phone,1,0,0.061845,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_114017.jpg,school_phone,1,0,0.052888,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_114106.jpg,school_phone,1,1,0.055065,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_114207.jpg,school_phone,1,0,0.066682,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_114436.jpg,school_phone,1,0,0.103326,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,IMG_20261208_114736.jpg,school_phone,1,0,0.159009,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_001.jpg,web_commons,0,1,0.097902,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_003.jpg,web_commons,0,1,0.054729,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_004.jpg,web_commons,0,1,0.938586,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_005.jpg,web_commons,1,1,0.960952,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_006.jpg,web_commons,0,1,0.284811,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_007.jpg,web_commons,1,1,0.889041,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_008.jpg,web_commons,1,1,0.958989,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_010.jpg,web_commons,0,1,0.573850,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_011.jpg,web_commons,1,1,0.034299,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_013.jpg,web_commons,1,1,0.818192,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_016.jpg,web_commons,1,1,0.236586,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_020.jpg,web_commons,1,1,0.810436,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_022.jpg,web_commons,1,1,0.044098,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_030.jpg,web_commons,1,1,0.147695,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_031.jpg,web_commons,1,1,0.027901,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_032.jpg,web_commons,1,1,0.702337,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_033.jpg,web_commons,0,1,0.189515,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_034.jpg,web_commons,0,1,0.910042,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_main_040.jpg,web_commons,0,1,0.945506,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_002.jpg,web_commons,0,1,0.937337,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_003.jpg,web_commons,0,1,0.835398,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_010.jpg,web_commons,0,1,0.242689,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_011.jpg,web_commons,0,1,0.946072,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_013.jpg,web_commons,0,1,0.439014,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_018.jpg,web_commons,0,1,0.707009,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_022.jpg,web_commons,0,1,0.264352,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_026.jpg,web_commons,0,1,0.851293,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_031.jpg,web_commons,0,1,0.067402,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_034.jpg,web_commons,1,1,0.830395,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_035.jpg,web_commons,0,1,0.288127,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_037.jpg,web_commons,1,1,0.896039,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_038.jpg,web_commons,1,1,0.035854,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_039.jpg,web_commons,0,1,0.660706,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_uk_042.jpg,web_commons,0,1,0.614143,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_us_005.jpg,web_commons,0,1,0.878736,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_us_007.jpg,web_commons,0,1,0.982046,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_us_008.jpg,web_commons,0,1,0.917781,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_us_010.jpg,web_commons,0,1,0.799735,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_us_022.jpg,web_commons,1,1,0.728933,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,full_frame,web_pothole_us_025.jpg,web_commons,0,1,0.864596,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1000040254792788.jpg,dashcam_digits,0,0,0.052879,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1027065855939321.jpg,dashcam_digits,0,0,0.892485,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1094631646036976.jpg,dashcam_digits,0,0,0.041941,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,115020771288919.jpg,dashcam_digits,0,0,0.017432,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1185515583058599.jpg,dashcam_digits,0,0,0.045192,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1205416904421768.jpg,dashcam_digits,0,0,0.068422,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1237684010278601.jpg,dashcam_digits,0,0,0.238290,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1315900239461382.jpg,dashcam_digits,0,0,0.068118,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1350033786311538.jpg,dashcam_digits,0,0,0.058993,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1385085025987633.jpg,dashcam_digits,0,0,0.065895,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1441833036575422.jpg,dashcam_digits,0,0,0.054174,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1593405801336432.jpg,dashcam_digits,0,0,0.059091,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1721531808263654.jpg,dashcam_digits,0,0,0.033839,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,183813784148760.jpg,dashcam_digits,0,0,0.051042,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,1939441903077455.jpg,dashcam_digits,0,0,0.058065,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,214609671275282.jpg,dashcam_digits,0,0,0.054249,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,245875861437148.jpg,dashcam_digits,0,0,0.041198,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,275552591464254.jpg,dashcam_digits,0,0,0.041095,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,4005537383052124.jpg,dashcam_digits,0,0,0.050617,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,542339024642471.jpg,dashcam_digits,0,0,0.042630,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,623169180709947.jpg,dashcam_digits,0,0,0.061163,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,668540739161484.jpg,dashcam_digits,0,0,0.178790,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,771772371231245.jpg,dashcam_digits,0,0,0.053708,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,896433724763502.jpg,dashcam_digits,0,0,0.077243,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,997115199220541.jpg,dashcam_digits,0,0,0.041499,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_085436.jpg,school_phone,1,0,0.245691,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_085513.jpg,school_phone,1,0,0.124968,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_085545.jpg,school_phone,1,0,0.054209,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_085648.jpg,school_phone,1,1,0.036060,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_085749.jpg,school_phone,1,1,0.112625,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090041.jpg,school_phone,1,1,0.041470,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090118.jpg,school_phone,1,0,0.029070,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090221.jpg,school_phone,1,1,0.059228,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090233.jpg,school_phone,1,1,0.037869,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090243.jpg,school_phone,1,0,0.340369,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090355.jpg,school_phone,1,0,0.222164,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090448.jpg,school_phone,1,0,0.104667,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090530.jpg,school_phone,1,0,0.083714,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090620.jpg,school_phone,1,0,0.908064,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090653.jpg,school_phone,1,0,0.064909,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_090754.jpg,school_phone,1,0,0.049042,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_113435.jpg,school_phone,1,0,0.284344,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_113449.jpg,school_phone,1,1,0.058086,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_113501.jpg,school_phone,1,0,0.040167,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_113535.jpg,school_phone,1,0,0.355524,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_113639.jpg,school_phone,1,0,0.017412,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_113758.jpg,school_phone,1,0,0.039287,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_113836.jpg,school_phone,1,0,0.052650,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_114017.jpg,school_phone,1,0,0.143593,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_114106.jpg,school_phone,1,1,0.316718,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_114207.jpg,school_phone,1,0,0.055568,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_114436.jpg,school_phone,1,0,0.109642,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,IMG_20261208_114736.jpg,school_phone,1,0,0.171944,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_001.jpg,web_commons,0,1,0.097902,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_003.jpg,web_commons,0,1,0.054729,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_004.jpg,web_commons,0,1,0.938586,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_005.jpg,web_commons,1,1,0.933306,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_006.jpg,web_commons,0,1,0.284811,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_007.jpg,web_commons,1,1,0.306331,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_008.jpg,web_commons,1,1,0.935474,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_010.jpg,web_commons,0,1,0.573850,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_011.jpg,web_commons,1,1,0.052061,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_013.jpg,web_commons,1,1,0.816738,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_016.jpg,web_commons,1,1,0.060116,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_020.jpg,web_commons,1,1,0.660963,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_022.jpg,web_commons,1,1,0.039934,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_030.jpg,web_commons,1,1,0.425648,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_031.jpg,web_commons,1,1,0.055914,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_032.jpg,web_commons,1,1,0.881602,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_033.jpg,web_commons,0,1,0.189515,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_034.jpg,web_commons,0,1,0.910042,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_main_040.jpg,web_commons,0,1,0.945506,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_002.jpg,web_commons,0,1,0.937337,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_003.jpg,web_commons,0,1,0.835398,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_010.jpg,web_commons,0,1,0.242689,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_011.jpg,web_commons,0,1,0.946072,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_013.jpg,web_commons,0,1,0.439014,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_018.jpg,web_commons,0,1,0.707009,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_022.jpg,web_commons,0,1,0.264352,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_026.jpg,web_commons,0,1,0.851293,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_031.jpg,web_commons,0,1,0.067402,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_034.jpg,web_commons,1,1,0.920555,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_035.jpg,web_commons,0,1,0.288127,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_037.jpg,web_commons,1,1,0.904829,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_038.jpg,web_commons,1,1,0.043171,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_039.jpg,web_commons,0,1,0.660706,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_uk_042.jpg,web_commons,0,1,0.614143,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_us_005.jpg,web_commons,0,1,0.878736,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_us_007.jpg,web_commons,0,1,0.982046,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_us_008.jpg,web_commons,0,1,0.917781,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_us_010.jpg,web_commons,0,1,0.799735,1,1
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_us_022.jpg,web_commons,1,1,0.415243,0,0
+swin_base_ood_aug_20261212_024725,swin_base_ood_aug,Swin-B OOD-Aug,portrait_road_crop,web_pothole_us_025.jpg,web_commons,0,1,0.864596,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1000040254792788.jpg,dashcam_digits,0,0,0.040694,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1027065855939321.jpg,dashcam_digits,0,0,0.481310,0,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1094631646036976.jpg,dashcam_digits,0,0,0.022520,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,115020771288919.jpg,dashcam_digits,0,0,0.016317,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1185515583058599.jpg,dashcam_digits,0,0,0.038690,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1205416904421768.jpg,dashcam_digits,0,0,0.062564,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1237684010278601.jpg,dashcam_digits,0,0,0.054855,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1315900239461382.jpg,dashcam_digits,0,0,0.052287,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1350033786311538.jpg,dashcam_digits,0,0,0.046165,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1385085025987633.jpg,dashcam_digits,0,0,0.057500,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1441833036575422.jpg,dashcam_digits,0,0,0.048865,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1593405801336432.jpg,dashcam_digits,0,0,0.060876,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1721531808263654.jpg,dashcam_digits,0,0,0.034653,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,183813784148760.jpg,dashcam_digits,0,0,0.055158,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,1939441903077455.jpg,dashcam_digits,0,0,0.045072,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,214609671275282.jpg,dashcam_digits,0,0,0.041814,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,245875861437148.jpg,dashcam_digits,0,0,0.057500,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,275552591464254.jpg,dashcam_digits,0,0,0.041179,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,4005537383052124.jpg,dashcam_digits,0,0,0.022356,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,542339024642471.jpg,dashcam_digits,0,0,0.044262,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,623169180709947.jpg,dashcam_digits,0,0,0.042275,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,668540739161484.jpg,dashcam_digits,0,0,0.146356,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,771772371231245.jpg,dashcam_digits,0,0,0.056826,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,896433724763502.jpg,dashcam_digits,0,0,0.043347,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,997115199220541.jpg,dashcam_digits,0,0,0.038792,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_085436.jpg,school_phone,1,0,0.118077,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_085513.jpg,school_phone,1,0,0.093166,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_085545.jpg,school_phone,1,0,0.040610,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_085648.jpg,school_phone,1,1,0.043330,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_085749.jpg,school_phone,1,1,0.887434,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090041.jpg,school_phone,1,1,0.034508,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090118.jpg,school_phone,1,0,0.045239,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090221.jpg,school_phone,1,1,0.150054,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090233.jpg,school_phone,1,1,0.042592,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090243.jpg,school_phone,1,0,0.219439,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090355.jpg,school_phone,1,0,0.134299,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090448.jpg,school_phone,1,0,0.042413,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090530.jpg,school_phone,1,0,0.124635,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090620.jpg,school_phone,1,0,0.768232,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090653.jpg,school_phone,1,0,0.070437,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_090754.jpg,school_phone,1,0,0.061913,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_113435.jpg,school_phone,1,0,0.263059,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_113449.jpg,school_phone,1,1,0.069672,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_113501.jpg,school_phone,1,0,0.136384,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_113535.jpg,school_phone,1,0,0.110358,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_113639.jpg,school_phone,1,0,0.162987,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_113758.jpg,school_phone,1,0,0.021944,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_113836.jpg,school_phone,1,0,0.041806,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_114017.jpg,school_phone,1,0,0.116931,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_114106.jpg,school_phone,1,1,0.624109,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_114207.jpg,school_phone,1,0,0.103106,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_114436.jpg,school_phone,1,0,0.036379,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,IMG_20261208_114736.jpg,school_phone,1,0,0.130295,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_001.jpg,web_commons,0,1,0.415689,0,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_003.jpg,web_commons,0,1,0.356326,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_004.jpg,web_commons,0,1,0.937051,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_005.jpg,web_commons,1,1,0.937705,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_006.jpg,web_commons,0,1,0.756234,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_007.jpg,web_commons,1,1,0.868411,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_008.jpg,web_commons,1,1,0.913668,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_010.jpg,web_commons,0,1,0.355628,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_011.jpg,web_commons,1,1,0.090621,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_013.jpg,web_commons,1,1,0.885968,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_016.jpg,web_commons,1,1,0.122984,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_020.jpg,web_commons,1,1,0.322985,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_022.jpg,web_commons,1,1,0.049799,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_030.jpg,web_commons,1,1,0.523014,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_031.jpg,web_commons,1,1,0.169648,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_032.jpg,web_commons,1,1,0.823913,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_033.jpg,web_commons,0,1,0.240360,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_034.jpg,web_commons,0,1,0.676429,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_main_040.jpg,web_commons,0,1,0.517453,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_002.jpg,web_commons,0,1,0.943377,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_003.jpg,web_commons,0,1,0.896195,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_010.jpg,web_commons,0,1,0.749905,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_011.jpg,web_commons,0,1,0.866178,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_013.jpg,web_commons,0,1,0.814290,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_018.jpg,web_commons,0,1,0.440421,0,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_022.jpg,web_commons,0,1,0.636219,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_026.jpg,web_commons,0,1,0.866911,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_031.jpg,web_commons,0,1,0.106537,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_034.jpg,web_commons,1,1,0.689563,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_035.jpg,web_commons,0,1,0.082150,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_037.jpg,web_commons,1,1,0.929781,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_038.jpg,web_commons,1,1,0.129636,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_039.jpg,web_commons,0,1,0.862079,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_uk_042.jpg,web_commons,0,1,0.635750,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_us_005.jpg,web_commons,0,1,0.842403,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_us_007.jpg,web_commons,0,1,0.962074,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_us_008.jpg,web_commons,0,1,0.703252,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_us_010.jpg,web_commons,0,1,0.932128,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_us_022.jpg,web_commons,1,1,0.627617,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,full_frame,web_pothole_us_025.jpg,web_commons,0,1,0.752742,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1000040254792788.jpg,dashcam_digits,0,0,0.040694,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1027065855939321.jpg,dashcam_digits,0,0,0.481310,0,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1094631646036976.jpg,dashcam_digits,0,0,0.022520,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,115020771288919.jpg,dashcam_digits,0,0,0.016317,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1185515583058599.jpg,dashcam_digits,0,0,0.038690,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1205416904421768.jpg,dashcam_digits,0,0,0.062564,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1237684010278601.jpg,dashcam_digits,0,0,0.054855,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1315900239461382.jpg,dashcam_digits,0,0,0.052287,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1350033786311538.jpg,dashcam_digits,0,0,0.046165,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1385085025987633.jpg,dashcam_digits,0,0,0.057500,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1441833036575422.jpg,dashcam_digits,0,0,0.048865,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1593405801336432.jpg,dashcam_digits,0,0,0.060876,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1721531808263654.jpg,dashcam_digits,0,0,0.034653,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,183813784148760.jpg,dashcam_digits,0,0,0.055158,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,1939441903077455.jpg,dashcam_digits,0,0,0.045072,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,214609671275282.jpg,dashcam_digits,0,0,0.041814,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,245875861437148.jpg,dashcam_digits,0,0,0.057500,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,275552591464254.jpg,dashcam_digits,0,0,0.041179,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,4005537383052124.jpg,dashcam_digits,0,0,0.022356,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,542339024642471.jpg,dashcam_digits,0,0,0.044262,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,623169180709947.jpg,dashcam_digits,0,0,0.042275,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,668540739161484.jpg,dashcam_digits,0,0,0.146356,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,771772371231245.jpg,dashcam_digits,0,0,0.056826,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,896433724763502.jpg,dashcam_digits,0,0,0.043347,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,997115199220541.jpg,dashcam_digits,0,0,0.038792,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_085436.jpg,school_phone,1,0,0.174922,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_085513.jpg,school_phone,1,0,0.162935,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_085545.jpg,school_phone,1,0,0.051487,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_085648.jpg,school_phone,1,1,0.034592,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_085749.jpg,school_phone,1,1,0.655967,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090041.jpg,school_phone,1,1,0.048512,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090118.jpg,school_phone,1,0,0.053617,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090221.jpg,school_phone,1,1,0.092740,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090233.jpg,school_phone,1,1,0.048706,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090243.jpg,school_phone,1,0,0.125320,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090355.jpg,school_phone,1,0,0.173937,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090448.jpg,school_phone,1,0,0.052478,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090530.jpg,school_phone,1,0,0.210941,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090620.jpg,school_phone,1,0,0.884017,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090653.jpg,school_phone,1,0,0.143504,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_090754.jpg,school_phone,1,0,0.047089,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_113435.jpg,school_phone,1,0,0.295531,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_113449.jpg,school_phone,1,1,0.104481,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_113501.jpg,school_phone,1,0,0.049725,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_113535.jpg,school_phone,1,0,0.127101,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_113639.jpg,school_phone,1,0,0.078142,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_113758.jpg,school_phone,1,0,0.032195,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_113836.jpg,school_phone,1,0,0.025779,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_114017.jpg,school_phone,1,0,0.171991,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_114106.jpg,school_phone,1,1,0.526433,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_114207.jpg,school_phone,1,0,0.080144,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_114436.jpg,school_phone,1,0,0.048200,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,IMG_20261208_114736.jpg,school_phone,1,0,0.296138,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_001.jpg,web_commons,0,1,0.415689,0,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_003.jpg,web_commons,0,1,0.356326,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_004.jpg,web_commons,0,1,0.937051,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_005.jpg,web_commons,1,1,0.928362,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_006.jpg,web_commons,0,1,0.756234,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_007.jpg,web_commons,1,1,0.616440,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_008.jpg,web_commons,1,1,0.923143,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_010.jpg,web_commons,0,1,0.355628,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_011.jpg,web_commons,1,1,0.187466,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_013.jpg,web_commons,1,1,0.383846,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_016.jpg,web_commons,1,1,0.098965,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_020.jpg,web_commons,1,1,0.243536,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_022.jpg,web_commons,1,1,0.078627,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_030.jpg,web_commons,1,1,0.409014,0,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_031.jpg,web_commons,1,1,0.130817,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_032.jpg,web_commons,1,1,0.864438,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_033.jpg,web_commons,0,1,0.240360,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_034.jpg,web_commons,0,1,0.676429,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_main_040.jpg,web_commons,0,1,0.517453,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_002.jpg,web_commons,0,1,0.943377,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_003.jpg,web_commons,0,1,0.896195,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_010.jpg,web_commons,0,1,0.749905,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_011.jpg,web_commons,0,1,0.866178,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_013.jpg,web_commons,0,1,0.814290,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_018.jpg,web_commons,0,1,0.440421,0,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_022.jpg,web_commons,0,1,0.636219,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_026.jpg,web_commons,0,1,0.866911,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_031.jpg,web_commons,0,1,0.106537,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_034.jpg,web_commons,1,1,0.922984,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_035.jpg,web_commons,0,1,0.082150,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_037.jpg,web_commons,1,1,0.946439,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_038.jpg,web_commons,1,1,0.099811,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_039.jpg,web_commons,0,1,0.862079,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_uk_042.jpg,web_commons,0,1,0.635750,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_us_005.jpg,web_commons,0,1,0.842403,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_us_007.jpg,web_commons,0,1,0.962074,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_us_008.jpg,web_commons,0,1,0.703252,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_us_010.jpg,web_commons,0,1,0.932128,1,1
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_us_022.jpg,web_commons,1,1,0.352298,0,0
+swin_base_ood_full_20261212_025547,swin_base_ood_full,Swin-B OOD-Full,portrait_road_crop,web_pothole_us_025.jpg,web_commons,0,1,0.752742,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1000040254792788.jpg,dashcam_digits,0,0,0.115698,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1027065855939321.jpg,dashcam_digits,0,0,0.830656,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1094631646036976.jpg,dashcam_digits,0,0,0.071319,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,115020771288919.jpg,dashcam_digits,0,0,0.038432,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1185515583058599.jpg,dashcam_digits,0,0,0.047005,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1205416904421768.jpg,dashcam_digits,0,0,0.142738,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1237684010278601.jpg,dashcam_digits,0,0,0.066690,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1315900239461382.jpg,dashcam_digits,0,0,0.028322,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1350033786311538.jpg,dashcam_digits,0,0,0.526998,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1385085025987633.jpg,dashcam_digits,0,0,0.173084,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1441833036575422.jpg,dashcam_digits,0,0,0.039351,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1593405801336432.jpg,dashcam_digits,0,0,0.072407,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1721531808263654.jpg,dashcam_digits,0,0,0.058702,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,183813784148760.jpg,dashcam_digits,0,0,0.260375,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,1939441903077455.jpg,dashcam_digits,0,0,0.066883,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,214609671275282.jpg,dashcam_digits,0,0,0.057005,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,245875861437148.jpg,dashcam_digits,0,0,0.040692,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,275552591464254.jpg,dashcam_digits,0,0,0.038505,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,4005537383052124.jpg,dashcam_digits,0,0,0.122870,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,542339024642471.jpg,dashcam_digits,0,0,0.046682,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,623169180709947.jpg,dashcam_digits,0,0,0.075183,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,668540739161484.jpg,dashcam_digits,0,0,0.015758,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,771772371231245.jpg,dashcam_digits,0,0,0.109069,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,896433724763502.jpg,dashcam_digits,0,0,0.051928,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,997115199220541.jpg,dashcam_digits,0,0,0.734238,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_085436.jpg,school_phone,1,0,0.476491,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_085513.jpg,school_phone,1,0,0.210600,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_085545.jpg,school_phone,1,0,0.060964,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_085648.jpg,school_phone,1,1,0.028123,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_085749.jpg,school_phone,1,1,0.643753,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090041.jpg,school_phone,1,1,0.261063,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090118.jpg,school_phone,1,0,0.087119,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090221.jpg,school_phone,1,1,0.351390,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090233.jpg,school_phone,1,1,0.037568,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090243.jpg,school_phone,1,0,0.510146,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090355.jpg,school_phone,1,0,0.130923,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090448.jpg,school_phone,1,0,0.071467,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090530.jpg,school_phone,1,0,0.038725,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090620.jpg,school_phone,1,0,0.848328,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090653.jpg,school_phone,1,0,0.085489,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_090754.jpg,school_phone,1,0,0.027273,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_113435.jpg,school_phone,1,0,0.147004,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_113449.jpg,school_phone,1,1,0.045829,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_113501.jpg,school_phone,1,0,0.111630,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_113535.jpg,school_phone,1,0,0.061930,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_113639.jpg,school_phone,1,0,0.083684,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_113758.jpg,school_phone,1,0,0.055354,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_113836.jpg,school_phone,1,0,0.041611,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_114017.jpg,school_phone,1,0,0.813217,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_114106.jpg,school_phone,1,1,0.191100,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_114207.jpg,school_phone,1,0,0.052673,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_114436.jpg,school_phone,1,0,0.157823,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,IMG_20261208_114736.jpg,school_phone,1,0,0.691666,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_001.jpg,web_commons,0,1,0.287605,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_003.jpg,web_commons,0,1,0.284590,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_004.jpg,web_commons,0,1,0.907613,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_005.jpg,web_commons,1,1,0.937308,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_006.jpg,web_commons,0,1,0.910961,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_007.jpg,web_commons,1,1,0.696018,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_008.jpg,web_commons,1,1,0.930071,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_010.jpg,web_commons,0,1,0.721859,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_011.jpg,web_commons,1,1,0.174938,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_013.jpg,web_commons,1,1,0.611160,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_016.jpg,web_commons,1,1,0.247396,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_020.jpg,web_commons,1,1,0.701322,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_022.jpg,web_commons,1,1,0.826173,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_030.jpg,web_commons,1,1,0.126920,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_031.jpg,web_commons,1,1,0.903098,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_032.jpg,web_commons,1,1,0.203563,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_033.jpg,web_commons,0,1,0.140387,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_034.jpg,web_commons,0,1,0.874174,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_main_040.jpg,web_commons,0,1,0.906104,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_002.jpg,web_commons,0,1,0.468642,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_003.jpg,web_commons,0,1,0.896387,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_010.jpg,web_commons,0,1,0.064663,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_011.jpg,web_commons,0,1,0.952120,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_013.jpg,web_commons,0,1,0.398835,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_018.jpg,web_commons,0,1,0.932765,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_022.jpg,web_commons,0,1,0.919447,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_026.jpg,web_commons,0,1,0.893488,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_031.jpg,web_commons,0,1,0.145814,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_034.jpg,web_commons,1,1,0.917890,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_035.jpg,web_commons,0,1,0.163533,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_037.jpg,web_commons,1,1,0.905541,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_038.jpg,web_commons,1,1,0.034739,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_039.jpg,web_commons,0,1,0.927228,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_uk_042.jpg,web_commons,0,1,0.871971,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_us_005.jpg,web_commons,0,1,0.785944,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_us_007.jpg,web_commons,0,1,0.934268,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_us_008.jpg,web_commons,0,1,0.899585,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_us_010.jpg,web_commons,0,1,0.880079,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_us_022.jpg,web_commons,1,1,0.764362,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,full_frame,web_pothole_us_025.jpg,web_commons,0,1,0.784256,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1000040254792788.jpg,dashcam_digits,0,0,0.115698,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1027065855939321.jpg,dashcam_digits,0,0,0.830656,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1094631646036976.jpg,dashcam_digits,0,0,0.071319,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,115020771288919.jpg,dashcam_digits,0,0,0.038432,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1185515583058599.jpg,dashcam_digits,0,0,0.047005,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1205416904421768.jpg,dashcam_digits,0,0,0.142738,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1237684010278601.jpg,dashcam_digits,0,0,0.066690,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1315900239461382.jpg,dashcam_digits,0,0,0.028322,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1350033786311538.jpg,dashcam_digits,0,0,0.526998,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1385085025987633.jpg,dashcam_digits,0,0,0.173084,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1441833036575422.jpg,dashcam_digits,0,0,0.039351,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1593405801336432.jpg,dashcam_digits,0,0,0.072407,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1721531808263654.jpg,dashcam_digits,0,0,0.058702,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,183813784148760.jpg,dashcam_digits,0,0,0.260375,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,1939441903077455.jpg,dashcam_digits,0,0,0.066883,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,214609671275282.jpg,dashcam_digits,0,0,0.057005,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,245875861437148.jpg,dashcam_digits,0,0,0.040692,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,275552591464254.jpg,dashcam_digits,0,0,0.038505,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,4005537383052124.jpg,dashcam_digits,0,0,0.122870,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,542339024642471.jpg,dashcam_digits,0,0,0.046682,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,623169180709947.jpg,dashcam_digits,0,0,0.075183,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,668540739161484.jpg,dashcam_digits,0,0,0.015758,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,771772371231245.jpg,dashcam_digits,0,0,0.109069,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,896433724763502.jpg,dashcam_digits,0,0,0.051928,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,997115199220541.jpg,dashcam_digits,0,0,0.734238,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_085436.jpg,school_phone,1,0,0.485886,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_085513.jpg,school_phone,1,0,0.279508,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_085545.jpg,school_phone,1,0,0.053199,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_085648.jpg,school_phone,1,1,0.018328,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_085749.jpg,school_phone,1,1,0.139958,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090041.jpg,school_phone,1,1,0.121983,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090118.jpg,school_phone,1,0,0.117169,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090221.jpg,school_phone,1,1,0.299850,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090233.jpg,school_phone,1,1,0.096989,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090243.jpg,school_phone,1,0,0.313453,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090355.jpg,school_phone,1,0,0.166176,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090448.jpg,school_phone,1,0,0.196312,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090530.jpg,school_phone,1,0,0.049174,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090620.jpg,school_phone,1,0,0.834962,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090653.jpg,school_phone,1,0,0.114553,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_090754.jpg,school_phone,1,0,0.028983,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_113435.jpg,school_phone,1,0,0.050438,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_113449.jpg,school_phone,1,1,0.042881,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_113501.jpg,school_phone,1,0,0.075116,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_113535.jpg,school_phone,1,0,0.058579,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_113639.jpg,school_phone,1,0,0.118032,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_113758.jpg,school_phone,1,0,0.057408,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_113836.jpg,school_phone,1,0,0.043714,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_114017.jpg,school_phone,1,0,0.875651,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_114106.jpg,school_phone,1,1,0.218364,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_114207.jpg,school_phone,1,0,0.089050,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_114436.jpg,school_phone,1,0,0.088306,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,IMG_20261208_114736.jpg,school_phone,1,0,0.676663,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_001.jpg,web_commons,0,1,0.287605,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_003.jpg,web_commons,0,1,0.284590,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_004.jpg,web_commons,0,1,0.907613,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_005.jpg,web_commons,1,1,0.926692,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_006.jpg,web_commons,0,1,0.910961,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_007.jpg,web_commons,1,1,0.346287,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_008.jpg,web_commons,1,1,0.910479,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_010.jpg,web_commons,0,1,0.721859,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_011.jpg,web_commons,1,1,0.339077,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_013.jpg,web_commons,1,1,0.422943,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_016.jpg,web_commons,1,1,0.243232,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_020.jpg,web_commons,1,1,0.456710,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_022.jpg,web_commons,1,1,0.722519,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_030.jpg,web_commons,1,1,0.424640,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_031.jpg,web_commons,1,1,0.090793,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_032.jpg,web_commons,1,1,0.346430,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_033.jpg,web_commons,0,1,0.140387,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_034.jpg,web_commons,0,1,0.874174,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_main_040.jpg,web_commons,0,1,0.906104,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_002.jpg,web_commons,0,1,0.468642,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_003.jpg,web_commons,0,1,0.896387,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_010.jpg,web_commons,0,1,0.064663,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_011.jpg,web_commons,0,1,0.952120,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_013.jpg,web_commons,0,1,0.398835,0,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_018.jpg,web_commons,0,1,0.932765,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_022.jpg,web_commons,0,1,0.919447,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_026.jpg,web_commons,0,1,0.893488,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_031.jpg,web_commons,0,1,0.145814,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_034.jpg,web_commons,1,1,0.901945,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_035.jpg,web_commons,0,1,0.163533,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_037.jpg,web_commons,1,1,0.918140,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_038.jpg,web_commons,1,1,0.029783,0,0
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_039.jpg,web_commons,0,1,0.927228,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_uk_042.jpg,web_commons,0,1,0.871971,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_us_005.jpg,web_commons,0,1,0.785944,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_us_007.jpg,web_commons,0,1,0.934268,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_us_008.jpg,web_commons,0,1,0.899585,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_us_010.jpg,web_commons,0,1,0.880079,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_us_022.jpg,web_commons,1,1,0.750238,1,1
+vit_b16_384_ood_full_20261212_051703,vit_b16_384_ood_full,ViT-B/16 384px OOD,portrait_road_crop,web_pothole_us_025.jpg,web_commons,0,1,0.784256,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1000040254792788.jpg,dashcam_digits,0,0,0.078887,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1027065855939321.jpg,dashcam_digits,0,0,0.895641,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1094631646036976.jpg,dashcam_digits,0,0,0.040994,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,115020771288919.jpg,dashcam_digits,0,0,0.162341,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1185515583058599.jpg,dashcam_digits,0,0,0.073875,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1205416904421768.jpg,dashcam_digits,0,0,0.090378,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1237684010278601.jpg,dashcam_digits,0,0,0.781694,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1315900239461382.jpg,dashcam_digits,0,0,0.141664,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1350033786311538.jpg,dashcam_digits,0,0,0.141246,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1385085025987633.jpg,dashcam_digits,0,0,0.099416,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1441833036575422.jpg,dashcam_digits,0,0,0.078435,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1593405801336432.jpg,dashcam_digits,0,0,0.106320,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1721531808263654.jpg,dashcam_digits,0,0,0.833899,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,183813784148760.jpg,dashcam_digits,0,0,0.081984,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,1939441903077455.jpg,dashcam_digits,0,0,0.083772,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,214609671275282.jpg,dashcam_digits,0,0,0.214657,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,245875861437148.jpg,dashcam_digits,0,0,0.155775,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,275552591464254.jpg,dashcam_digits,0,0,0.080078,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,4005537383052124.jpg,dashcam_digits,0,0,0.068178,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,542339024642471.jpg,dashcam_digits,0,0,0.122597,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,623169180709947.jpg,dashcam_digits,0,0,0.069486,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,668540739161484.jpg,dashcam_digits,0,0,0.073873,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,771772371231245.jpg,dashcam_digits,0,0,0.073545,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,896433724763502.jpg,dashcam_digits,0,0,0.905149,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,997115199220541.jpg,dashcam_digits,0,0,0.793675,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_085436.jpg,school_phone,1,0,0.226519,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_085513.jpg,school_phone,1,0,0.074574,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_085545.jpg,school_phone,1,0,0.061158,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_085648.jpg,school_phone,1,1,0.312822,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_085749.jpg,school_phone,1,1,0.685970,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090041.jpg,school_phone,1,1,0.059703,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090118.jpg,school_phone,1,0,0.055669,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090221.jpg,school_phone,1,1,0.783474,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090233.jpg,school_phone,1,1,0.522282,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090243.jpg,school_phone,1,0,0.768238,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090355.jpg,school_phone,1,0,0.381201,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090448.jpg,school_phone,1,0,0.300756,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090530.jpg,school_phone,1,0,0.102911,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090620.jpg,school_phone,1,0,0.247150,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090653.jpg,school_phone,1,0,0.086114,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_090754.jpg,school_phone,1,0,0.142509,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_113435.jpg,school_phone,1,0,0.431841,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_113449.jpg,school_phone,1,1,0.442721,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_113501.jpg,school_phone,1,0,0.067244,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_113535.jpg,school_phone,1,0,0.175982,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_113639.jpg,school_phone,1,0,0.332647,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_113758.jpg,school_phone,1,0,0.047136,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_113836.jpg,school_phone,1,0,0.672176,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_114017.jpg,school_phone,1,0,0.600182,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_114106.jpg,school_phone,1,1,0.646053,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_114207.jpg,school_phone,1,0,0.488744,0,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_114436.jpg,school_phone,1,0,0.527659,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,IMG_20261208_114736.jpg,school_phone,1,0,0.872741,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_001.jpg,web_commons,0,1,0.152146,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_003.jpg,web_commons,0,1,0.817156,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_004.jpg,web_commons,0,1,0.058870,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_005.jpg,web_commons,1,1,0.713410,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_006.jpg,web_commons,0,1,0.350801,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_007.jpg,web_commons,1,1,0.871413,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_008.jpg,web_commons,1,1,0.780077,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_010.jpg,web_commons,0,1,0.113157,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_011.jpg,web_commons,1,1,0.065004,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_013.jpg,web_commons,1,1,0.051694,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_016.jpg,web_commons,1,1,0.075080,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_020.jpg,web_commons,1,1,0.926161,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_022.jpg,web_commons,1,1,0.059184,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_030.jpg,web_commons,1,1,0.073471,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_031.jpg,web_commons,1,1,0.199989,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_032.jpg,web_commons,1,1,0.099536,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_033.jpg,web_commons,0,1,0.086704,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_034.jpg,web_commons,0,1,0.259178,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_main_040.jpg,web_commons,0,1,0.093689,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_002.jpg,web_commons,0,1,0.651760,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_003.jpg,web_commons,0,1,0.924278,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_010.jpg,web_commons,0,1,0.276256,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_011.jpg,web_commons,0,1,0.066175,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_013.jpg,web_commons,0,1,0.072103,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_018.jpg,web_commons,0,1,0.070105,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_022.jpg,web_commons,0,1,0.309576,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_026.jpg,web_commons,0,1,0.487094,0,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_031.jpg,web_commons,0,1,0.092435,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_034.jpg,web_commons,1,1,0.803952,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_035.jpg,web_commons,0,1,0.081024,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_037.jpg,web_commons,1,1,0.683426,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_038.jpg,web_commons,1,1,0.106659,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_039.jpg,web_commons,0,1,0.168813,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_uk_042.jpg,web_commons,0,1,0.253455,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_us_005.jpg,web_commons,0,1,0.289671,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_us_007.jpg,web_commons,0,1,0.589420,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_us_008.jpg,web_commons,0,1,0.325008,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_us_010.jpg,web_commons,0,1,0.805396,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_us_022.jpg,web_commons,1,1,0.108303,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,full_frame,web_pothole_us_025.jpg,web_commons,0,1,0.916022,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1000040254792788.jpg,dashcam_digits,0,0,0.078887,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1027065855939321.jpg,dashcam_digits,0,0,0.895641,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1094631646036976.jpg,dashcam_digits,0,0,0.040994,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,115020771288919.jpg,dashcam_digits,0,0,0.162341,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1185515583058599.jpg,dashcam_digits,0,0,0.073875,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1205416904421768.jpg,dashcam_digits,0,0,0.090378,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1237684010278601.jpg,dashcam_digits,0,0,0.781694,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1315900239461382.jpg,dashcam_digits,0,0,0.141664,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1350033786311538.jpg,dashcam_digits,0,0,0.141246,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1385085025987633.jpg,dashcam_digits,0,0,0.099416,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1441833036575422.jpg,dashcam_digits,0,0,0.078435,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1593405801336432.jpg,dashcam_digits,0,0,0.106320,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1721531808263654.jpg,dashcam_digits,0,0,0.833899,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,183813784148760.jpg,dashcam_digits,0,0,0.081984,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,1939441903077455.jpg,dashcam_digits,0,0,0.083772,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,214609671275282.jpg,dashcam_digits,0,0,0.214657,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,245875861437148.jpg,dashcam_digits,0,0,0.155775,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,275552591464254.jpg,dashcam_digits,0,0,0.080078,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,4005537383052124.jpg,dashcam_digits,0,0,0.068178,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,542339024642471.jpg,dashcam_digits,0,0,0.122597,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,623169180709947.jpg,dashcam_digits,0,0,0.069486,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,668540739161484.jpg,dashcam_digits,0,0,0.073873,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,771772371231245.jpg,dashcam_digits,0,0,0.073545,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,896433724763502.jpg,dashcam_digits,0,0,0.905149,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,997115199220541.jpg,dashcam_digits,0,0,0.793675,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_085436.jpg,school_phone,1,0,0.105817,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_085513.jpg,school_phone,1,0,0.045256,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_085545.jpg,school_phone,1,0,0.049758,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_085648.jpg,school_phone,1,1,0.261531,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_085749.jpg,school_phone,1,1,0.386307,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090041.jpg,school_phone,1,1,0.058935,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090118.jpg,school_phone,1,0,0.106081,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090221.jpg,school_phone,1,1,0.691570,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090233.jpg,school_phone,1,1,0.551607,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090243.jpg,school_phone,1,0,0.534237,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090355.jpg,school_phone,1,0,0.369136,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090448.jpg,school_phone,1,0,0.110318,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090530.jpg,school_phone,1,0,0.066433,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090620.jpg,school_phone,1,0,0.537815,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090653.jpg,school_phone,1,0,0.095582,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_090754.jpg,school_phone,1,0,0.079472,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_113435.jpg,school_phone,1,0,0.179732,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_113449.jpg,school_phone,1,1,0.656523,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_113501.jpg,school_phone,1,0,0.057202,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_113535.jpg,school_phone,1,0,0.088575,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_113639.jpg,school_phone,1,0,0.457085,0,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_113758.jpg,school_phone,1,0,0.050166,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_113836.jpg,school_phone,1,0,0.471356,0,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_114017.jpg,school_phone,1,0,0.853349,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_114106.jpg,school_phone,1,1,0.747012,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_114207.jpg,school_phone,1,0,0.177352,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_114436.jpg,school_phone,1,0,0.105896,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,IMG_20261208_114736.jpg,school_phone,1,0,0.275919,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_001.jpg,web_commons,0,1,0.152146,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_003.jpg,web_commons,0,1,0.817156,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_004.jpg,web_commons,0,1,0.058870,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_005.jpg,web_commons,1,1,0.338551,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_006.jpg,web_commons,0,1,0.350801,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_007.jpg,web_commons,1,1,0.705673,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_008.jpg,web_commons,1,1,0.623557,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_010.jpg,web_commons,0,1,0.113157,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_011.jpg,web_commons,1,1,0.094325,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_013.jpg,web_commons,1,1,0.054648,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_016.jpg,web_commons,1,1,0.067369,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_020.jpg,web_commons,1,1,0.830254,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_022.jpg,web_commons,1,1,0.055836,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_030.jpg,web_commons,1,1,0.090253,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_031.jpg,web_commons,1,1,0.053881,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_032.jpg,web_commons,1,1,0.053285,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_033.jpg,web_commons,0,1,0.086704,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_034.jpg,web_commons,0,1,0.259178,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_main_040.jpg,web_commons,0,1,0.093689,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_002.jpg,web_commons,0,1,0.651760,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_003.jpg,web_commons,0,1,0.924278,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_010.jpg,web_commons,0,1,0.276256,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_011.jpg,web_commons,0,1,0.066175,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_013.jpg,web_commons,0,1,0.072103,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_018.jpg,web_commons,0,1,0.070105,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_022.jpg,web_commons,0,1,0.309576,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_026.jpg,web_commons,0,1,0.487094,0,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_031.jpg,web_commons,0,1,0.092435,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_034.jpg,web_commons,1,1,0.456721,0,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_035.jpg,web_commons,0,1,0.081024,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_037.jpg,web_commons,1,1,0.275844,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_038.jpg,web_commons,1,1,0.209407,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_039.jpg,web_commons,0,1,0.168813,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_uk_042.jpg,web_commons,0,1,0.253455,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_us_005.jpg,web_commons,0,1,0.289671,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_us_007.jpg,web_commons,0,1,0.589420,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_us_008.jpg,web_commons,0,1,0.325008,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_us_010.jpg,web_commons,0,1,0.805396,1,1
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_us_022.jpg,web_commons,1,1,0.108209,0,0
+yolo11m_seg_ood_full_20261212_024737,yolo11m_seg_ood_full,YOLO11m-seg OOD,portrait_road_crop,web_pothole_us_025.jpg,web_commons,0,1,0.916022,1,1

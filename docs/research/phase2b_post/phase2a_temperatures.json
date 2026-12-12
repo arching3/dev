@@ -1,0 +1,29 @@
+{
+  "swin_base_ood_full": {
+    "run_id": "swin_base_ood_full_20261212_025547",
+    "label": "Swin-B OOD-Full",
+    "temperature": 0.8785313111235268,
+    "val_nll_raw": 0.21506782773925529,
+    "val_nll_calibrated": 0.21216608878169135,
+    "t_star_calibrated": 0.4,
+    "val_f1_calibrated_at_t_star": 0.8576368876080691
+  },
+  "vit_b16_384_ood_full": {
+    "run_id": "vit_b16_384_ood_full_20261212_051703",
+    "label": "ViT-B/16 384px OOD",
+    "temperature": 0.8973897572908505,
+    "val_nll_raw": 0.2208844923078919,
+    "val_nll_calibrated": 0.21882869597139257,
+    "t_star_calibrated": 0.35,
+    "val_f1_calibrated_at_t_star": 0.8506010303377218
+  },
+  "yolo11m_seg_ood_full": {
+    "run_id": "yolo11m_seg_ood_full_20261212_024737",
+    "label": "YOLO11m-seg OOD",
+    "temperature": 0.8140494337018322,
+    "val_nll_raw": 0.23066482678321168,
+    "val_nll_calibrated": 0.22369322218726015,
+    "t_star_calibrated": 0.45,
+    "val_f1_calibrated_at_t_star": 0.8383349467570186
+  }
+}

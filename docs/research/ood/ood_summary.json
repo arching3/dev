@@ -7356,6 +7356,2266 @@
           }
         }
       }
+    },
+    {
+      "run_id": "swin_base_ood_aug_20261212_024725",
+      "experiment_key": "swin_base_ood_aug",
+      "label": "Swin-B OOD-Aug",
+      "dataset_id": "a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e",
+      "ds02_test_f1": 0.861743912018853,
+      "t_star": 0.5,
+      "ood_f1_delta_vs_ds02": -0.20384917517674772,
+      "full_frame": {
+        "count": 93,
+        "overall": {
+          "accuracy": 0.7204301075268817,
+          "precision": 0.8620689655172413,
+          "recall": 0.5319148936170213,
+          "f1": 0.6578947368421053,
+          "confusion_matrix": [
+            [
+              42,
+              4
+            ],
+            [
+              22,
+              25
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "prob_metrics": {
+          "pr_auc": 0.8294150818284067,
+          "roc_auc": 0.7849213691026827,
+          "ece": 0.20880632021374282,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 42,
+              "avg_confidence": 0.046150917475599615,
+              "avg_accuracy": 0.2619047619047619,
+              "gap": 0.2157538444291623
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 8,
+              "avg_confidence": 0.08231311663985252,
+              "avg_accuracy": 0.25,
+              "gap": 0.16768688336014748
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 6,
+              "avg_confidence": 0.16657751550277075,
+              "avg_accuracy": 0.5,
+              "gap": 0.3334224844972292
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 4,
+              "avg_confidence": 0.24547932296991348,
+              "avg_accuracy": 0.75,
+              "gap": 0.5045206770300865
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 3,
+              "avg_confidence": 0.29182007908821106,
+              "avg_accuracy": 0.6666666666666666,
+              "gap": 0.37484658757845557
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 1,
+              "avg_confidence": 0.4390137791633606,
+              "avg_accuracy": 1.0,
+              "gap": 0.5609862208366394
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 1,
+              "avg_confidence": 0.5293399691581726,
+              "avg_accuracy": 0.0,
+              "gap": 0.5293399691581726
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 2,
+              "avg_confidence": 0.5644297897815704,
+              "avg_accuracy": 0.5,
+              "gap": 0.06442978978157043
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 2,
+              "avg_confidence": 0.6374248266220093,
+              "avg_accuracy": 1.0,
+              "gap": 0.3625751733779907
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 3,
+              "avg_confidence": 0.7127595941225687,
+              "avg_accuracy": 1.0,
+              "gap": 0.28724040587743127
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 1,
+              "avg_confidence": 0.7997352480888367,
+              "avg_accuracy": 1.0,
+              "gap": 0.20026475191116333
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 7,
+              "avg_confidence": 0.8354691777910505,
+              "avg_accuracy": 0.8571428571428571,
+              "gap": 0.02167367935180664
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 6,
+              "avg_confidence": 0.8973541061083475,
+              "avg_accuracy": 0.8333333333333334,
+              "gap": 0.06402077277501417
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 7,
+              "avg_confidence": 0.9527840869767326,
+              "avg_accuracy": 1.0,
+              "gap": 0.04721591302326744
+            }
+          ],
+          "count": 93,
+          "warnings": []
+        },
+        "bootstrap_f1_ci": {
+          "f1": 0.6578947368421053,
+          "ci_low": 0.527698087431694,
+          "ci_high": 0.770839608433735,
+          "alpha": 0.05,
+          "n_boot": 1000,
+          "count": 93
+        },
+        "tuned_at_t_star": {
+          "threshold": 0.5,
+          "accuracy": 0.7204301075268817,
+          "precision": 0.8620689655172413,
+          "recall": 0.5319148936170213,
+          "f1": 0.6578947368421053,
+          "confusion_matrix": [
+            [
+              42,
+              4
+            ],
+            [
+              22,
+              25
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "by_subgroup": {
+          "dashcam_digits": {
+            "count": 25,
+            "normal_count": 25,
+            "pothole_count": 0,
+            "accuracy": 0.96,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.04,
+            "pothole_recall": null,
+            "mean_prob": 0.09792205847799779,
+            "confusion_matrix": [
+              [
+                24,
+                1
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "school_phone": {
+            "count": 28,
+            "normal_count": 21,
+            "pothole_count": 7,
+            "accuracy": 0.6428571428571429,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.14285714285714285,
+            "pothole_recall": 0.0,
+            "mean_prob": 0.13587433868087828,
+            "confusion_matrix": [
+              [
+                18,
+                3
+              ],
+              [
+                7,
+                0
+              ]
+            ]
+          },
+          "web_commons": {
+            "count": 40,
+            "normal_count": 0,
+            "pothole_count": 40,
+            "accuracy": 0.625,
+            "f1": 0.7692307692307693,
+            "precision": 1.0,
+            "recall": 0.625,
+            "normal_fpr": null,
+            "pothole_recall": 0.625,
+            "mean_prob": 0.5853281911462546,
+            "confusion_matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                15,
+                25
+              ]
+            ]
+          }
+        }
+      },
+      "portrait_road_crop": {
+        "count": 93,
+        "overall": {
+          "accuracy": 0.7204301075268817,
+          "precision": 0.92,
+          "recall": 0.48936170212765956,
+          "f1": 0.6388888888888888,
+          "confusion_matrix": [
+            [
+              44,
+              2
+            ],
+            [
+              24,
+              23
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "prob_metrics": {
+          "pr_auc": 0.8287745524950143,
+          "roc_auc": 0.7904717853839038,
+          "ece": 0.22942169545398608,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 39,
+              "avg_confidence": 0.047837295641119666,
+              "avg_accuracy": 0.28205128205128205,
+              "gap": 0.2342139864101624
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 10,
+              "avg_confidence": 0.09147035107016563,
+              "avg_accuracy": 0.3,
+              "gap": 0.20852964892983436
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 4,
+              "avg_confidence": 0.17096060514450073,
+              "avg_accuracy": 0.25,
+              "gap": 0.07903939485549927
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 5,
+              "avg_confidence": 0.24263734221458436,
+              "avg_accuracy": 0.4,
+              "gap": 0.15736265778541567
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 5,
+              "avg_confidence": 0.29606611728668214,
+              "avg_accuracy": 0.8,
+              "gap": 0.503933882713318
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 2,
+              "avg_confidence": 0.3479463458061218,
+              "avg_accuracy": 0.0,
+              "gap": 0.3479463458061218
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 3,
+              "avg_confidence": 0.42663493752479553,
+              "avg_accuracy": 1.0,
+              "gap": 0.5733650624752045
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 1,
+              "avg_confidence": 0.5738502144813538,
+              "avg_accuracy": 1.0,
+              "gap": 0.42614978551864624
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 3,
+              "avg_confidence": 0.6452707648277283,
+              "avg_accuracy": 1.0,
+              "gap": 0.35472923517227173
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 1,
+              "avg_confidence": 0.7070088386535645,
+              "avg_accuracy": 1.0,
+              "gap": 0.29299116134643555
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 1,
+              "avg_confidence": 0.7997352480888367,
+              "avg_accuracy": 1.0,
+              "gap": 0.20026475191116333
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 4,
+              "avg_confidence": 0.8420062959194183,
+              "avg_accuracy": 1.0,
+              "gap": 0.15799370408058167
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 9,
+              "avg_confidence": 0.9052667220433553,
+              "avg_accuracy": 0.7777777777777778,
+              "gap": 0.12748894426557755
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 6,
+              "avg_confidence": 0.9475035270055135,
+              "avg_accuracy": 1.0,
+              "gap": 0.052496472994486454
+            }
+          ],
+          "count": 93,
+          "warnings": []
+        },
+        "bootstrap_f1_ci": {
+          "f1": 0.6388888888888888,
+          "ci_low": 0.4931506849315068,
+          "ci_high": 0.7555691056910568,
+          "alpha": 0.05,
+          "n_boot": 1000,
+          "count": 93
+        },
+        "tuned_at_t_star": {
+          "threshold": 0.5,
+          "accuracy": 0.7204301075268817,
+          "precision": 0.92,
+          "recall": 0.48936170212765956,
+          "f1": 0.6388888888888888,
+          "confusion_matrix": [
+            [
+              44,
+              2
+            ],
+            [
+              24,
+              23
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "by_subgroup": {
+          "dashcam_digits": {
+            "count": 25,
+            "normal_count": 25,
+            "pothole_count": 0,
+            "accuracy": 0.96,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.04,
+            "pothole_recall": null,
+            "mean_prob": 0.09792205847799779,
+            "confusion_matrix": [
+              [
+                24,
+                1
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "school_phone": {
+            "count": 28,
+            "normal_count": 21,
+            "pothole_count": 7,
+            "accuracy": 0.7142857142857143,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.047619047619047616,
+            "pothole_recall": 0.0,
+            "mean_prob": 0.14853756914713553,
+            "confusion_matrix": [
+              [
+                20,
+                1
+              ],
+              [
+                7,
+                0
+              ]
+            ]
+          },
+          "web_commons": {
+            "count": 40,
+            "normal_count": 0,
+            "pothole_count": 40,
+            "accuracy": 0.575,
+            "f1": 0.7301587301587301,
+            "precision": 1.0,
+            "recall": 0.575,
+            "normal_fpr": null,
+            "pothole_recall": 0.575,
+            "mean_prob": 0.568581632617861,
+            "confusion_matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                17,
+                23
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "run_id": "swin_base_ood_full_20261212_025547",
+      "experiment_key": "swin_base_ood_full",
+      "label": "Swin-B OOD-Full",
+      "dataset_id": "a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e",
+      "ds02_test_f1": 0.8579431772709083,
+      "t_star": 0.4,
+      "ood_f1_delta_vs_ds02": -0.10469642402415502,
+      "full_frame": {
+        "count": 93,
+        "overall": {
+          "accuracy": 0.7956989247311828,
+          "precision": 0.9666666666666667,
+          "recall": 0.6170212765957447,
+          "f1": 0.7532467532467533,
+          "confusion_matrix": [
+            [
+              45,
+              1
+            ],
+            [
+              18,
+              29
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "prob_metrics": {
+          "pr_auc": 0.9110579015578123,
+          "roc_auc": 0.8885291396854764,
+          "ece": 0.17500530209352252,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 34,
+              "avg_confidence": 0.04367946433451246,
+              "avg_accuracy": 0.11764705882352941,
+              "gap": 0.07396759448901695
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 14,
+              "avg_confidence": 0.10490040214998382,
+              "avg_accuracy": 0.42857142857142855,
+              "gap": 0.32367102642144474
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 6,
+              "avg_confidence": 0.14995466669400534,
+              "avg_accuracy": 0.3333333333333333,
+              "gap": 0.18337866663932798
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 3,
+              "avg_confidence": 0.2409523924191793,
+              "avg_accuracy": 0.3333333333333333,
+              "gap": 0.09238094091415402
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 1,
+              "avg_confidence": 0.3229851722717285,
+              "avg_accuracy": 1.0,
+              "gap": 0.6770148277282715
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 2,
+              "avg_confidence": 0.35597658157348633,
+              "avg_accuracy": 1.0,
+              "gap": 0.6440234184265137
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 2,
+              "avg_confidence": 0.4280547499656677,
+              "avg_accuracy": 1.0,
+              "gap": 0.5719452500343323
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 3,
+              "avg_confidence": 0.5072591602802277,
+              "avg_accuracy": 0.6666666666666666,
+              "gap": 0.15940750638643897
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 4,
+              "avg_confidence": 0.6309234350919724,
+              "avg_accuracy": 1.0,
+              "gap": 0.36907656490802765
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 3,
+              "avg_confidence": 0.6897481679916382,
+              "avg_accuracy": 1.0,
+              "gap": 0.3102518320083618
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 4,
+              "avg_confidence": 0.7567784637212753,
+              "avg_accuracy": 0.75,
+              "gap": 0.00677846372127533
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 5,
+              "avg_confidence": 0.8417726755142212,
+              "avg_accuracy": 1.0,
+              "gap": 0.1582273244857788
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 8,
+              "avg_confidence": 0.8975618854165077,
+              "avg_accuracy": 1.0,
+              "gap": 0.10243811458349228
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 4,
+              "avg_confidence": 0.9450515359640121,
+              "avg_accuracy": 1.0,
+              "gap": 0.054948464035987854
+            }
+          ],
+          "count": 93,
+          "warnings": []
+        },
+        "bootstrap_f1_ci": {
+          "f1": 0.7532467532467533,
+          "ci_low": 0.6349206349206349,
+          "ci_high": 0.8470780051150895,
+          "alpha": 0.05,
+          "n_boot": 1000,
+          "count": 93
+        },
+        "tuned_at_t_star": {
+          "threshold": 0.4,
+          "accuracy": 0.8064516129032258,
+          "precision": 0.9393939393939394,
+          "recall": 0.6595744680851063,
+          "f1": 0.775,
+          "confusion_matrix": [
+            [
+              44,
+              2
+            ],
+            [
+              16,
+              31
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "by_subgroup": {
+          "dashcam_digits": {
+            "count": 25,
+            "normal_count": 25,
+            "pothole_count": 0,
+            "accuracy": 1.0,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.0,
+            "pothole_recall": null,
+            "mean_prob": 0.06608938276767731,
+            "confusion_matrix": [
+              [
+                25,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "school_phone": {
+            "count": 28,
+            "normal_count": 21,
+            "pothole_count": 7,
+            "accuracy": 0.7857142857142857,
+            "f1": 0.4,
+            "precision": 0.6666666666666666,
+            "recall": 0.2857142857142857,
+            "normal_fpr": 0.047619047619047616,
+            "pothole_recall": 0.2857142857142857,
+            "mean_prob": 0.1676217155930187,
+            "confusion_matrix": [
+              [
+                20,
+                1
+              ],
+              [
+                5,
+                2
+              ]
+            ]
+          },
+          "web_commons": {
+            "count": 40,
+            "normal_count": 0,
+            "pothole_count": 40,
+            "accuracy": 0.675,
+            "f1": 0.8059701492537313,
+            "precision": 1.0,
+            "recall": 0.675,
+            "normal_fpr": null,
+            "pothole_recall": 0.675,
+            "mean_prob": 0.6108273002319038,
+            "confusion_matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                13,
+                27
+              ]
+            ]
+          }
+        }
+      },
+      "portrait_road_crop": {
+        "count": 93,
+        "overall": {
+          "accuracy": 0.7634408602150538,
+          "precision": 0.9629629629629629,
+          "recall": 0.5531914893617021,
+          "f1": 0.7027027027027027,
+          "confusion_matrix": [
+            [
+              45,
+              1
+            ],
+            [
+              21,
+              26
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "prob_metrics": {
+          "pr_auc": 0.8959720203534063,
+          "roc_auc": 0.8871415356151712,
+          "ece": 0.20677651130464128,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 34,
+              "avg_confidence": 0.044616130509358996,
+              "avg_accuracy": 0.08823529411764706,
+              "gap": 0.04361916360828807
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 12,
+              "avg_confidence": 0.10040300774077575,
+              "avg_accuracy": 0.6666666666666666,
+              "gap": 0.5662636589258909
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 7,
+              "avg_confidence": 0.1658731230667659,
+              "avg_accuracy": 0.14285714285714285,
+              "gap": 0.02301598020962306
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 3,
+              "avg_confidence": 0.23161210616429648,
+              "avg_accuracy": 0.6666666666666666,
+              "gap": 0.4350545605023701
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 2,
+              "avg_confidence": 0.2958345413208008,
+              "avg_accuracy": 0.0,
+              "gap": 0.2958345413208008
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 4,
+              "avg_confidence": 0.3620243966579437,
+              "avg_accuracy": 1.0,
+              "gap": 0.6379756033420563
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 3,
+              "avg_confidence": 0.4217076897621155,
+              "avg_accuracy": 1.0,
+              "gap": 0.5782923102378845
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 3,
+              "avg_confidence": 0.5083987613519033,
+              "avg_accuracy": 0.6666666666666666,
+              "gap": 0.1582679053147633
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 4,
+              "avg_confidence": 0.6360939741134644,
+              "avg_accuracy": 1.0,
+              "gap": 0.36390602588653564
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 2,
+              "avg_confidence": 0.6898407638072968,
+              "avg_accuracy": 1.0,
+              "gap": 0.31015923619270325
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 3,
+              "avg_confidence": 0.7529604832331339,
+              "avg_accuracy": 1.0,
+              "gap": 0.24703951676686609
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 5,
+              "avg_confidence": 0.849877679347992,
+              "avg_accuracy": 1.0,
+              "gap": 0.15012232065200803
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 7,
+              "avg_confidence": 0.9076771565846035,
+              "avg_accuracy": 0.8571428571428571,
+              "gap": 0.050534299441746366
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 4,
+              "avg_confidence": 0.947235107421875,
+              "avg_accuracy": 1.0,
+              "gap": 0.052764892578125
+            }
+          ],
+          "count": 93,
+          "warnings": []
+        },
+        "bootstrap_f1_ci": {
+          "f1": 0.7027027027027027,
+          "ci_low": 0.5713320463320463,
+          "ci_high": 0.8095388788426763,
+          "alpha": 0.05,
+          "n_boot": 1000,
+          "count": 93
+        },
+        "tuned_at_t_star": {
+          "threshold": 0.4,
+          "accuracy": 0.7849462365591398,
+          "precision": 0.9354838709677419,
+          "recall": 0.6170212765957447,
+          "f1": 0.7435897435897436,
+          "confusion_matrix": [
+            [
+              44,
+              2
+            ],
+            [
+              18,
+              29
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "by_subgroup": {
+          "dashcam_digits": {
+            "count": 25,
+            "normal_count": 25,
+            "pothole_count": 0,
+            "accuracy": 1.0,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.0,
+            "pothole_recall": null,
+            "mean_prob": 0.06608938276767731,
+            "confusion_matrix": [
+              [
+                25,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "school_phone": {
+            "count": 28,
+            "normal_count": 21,
+            "pothole_count": 7,
+            "accuracy": 0.7857142857142857,
+            "f1": 0.4,
+            "precision": 0.6666666666666666,
+            "recall": 0.2857142857142857,
+            "normal_fpr": 0.047619047619047616,
+            "pothole_recall": 0.2857142857142857,
+            "mean_prob": 0.1713080221920141,
+            "confusion_matrix": [
+              [
+                20,
+                1
+              ],
+              [
+                5,
+                2
+              ]
+            ]
+          },
+          "web_commons": {
+            "count": 40,
+            "normal_count": 0,
+            "pothole_count": 40,
+            "accuracy": 0.6,
+            "f1": 0.7499999999999999,
+            "precision": 1.0,
+            "recall": 0.6,
+            "normal_fpr": null,
+            "pothole_recall": 0.6,
+            "mean_prob": 0.5883491834625602,
+            "confusion_matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                16,
+                24
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "run_id": "vit_b16_384_ood_full_20261212_051703",
+      "experiment_key": "vit_b16_384_ood_full",
+      "label": "ViT-B/16 384px OOD",
+      "dataset_id": "a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e",
+      "ds02_test_f1": 0.8548833531039937,
+      "t_star": 0.35,
+      "ood_f1_delta_vs_ds02": -0.17195652383570093,
+      "full_frame": {
+        "count": 93,
+        "overall": {
+          "accuracy": 0.7204301075268817,
+          "precision": 0.8,
+          "recall": 0.5957446808510638,
+          "f1": 0.6829268292682927,
+          "confusion_matrix": [
+            [
+              39,
+              7
+            ],
+            [
+              19,
+              28
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "prob_metrics": {
+          "pr_auc": 0.861210065950132,
+          "roc_auc": 0.8297872340425532,
+          "ece": 0.19835756222407025,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 23,
+              "avg_confidence": 0.043992712769819343,
+              "avg_accuracy": 0.21739130434782608,
+              "gap": 0.17339859157800674
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 15,
+              "avg_confidence": 0.09315676142772039,
+              "avg_accuracy": 0.06666666666666667,
+              "gap": 0.026490094761053726
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 9,
+              "avg_confidence": 0.15960233906904855,
+              "avg_accuracy": 0.5555555555555556,
+              "gap": 0.39595321648650705
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 5,
+              "avg_confidence": 0.2365993529558182,
+              "avg_accuracy": 0.6,
+              "gap": 0.3634006470441818
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 2,
+              "avg_confidence": 0.2860974818468094,
+              "avg_accuracy": 1.0,
+              "gap": 0.7139025181531906
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 2,
+              "avg_confidence": 0.3751126229763031,
+              "avg_accuracy": 1.0,
+              "gap": 0.6248873770236969
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 4,
+              "avg_confidence": 0.4955693930387497,
+              "avg_accuracy": 0.25,
+              "gap": 0.2455693930387497
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 2,
+              "avg_confidence": 0.6274564862251282,
+              "avg_accuracy": 1.0,
+              "gap": 0.3725435137748718
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 4,
+              "avg_confidence": 0.7027163505554199,
+              "avg_accuracy": 0.75,
+              "gap": 0.04728364944458008
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 4,
+              "avg_confidence": 0.7671997994184494,
+              "avg_accuracy": 0.75,
+              "gap": 0.017199799418449402
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 4,
+              "avg_confidence": 0.8295935392379761,
+              "avg_accuracy": 0.25,
+              "gap": 0.5795935392379761
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 16,
+              "avg_confidence": 0.9047752283513546,
+              "avg_accuracy": 1.0,
+              "gap": 0.0952247716486454
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 3,
+              "avg_confidence": 0.9412322044372559,
+              "avg_accuracy": 1.0,
+              "gap": 0.05876779556274414
+            }
+          ],
+          "count": 93,
+          "warnings": []
+        },
+        "bootstrap_f1_ci": {
+          "f1": 0.6829268292682927,
+          "ci_low": 0.5632957746478874,
+          "ci_high": 0.7907104523383592,
+          "alpha": 0.05,
+          "n_boot": 1000,
+          "count": 93
+        },
+        "tuned_at_t_star": {
+          "threshold": 0.35,
+          "accuracy": 0.7419354838709677,
+          "precision": 0.7948717948717948,
+          "recall": 0.6595744680851063,
+          "f1": 0.7209302325581396,
+          "confusion_matrix": [
+            [
+              38,
+              8
+            ],
+            [
+              16,
+              31
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "by_subgroup": {
+          "dashcam_digits": {
+            "count": 25,
+            "normal_count": 25,
+            "pothole_count": 0,
+            "accuracy": 0.88,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.12,
+            "pothole_recall": null,
+            "mean_prob": 0.15322360396385193,
+            "confusion_matrix": [
+              [
+                22,
+                3
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "school_phone": {
+            "count": 28,
+            "normal_count": 21,
+            "pothole_count": 7,
+            "accuracy": 0.6428571428571429,
+            "f1": 0.16666666666666666,
+            "precision": 0.2,
+            "recall": 0.14285714285714285,
+            "normal_fpr": 0.19047619047619047,
+            "pothole_recall": 0.14285714285714285,
+            "mean_prob": 0.22581926480467832,
+            "confusion_matrix": [
+              [
+                17,
+                4
+              ],
+              [
+                6,
+                1
+              ]
+            ]
+          },
+          "web_commons": {
+            "count": 40,
+            "normal_count": 0,
+            "pothole_count": 40,
+            "accuracy": 0.675,
+            "f1": 0.8059701492537313,
+            "precision": 1.0,
+            "recall": 0.675,
+            "normal_fpr": null,
+            "pothole_recall": 0.675,
+            "mean_prob": 0.6483205473981798,
+            "confusion_matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                13,
+                27
+              ]
+            ]
+          }
+        }
+      },
+      "portrait_road_crop": {
+        "count": 93,
+        "overall": {
+          "accuracy": 0.6774193548387096,
+          "precision": 0.7931034482758621,
+          "recall": 0.48936170212765956,
+          "f1": 0.6052631578947368,
+          "confusion_matrix": [
+            [
+              40,
+              6
+            ],
+            [
+              24,
+              23
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "prob_metrics": {
+          "pr_auc": 0.8461860196882656,
+          "roc_auc": 0.8228492136910268,
+          "ece": 0.18626044155849567,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 22,
+              "avg_confidence": 0.04361505560915579,
+              "avg_accuracy": 0.18181818181818182,
+              "gap": 0.13820312620902603
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 17,
+              "avg_confidence": 0.09483003616333008,
+              "avg_accuracy": 0.17647058823529413,
+              "gap": 0.08164055207196405
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 8,
+              "avg_confidence": 0.15850019454956055,
+              "avg_accuracy": 0.5,
+              "gap": 0.34149980545043945
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 3,
+              "avg_confidence": 0.2406566639741262,
+              "avg_accuracy": 0.6666666666666666,
+              "gap": 0.4260100026925404
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 5,
+              "avg_confidence": 0.293001264333725,
+              "avg_accuracy": 0.6,
+              "gap": 0.306998735666275
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 4,
+              "avg_confidence": 0.3576572686433792,
+              "avg_accuracy": 1.0,
+              "gap": 0.6423427313566208
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 3,
+              "avg_confidence": 0.43476422627766925,
+              "avg_accuracy": 1.0,
+              "gap": 0.5652357737223308
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 3,
+              "avg_confidence": 0.4938421845436096,
+              "avg_accuracy": 0.3333333333333333,
+              "gap": 0.1605088512102763
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 3,
+              "avg_confidence": 0.7070135871569315,
+              "avg_accuracy": 0.6666666666666666,
+              "gap": 0.04034692049026489
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 4,
+              "avg_confidence": 0.7636689692735672,
+              "avg_accuracy": 0.75,
+              "gap": 0.0136689692735672
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 2,
+              "avg_confidence": 0.832808792591095,
+              "avg_accuracy": 0.0,
+              "gap": 0.832808792591095
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 17,
+              "avg_confidence": 0.9031005887424245,
+              "avg_accuracy": 0.9411764705882353,
+              "gap": 0.03807588184581079
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 2,
+              "avg_confidence": 0.9431941211223602,
+              "avg_accuracy": 1.0,
+              "gap": 0.05680587887763977
+            }
+          ],
+          "count": 93,
+          "warnings": []
+        },
+        "bootstrap_f1_ci": {
+          "f1": 0.6052631578947368,
+          "ci_low": 0.46664383561643835,
+          "ci_high": 0.7247035573122529,
+          "alpha": 0.05,
+          "n_boot": 1000,
+          "count": 93
+        },
+        "tuned_at_t_star": {
+          "threshold": 0.35,
+          "accuracy": 0.7204301075268817,
+          "precision": 0.8,
+          "recall": 0.5957446808510638,
+          "f1": 0.6829268292682927,
+          "confusion_matrix": [
+            [
+              39,
+              7
+            ],
+            [
+              19,
+              28
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "by_subgroup": {
+          "dashcam_digits": {
+            "count": 25,
+            "normal_count": 25,
+            "pothole_count": 0,
+            "accuracy": 0.88,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.12,
+            "pothole_recall": null,
+            "mean_prob": 0.15322360396385193,
+            "confusion_matrix": [
+              [
+                22,
+                3
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "school_phone": {
+            "count": 28,
+            "normal_count": 21,
+            "pothole_count": 7,
+            "accuracy": 0.6428571428571429,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.14285714285714285,
+            "pothole_recall": 0.0,
+            "mean_prob": 0.20395293865086778,
+            "confusion_matrix": [
+              [
+                18,
+                3
+              ],
+              [
+                7,
+                0
+              ]
+            ]
+          },
+          "web_commons": {
+            "count": 40,
+            "normal_count": 0,
+            "pothole_count": 40,
+            "accuracy": 0.575,
+            "f1": 0.7301587301587301,
+            "precision": 1.0,
+            "recall": 0.575,
+            "normal_fpr": null,
+            "pothole_recall": 0.575,
+            "mean_prob": 0.6195557027123868,
+            "confusion_matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                17,
+                23
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "run_id": "yolo11m_seg_ood_full_20261212_024737",
+      "experiment_key": "yolo11m_seg_ood_full",
+      "label": "YOLO11m-seg OOD",
+      "dataset_id": "a8fb76ea07fe125dd5ba6c1b864585b280a7f57ff5b457d65423c25b0806955e",
+      "ds02_test_f1": 0.845438353453394,
+      "t_star": 0.45,
+      "ood_f1_delta_vs_ds02": -0.4070821890698324,
+      "full_frame": {
+        "count": 93,
+        "overall": {
+          "accuracy": 0.5591397849462365,
+          "precision": 0.6153846153846154,
+          "recall": 0.3404255319148936,
+          "f1": 0.4383561643835616,
+          "confusion_matrix": [
+            [
+              36,
+              10
+            ],
+            [
+              31,
+              16
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "prob_metrics": {
+          "pr_auc": 0.6017463640900846,
+          "roc_auc": 0.5814061054579094,
+          "ece": 0.2765387415645584,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 10,
+              "avg_confidence": 0.0565588865429163,
+              "avg_accuracy": 0.6,
+              "gap": 0.5434411134570837
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 30,
+              "avg_confidence": 0.08613107179601988,
+              "avg_accuracy": 0.4,
+              "gap": 0.31386892820398016
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 9,
+              "avg_confidence": 0.16005172663264805,
+              "avg_accuracy": 0.3333333333333333,
+              "gap": 0.17328160670068526
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 5,
+              "avg_confidence": 0.24019181728363037,
+              "avg_accuracy": 0.4,
+              "gap": 0.15980818271636965
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 7,
+              "avg_confidence": 0.30667648570878164,
+              "avg_accuracy": 0.7142857142857143,
+              "gap": 0.40760922857693266
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 2,
+              "avg_confidence": 0.3660012036561966,
+              "avg_accuracy": 0.5,
+              "gap": 0.1339987963438034
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 2,
+              "avg_confidence": 0.43728071451187134,
+              "avg_accuracy": 0.5,
+              "gap": 0.06271928548812866
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 4,
+              "avg_confidence": 0.5064447298645973,
+              "avg_accuracy": 0.5,
+              "gap": 0.0064447298645973206
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 1,
+              "avg_confidence": 0.5894198417663574,
+              "avg_accuracy": 1.0,
+              "gap": 0.4105801582336426
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 3,
+              "avg_confidence": 0.6326647599538168,
+              "avg_accuracy": 0.6666666666666666,
+              "gap": 0.03400190671284986
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 4,
+              "avg_confidence": 0.6887455582618713,
+              "avg_accuracy": 0.75,
+              "gap": 0.06125444173812866
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 5,
+              "avg_confidence": 0.7814314484596252,
+              "avg_accuracy": 0.4,
+              "gap": 0.3814314484596252
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 4,
+              "avg_confidence": 0.8151007294654846,
+              "avg_accuracy": 0.75,
+              "gap": 0.06510072946548462
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 7,
+              "avg_confidence": 0.9016293031828744,
+              "avg_accuracy": 0.5714285714285714,
+              "gap": 0.330200731754303
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            }
+          ],
+          "count": 93,
+          "warnings": []
+        },
+        "bootstrap_f1_ci": {
+          "f1": 0.4383561643835616,
+          "ci_low": 0.2857142857142857,
+          "ci_high": 0.5679894179894179,
+          "alpha": 0.05,
+          "n_boot": 1000,
+          "count": 93
+        },
+        "tuned_at_t_star": {
+          "threshold": 0.45,
+          "accuracy": 0.5591397849462365,
+          "precision": 0.6071428571428571,
+          "recall": 0.3617021276595745,
+          "f1": 0.4533333333333333,
+          "confusion_matrix": [
+            [
+              35,
+              11
+            ],
+            [
+              30,
+              17
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "by_subgroup": {
+          "dashcam_digits": {
+            "count": 25,
+            "normal_count": 25,
+            "pothole_count": 0,
+            "accuracy": 0.8,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.2,
+            "pothole_recall": null,
+            "mean_prob": 0.2499023371934891,
+            "confusion_matrix": [
+              [
+                20,
+                5
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "school_phone": {
+            "count": 28,
+            "normal_count": 21,
+            "pothole_count": 7,
+            "accuracy": 0.7142857142857143,
+            "f1": 0.5,
+            "precision": 0.4444444444444444,
+            "recall": 0.5714285714285714,
+            "normal_fpr": 0.23809523809523808,
+            "pothole_recall": 0.5714285714285714,
+            "mean_prob": 0.3612920330571277,
+            "confusion_matrix": [
+              [
+                16,
+                5
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          },
+          "web_commons": {
+            "count": 40,
+            "normal_count": 0,
+            "pothole_count": 40,
+            "accuracy": 0.3,
+            "f1": 0.4615384615384615,
+            "precision": 1.0,
+            "recall": 0.3,
+            "normal_fpr": null,
+            "pothole_recall": 0.3,
+            "mean_prob": 0.34819125207141044,
+            "confusion_matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                28,
+                12
+              ]
+            ]
+          }
+        }
+      },
+      "portrait_road_crop": {
+        "count": 93,
+        "overall": {
+          "accuracy": 0.5483870967741935,
+          "precision": 0.6190476190476191,
+          "recall": 0.2765957446808511,
+          "f1": 0.38235294117647056,
+          "confusion_matrix": [
+            [
+              38,
+              8
+            ],
+            [
+              34,
+              13
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "prob_metrics": {
+          "pr_auc": 0.6008887320981209,
+          "roc_auc": 0.6003700277520814,
+          "ece": 0.3106185418944205,
+          "reliability_bins": [
+            {
+              "bin_idx": 0,
+              "lower": 0.0,
+              "upper": 0.06666666666666667,
+              "count": 13,
+              "avg_confidence": 0.054726013770470254,
+              "avg_accuracy": 0.5384615384615384,
+              "gap": 0.4837355246910682
+            },
+            {
+              "bin_idx": 1,
+              "lower": 0.06666666666666667,
+              "upper": 0.13333333333333333,
+              "count": 32,
+              "avg_confidence": 0.0888105877675116,
+              "avg_accuracy": 0.34375,
+              "gap": 0.2549394122324884
+            },
+            {
+              "bin_idx": 2,
+              "lower": 0.13333333333333333,
+              "upper": 0.2,
+              "count": 8,
+              "avg_confidence": 0.15988358482718468,
+              "avg_accuracy": 0.25,
+              "gap": 0.09011641517281532
+            },
+            {
+              "bin_idx": 3,
+              "lower": 0.2,
+              "upper": 0.26666666666666666,
+              "count": 5,
+              "avg_confidence": 0.23964543640613556,
+              "avg_accuracy": 0.8,
+              "gap": 0.5603545635938645
+            },
+            {
+              "bin_idx": 4,
+              "lower": 0.26666666666666666,
+              "upper": 0.3333333333333333,
+              "count": 6,
+              "avg_confidence": 0.29204554855823517,
+              "avg_accuracy": 0.8333333333333334,
+              "gap": 0.5412877847750982
+            },
+            {
+              "bin_idx": 5,
+              "lower": 0.3333333333333333,
+              "upper": 0.4,
+              "count": 4,
+              "avg_confidence": 0.3611988425254822,
+              "avg_accuracy": 0.75,
+              "gap": 0.3888011574745178
+            },
+            {
+              "bin_idx": 6,
+              "lower": 0.4,
+              "upper": 0.4666666666666667,
+              "count": 2,
+              "avg_confidence": 0.45690304040908813,
+              "avg_accuracy": 0.5,
+              "gap": 0.043096959590911865
+            },
+            {
+              "bin_idx": 7,
+              "lower": 0.4666666666666667,
+              "upper": 0.5333333333333333,
+              "count": 2,
+              "avg_confidence": 0.47922465205192566,
+              "avg_accuracy": 0.5,
+              "gap": 0.02077534794807434
+            },
+            {
+              "bin_idx": 8,
+              "lower": 0.5333333333333333,
+              "upper": 0.6,
+              "count": 4,
+              "avg_confidence": 0.553269624710083,
+              "avg_accuracy": 0.5,
+              "gap": 0.05326962471008301
+            },
+            {
+              "bin_idx": 9,
+              "lower": 0.6,
+              "upper": 0.6666666666666666,
+              "count": 3,
+              "avg_confidence": 0.6439464886983236,
+              "avg_accuracy": 1.0,
+              "gap": 0.3560535113016764
+            },
+            {
+              "bin_idx": 10,
+              "lower": 0.6666666666666666,
+              "upper": 0.7333333333333333,
+              "count": 2,
+              "avg_confidence": 0.6986216008663177,
+              "avg_accuracy": 1.0,
+              "gap": 0.30137839913368225
+            },
+            {
+              "bin_idx": 11,
+              "lower": 0.7333333333333333,
+              "upper": 0.8,
+              "count": 3,
+              "avg_confidence": 0.7741269071896871,
+              "avg_accuracy": 0.3333333333333333,
+              "gap": 0.4407935738563538
+            },
+            {
+              "bin_idx": 12,
+              "lower": 0.8,
+              "upper": 0.8666666666666667,
+              "count": 5,
+              "avg_confidence": 0.828010869026184,
+              "avg_accuracy": 0.6,
+              "gap": 0.22801086902618406
+            },
+            {
+              "bin_idx": 13,
+              "lower": 0.8666666666666667,
+              "upper": 0.9333333333333333,
+              "count": 4,
+              "avg_confidence": 0.9102725982666016,
+              "avg_accuracy": 0.5,
+              "gap": 0.41027259826660156
+            },
+            {
+              "bin_idx": 14,
+              "lower": 0.9333333333333333,
+              "upper": 1.0,
+              "count": 0,
+              "avg_confidence": 0.0,
+              "avg_accuracy": 0.0,
+              "gap": 0.0
+            }
+          ],
+          "count": 93,
+          "warnings": []
+        },
+        "bootstrap_f1_ci": {
+          "f1": 0.38235294117647056,
+          "ci_low": 0.22580645161290322,
+          "ci_high": 0.5195072051236435,
+          "alpha": 0.05,
+          "n_boot": 1000,
+          "count": 93
+        },
+        "tuned_at_t_star": {
+          "threshold": 0.45,
+          "accuracy": 0.5483870967741935,
+          "precision": 0.6,
+          "recall": 0.3191489361702128,
+          "f1": 0.4166666666666667,
+          "confusion_matrix": [
+            [
+              36,
+              10
+            ],
+            [
+              32,
+              15
+            ]
+          ],
+          "classes": [
+            "normal",
+            "pothole"
+          ],
+          "positive": "pothole",
+          "count": 93,
+          "class_counts": {
+            "normal": 46,
+            "pothole": 47
+          },
+          "warnings": []
+        },
+        "by_subgroup": {
+          "dashcam_digits": {
+            "count": 25,
+            "normal_count": 25,
+            "pothole_count": 0,
+            "accuracy": 0.8,
+            "f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "normal_fpr": 0.2,
+            "pothole_recall": null,
+            "mean_prob": 0.2499023371934891,
+            "confusion_matrix": [
+              [
+                20,
+                5
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "school_phone": {
+            "count": 28,
+            "normal_count": 21,
+            "pothole_count": 7,
+            "accuracy": 0.7857142857142857,
+            "f1": 0.5714285714285714,
+            "precision": 0.5714285714285714,
+            "recall": 0.5714285714285714,
+            "normal_fpr": 0.14285714285714285,
+            "pothole_recall": 0.5714285714285714,
+            "mean_prob": 0.2917864316010049,
+            "confusion_matrix": [
+              [
+                18,
+                3
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          },
+          "web_commons": {
+            "count": 40,
+            "normal_count": 0,
+            "pothole_count": 40,
+            "accuracy": 0.225,
+            "f1": 0.36734693877551017,
+            "precision": 1.0,
+            "recall": 0.225,
+            "normal_fpr": null,
+            "pothole_recall": 0.225,
+            "mean_prob": 0.3082026251591742,
+            "confusion_matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                31,
+                9
+              ]
+            ]
+          }
+        }
+      }
     }
   ]
 }
