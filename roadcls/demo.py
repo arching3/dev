@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import base64
 from collections import OrderedDict
 from contextlib import asynccontextmanager, contextmanager
@@ -28,6 +29,7 @@ from pydantic import BaseModel, Field
 from roadcls.predict import load_predictor
 from roadcls.xai import explain_image
 from roadcls.occlusion import occlusion_sensitivity
+from roadcls.tunnel import NgrokSettings, announce, start_tunnel, stop_tunnel
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
@@ -404,16 +406,28 @@ class DemoService:
 
 
 def create_app(*, runs_dir: Path = ROOT / "runs", images_dir: Path = ROOT / "images",
-               device: str | None = None, frontend_dir: Path = ROOT / "web/dist") -> FastAPI:
+               device: str | None = None, frontend_dir: Path = ROOT / "web/dist",
+               ngrok: NgrokSettings | None = None, host: str = "127.0.0.1", port: int = 8000) -> FastAPI:
     service = DemoService(Path(runs_dir), Path(images_dir), device)
 
     @asynccontextmanager
     async def lifespan(app):
-        yield
-        service.temp.cleanup()
+        listener = None
+        if ngrok and ngrok.enabled:
+            listener = await asyncio.to_thread(start_tunnel, port, ngrok, host)
+            app.state.public_url = listener.url()
+            # Print after uvicorn's own "running on" lines so the URL is the last, biggest thing in the log.
+            asyncio.get_running_loop().call_later(0.5, announce, app.state.public_url, f"http://{host}:{port}")
+        try:
+            yield
+        finally:
+            if listener is not None:
+                await asyncio.to_thread(stop_tunnel, listener)
+            service.temp.cleanup()
 
     app = FastAPI(title="RoadCls Demo", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.service = service
+    app.state.public_url = None
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -435,6 +449,10 @@ def create_app(*, runs_dir: Path = ROOT / "runs", images_dir: Path = ROOT / "ima
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
         return response
+
+    @app.get("/api/tunnel")
+    def tunnel():
+        return {"enabled": bool(ngrok and ngrok.enabled), "public_url": app.state.public_url}
 
     @app.get("/api/models")
     def models():
@@ -498,10 +516,13 @@ def main():
     parser.add_argument("--device", default="auto", choices=("auto", "cpu", "cuda"))
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--ngrok", action=argparse.BooleanOptionalAction, default=None,
+                        help="ngrok HTTPS 터널을 연다 (기본: .env의 NGROK_ENABLED). 인증: NGROK_AUTHTOKEN")
     args = parser.parse_args()
     import uvicorn
     uvicorn.run(create_app(runs_dir=args.runs_dir, images_dir=args.images_dir,
-                          device=None if args.device == "auto" else args.device),
+                          device=None if args.device == "auto" else args.device,
+                          ngrok=NgrokSettings.load(args.ngrok), host=args.host, port=args.port),
                 host=args.host, port=args.port)
 
 

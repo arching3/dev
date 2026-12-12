@@ -1,4 +1,4 @@
-<!-- knowledge: {"id":"doc_f6df7308-029f-41e7-bd9b-5f26cd8cea12","status":"확정","checked":"2026-12-11","sources":["../../roadcls/demo.py","../../roadcls/occlusion.py","../../roadcls/predict.py","../../web/src/App.jsx","../../tests/test_demo_web.py","../../tests/test_occlusion.py","../../roadcls/xai.py","../../web/src/Arena.jsx","../../web/src/LayerExplorer.jsx"]} -->
+<!-- knowledge: {"id":"doc_f6df7308-029f-41e7-bd9b-5f26cd8cea12","status":"확정","checked":"2026-12-13","sources":["../../roadcls/demo.py","../../roadcls/tunnel.py","../../roadcls/occlusion.py","../../roadcls/predict.py","../../web/src/App.jsx","../../tests/test_demo_web.py","../../tests/test_occlusion.py","../../roadcls/xai.py","../../web/src/Arena.jsx","../../web/src/LayerExplorer.jsx"]} -->
 # 웹 시연 실행 안내
 
 ## 목적과 구조
@@ -75,7 +75,7 @@ labels.json 형식은 이미지 상대 경로를 키로 하는 JSON 객체다.
 - 레이어 흐름은 CNN의 단계별 특징 활성화, Mixer의 블록별 활성화, ViT·DINOv2의 블록별 활성화와 CLS→패치 Attention, Swin의 단계별 활성화와 윈도 Attention을 지원한다. 실제로 수집된 맵만 표시하며 활성화와 Attention을 전환하고 초기→후기 슬라이더로 탐색한다. 레이어마다 독립 정규화되므로 색 농도를 레이어 사이의 절대 크기로 해석하지 않는다.
 - 별도 Weight map 패널은 학습된 입력 필터(상위16개, 필터별 정규화), 최종 2클래스 선형 헤드의 실제 가중치 행렬(행=normal/pothole, 열=특징 채널)을 표시한다. 분류 가중치는 0을 중심으로 파랑=음수·빨강=양수다. 이미지 위 히트맵과는 구분한다.
 - 지원 모델은 마지막 레이어의 헤드별 CLS→패치 어텐션 가중치(현재 입력에 의존, 헤드별 정규화)를 함께 표시한다. MLP-Mixer는 기존 XAI에서 추출한 Token-mixing 가중치를 표시한다. 없는 자료는 만들어 채우지 않는다.
-- 가림 실험은 버튼을 눌렀을 때 별도로 실행한다. 원본 포트홀 확률에서 가린 이미지의 포트홀 확률을 뺀 값을 영역별로 계산하고 겹치는 부분은 평균한다. 빨강은 포트홀 판단을 강화한 단서(가리면 확률 하락), 파랑은 포트홀 판단을 약화한 단서(가리면 확률 상승)로 설명한다. 두 색 모두 영향이 있을 수 있으며, 부호는 영향의 방향이고 절댓값은 변화 크기다. 화면 색 농도는 이미지별 최대 절댓값으로 정규화하므로 모델 간 절대 영향 비교에는 쓰지 않는다. 실제 포트홀 위치나 정답을 표시하는 색이 아니다.
+- 가림 실험은 버튼을 눌렀을 때 별도로 실행한다. 원본 포트홀 확률에서 가린 이미지의 포트홀 확률을 뺀 값을 영역별로 계산하고 겹치는 부분은 평균한다. 일반 화면과 A/B 화면 모두 가린 후의 변화를 기준으로 설명한다: 빨강은 "가리면 포트홀 확률이 낮아지는 영역", 파랑은 "가리면 포트홀 확률이 높아지는 영역"이다. 진하기는 확률이 변한 크기다. "판단을 강화·약화한 단서"라는 가리기 전 기준의 표현은 사용하지 않는다. 화면 색 농도는 이미지별 최대 절댓값으로 정규화하므로 모델 간 절대 영향 비교에는 쓰지 않는다. 실제 포트홀 위치나 정답을 표시하는 색이 아니다.
 - 마스크 기본 크기는 입력의 약1/7, 이동 간격은 마스크의 약1/2, 배치는8이다. 기본 채움 값0은 정규화된 입력 공간의 값이다. 여러 번 추론하므로 CPU에서는 일반 추론보다 오래 걸린다.
 - 모델 작업이 진행 중이면 다른 추론 요청은409로 응답한다. 화면은 작업 중 모델 변경·추론 중복 실행을 막는다.
 
@@ -95,13 +95,18 @@ labels.json 형식은 이미지 상대 경로를 키로 하는 JSON 객체다.
 
 ## ngrok로 접속
 
-연구 PC에 ngrok를 설치하고 계정 인증을 설정한 뒤, 서버와 별도 터미널에서 실행한다.
+서버가 공식 ngrok Python SDK(`ngrok` 패키지, `requirements-demo.txt`)로 직접 터널을 연다. 별도 ngrok CLI는 필요 없다. 구현은 `roadcls/tunnel.py`다.
+
+1. `.env.example`을 참고해 프로젝트 루트 `.env`에 `NGROK_AUTHTOKEN`을 넣는다. 고정 도메인이 있으면 `NGROK_DOMAIN`도 지정한다.
+2. `NGROK_ENABLED=true`로 두거나 실행 시 `--ngrok`을 붙인다. `--no-ngrok`은 `.env` 설정보다 우선해 터널을 끈다. 환경변수가 `.env`보다 우선한다.
 
 ```powershell
-ngrok http 8000
+.venv/Scripts/python.exe -m roadcls.demo --ngrok
 ```
 
-출력된 HTTPS 주소에서 화면과 API를 모두 사용한다. Vite 개발 서버 대신 빌드된 React를 제공하는 FastAPI 8000 포트를 연결한다. ngrok 인증값은 문서·저장소에 기록하지 않는다. 실제 터널 생성과 원격 접속은 연구 PC에서 검증해야 한다. [ngrok 공식 CLI 안내](https://ngrok.com/docs/gateway/agent/cli)
+서버 시작 직후 로그(stderr)에 `NGROK TUNNEL` 블록 문자 배너와 공개 HTTPS URL을 크게 출력하고, `roadcls.tunnel` 로거에도 URL을 남긴다. 콘솔 인코딩(cp949 등)이 블록 문자를 지원하지 않으면 `#` 문자로 대체한다. 웹 화면 헤더에는 `/api/tunnel` 응답으로 받은 공개 URL과 복사 버튼을 표시하며, 터널이 없으면 표시하지 않는다. API 요청에는 `ngrok-skip-browser-warning` 헤더를 붙여 무료 도메인 경고 페이지가 JSON 응답을 가로채지 않게 한다. 서버 종료 시 터널도 닫는다.
+
+터널을 켰는데 토큰이 없으면 서버가 시작을 중단하고 설정 방법을 안내한다. Vite 개발 서버를 직접 터널링할 경우를 위해 `web/vite.config.js`의 `allowedHosts`에 ngrok 도메인을 허용했다. ngrok 인증값은 문서·저장소에 기록하지 않는다. 토큰 누락 시 시작 중단은 로컬에서 확인했으나, 실제 터널 생성과 원격 접속은 토큰을 가진 연구 PC에서 검증해야 한다(미확인). [ngrok Python SDK](https://ngrok.com/docs/getting-started/python)
 
 ## 검증
 

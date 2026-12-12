@@ -179,3 +179,67 @@ def test_streaming_request_without_content_length_is_bounded(demo):
     response = demo.post('/api/uploads', content=iter([b'x' * (1024 * 1024), b'y' * 10]),
                          headers={'Content-Type': 'application/octet-stream'})
     assert response.status_code == 413
+
+
+def test_tunnel_endpoint_reports_disabled_without_ngrok(demo):
+    assert demo.get("/api/tunnel").json() == {"enabled": False, "public_url": None}
+
+
+def test_ngrok_settings_env_overrides_dotenv_and_flag_overrides_both(tmp_path, monkeypatch):
+    from roadcls.tunnel import NgrokSettings
+
+    (tmp_path / ".env").write_text(
+        "NGROK_ENABLED=true\nNGROK_AUTHTOKEN='from-dotenv'\nNGROK_DOMAIN=demo.ngrok-free.app\n", encoding="utf-8")
+    for name in ("NGROK_ENABLED", "NGROK_AUTHTOKEN", "NGROK_DOMAIN"):
+        monkeypatch.delenv(name, raising=False)
+    settings = NgrokSettings.load(project_root=tmp_path)
+    assert (settings.enabled, settings.authtoken, settings.domain) == (True, "from-dotenv", "demo.ngrok-free.app")
+    monkeypatch.setenv("NGROK_AUTHTOKEN", "from-env")
+    assert NgrokSettings.load(project_root=tmp_path).authtoken == "from-env"
+    assert NgrokSettings.load(False, project_root=tmp_path).enabled is False
+
+
+def test_tunnel_opens_on_startup_and_url_is_served_and_announced(tmp_path, monkeypatch, capsys):
+    import roadcls.demo as demo_module
+    from roadcls.tunnel import NgrokSettings
+
+    class FakeListener:
+        closed = False
+
+        def url(self):
+            return "https://fake-tunnel.ngrok-free.app"
+
+        def close(self):
+            FakeListener.closed = True
+
+    opened = []
+    monkeypatch.setattr(demo_module, "start_tunnel", lambda port, s, host: opened.append((port, host)) or FakeListener())
+    monkeypatch.setattr(demo_module, "announce", lambda url, local: print(f"ANNOUNCED {url} {local}"))
+    images = tmp_path / "images"
+    images.mkdir()
+    app = demo_module.create_app(runs_dir=tmp_path / "runs", images_dir=images, device="cpu",
+                                 ngrok=NgrokSettings(enabled=True, authtoken="x"), port=8123)
+    import time
+    with TestClient(app) as client:
+        assert client.get("/api/tunnel").json() == {"enabled": True, "public_url": "https://fake-tunnel.ngrok-free.app"}
+        time.sleep(0.8)
+        client.get("/api/tunnel")  # let the event loop run the delayed announcement
+    assert opened == [(8123, "127.0.0.1")]
+    assert FakeListener.closed
+    assert "ANNOUNCED https://fake-tunnel.ngrok-free.app http://127.0.0.1:8123" in capsys.readouterr().out
+
+
+def test_banner_shows_url_and_keeps_frame_aligned_with_korean_text():
+    from roadcls.tunnel import _width, banner
+
+    text = banner("https://abc.ngrok-free.app", "http://127.0.0.1:8000", width=120)
+    rows = [row for row in text.splitlines() if row]
+    assert any("https://abc.ngrok-free.app" in row for row in rows)
+    assert len({_width(row) for row in rows}) == 1
+
+
+def test_start_tunnel_requires_authtoken():
+    from roadcls.tunnel import NgrokSettings, start_tunnel
+
+    with pytest.raises(RuntimeError, match="NGROK_AUTHTOKEN"):
+        start_tunnel(8000, NgrokSettings(enabled=True))

@@ -6,12 +6,13 @@ import App from './App.jsx';
 
 afterEach(() => vi.unstubAllGlobals());
 
-function mockApi(empty = false) {
+function mockApi(empty = false, publicUrl = null) {
   const calls = [];
   vi.stubGlobal('fetch', vi.fn(async (url, options) => {
     const body = options?.body && JSON.parse(options.body);
     calls.push([url, body]);
-    const data = url === '/api/models' ? { models: empty ? [] : [{id:'first', name:'ViT'}, {id:'second', name:'ResNet'}] }
+    const data = url === '/api/tunnel' ? {enabled: Boolean(publicUrl), public_url: publicUrl}
+      : url === '/api/models' ? { models: empty ? [] : [{id:'first', name:'ViT'}, {id:'second', name:'ResNet'}] }
       : url === '/api/images' ? {images: empty ? [] : [{id:'photo', name:'road.jpg', label:'pothole', url:'/image.jpg'}], warnings:[]}
       : url === '/api/infer' ? {pred_class:'pothole', ground_truth:'pothole', probabilities:{normal:.1,pothole:.9}, annotated_image:'data:image/png;base64,AA', timing:{inference_ms:12.3,total_ms:24.6}}
       : {maps:[{name:'가림 실험',image:'data:image/png;base64,AA',signed:true,min:-.1,max:.5}],
@@ -23,6 +24,17 @@ function mockApi(empty = false) {
 }
 
 describe('demo workflow', () => {
+  it('shows the ngrok public URL in the header only when a tunnel is open', async () => {
+    mockApi(false, 'https://demo.ngrok-free.app');
+    const {unmount} = render(<App />);
+    expect(await screen.findByRole('link', {name:'https://demo.ngrok-free.app'})).toHaveAttribute('href', 'https://demo.ngrok-free.app');
+    unmount();
+    mockApi();
+    render(<App />);
+    await screen.findByRole('button', {name:/road.jpg/});
+    expect(screen.queryByText('ngrok 외부 접속')).not.toBeInTheDocument();
+  });
+
   it('previews first, sends the chosen model, and runs occlusion on demand', async () => {
     const calls = mockApi();
     const user = userEvent.setup();

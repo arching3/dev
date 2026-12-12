@@ -5,8 +5,10 @@ import LayerExplorer from './LayerExplorer.jsx';
 const className = value => value === 'pothole' ? '포트홀' : value === 'normal' ? '정상' : '정답 없음';
 const percent = value => `${(value * 100).toFixed(1)}%`;
 
-async function api(path, options) {
-  const response = await fetch(path, options);
+// ngrok 무료 도메인의 브라우저 경고 페이지가 API 응답(JSON) 대신 반환되지 않도록 건너뛴다.
+const NGROK_HEADER = {'ngrok-skip-browser-warning': '1'};
+async function api(path, options = {}) {
+  const response = await fetch(path, {...options, headers: {...NGROK_HEADER, ...options.headers}});
   let data;
   try { data = await response.json(); } catch { throw new Error('서버에 연결할 수 없습니다. 서버 상태를 확인하세요.'); }
   if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : '요청을 처리할 수 없습니다. 다시 시도하세요.');
@@ -26,6 +28,7 @@ export default function App() {
   const [xaiBusy, setXaiBusy] = useState(''), [xaiError, setXaiError] = useState('');
   const [filter, setFilter] = useState('all'), [limit, setLimit] = useState(24);
   const [dragging, setDragging] = useState(false);
+  const [publicUrl, setPublicUrl] = useState(''), [copied, setCopied] = useState(false);
   const input = useRef(), generation = useRef(0);
   const locked = busy || Boolean(xaiBusy) || screen === 'arena';
 
@@ -40,6 +43,10 @@ export default function App() {
     finally { setLoading(false); }
   }
   useEffect(() => { refresh(); return () => { generation.current++; }; }, []);
+  useEffect(() => { api('/api/tunnel').then(t => setPublicUrl(t.public_url || '')).catch(() => {}); }, []);
+  async function copyUrl() {
+    try { await navigator.clipboard.writeText(publicUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard unavailable */ }
+  }
 
   function reset() {
     generation.current++; setResult(null); setExplanations([]); setWeightMaps([]); setLayerMaps([]); setOcclusion(null); setXaiError(''); setError(''); setScreen('select');
@@ -87,6 +94,7 @@ export default function App() {
         {!models.length && <option value="">모델 없음</option>}
         {models.map(item => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
       </select><button className="icon-button" onClick={refresh} disabled={locked || loading} aria-label="목록 새로고침">↻</button></div>
+      {publicUrl && <div className="tunnel" role="status"><span className="tunnel-tag">ngrok 외부 접속</span><a href={publicUrl} target="_blank" rel="noreferrer">{publicUrl}</a><button className="secondary" onClick={copyUrl}>{copied ? '복사됨' : '복사'}</button></div>}
     </header>
     <main>
       {error && <div role="alert" className="alert">{error}<button onClick={() => setError('')} aria-label="오류 닫기">×</button></div>}
@@ -138,7 +146,7 @@ export default function App() {
           {layerMaps.length > 0 && <section className="layer-section"><div className="section-heading"><div><h2>레이어 흐름</h2><p>초기부터 후기까지 레이어의 반응을 비교합니다.</p></div></div><LayerExplorer maps={layerMaps} /></section>}
           <section className="occlusion-section"><div className="section-heading"><div><h2>가림 실험</h2><p>이미지 일부를 가리고 포트홀 확률의 변화를 확인합니다.</p></div><button className="secondary" disabled={locked} onClick={() => explain('occlusion', {model_id:model,image_id:selected.id,checkpoint_version:result.checkpoint_version})}>{xaiBusy === 'occlusion' ? '가림 실험 계산 중…' : occlusion ? '가림 실험 다시 실행' : '가림 실험 실행'}</button></div>
             {xaiBusy === 'occlusion' && <div className="inline-loading" role="status"><span className="spinner" />여러 영역을 차례로 가려 분석하고 있습니다.</div>}
-            {occlusion && <div className="occlusion-result">{occlusion.maps.map((view,i) => <figure key={i}><img src={view.image} alt="가림 실험 히트맵" /><figcaption className="color-key"><span>포트홀 판단 약화</span><span className="color-ramp" /><span>포트홀 판단 강화</span></figcaption></figure>)}<div><h3>중요도의 크기와 영향의 방향을 함께 봅니다</h3><p><strong className="occlusion-positive">빨강 · 포트홀 판단을 강화한 단서</strong><br />이 부분을 가리면 포트홀 확률이 내려갑니다.</p><p><strong className="occlusion-negative">파랑 · 포트홀 판단을 약화한 단서</strong><br />이 부분을 가리면 포트홀 확률이 올라갑니다.</p><p>두 색 모두 판단에 영향을 준 영역입니다. 이 이미지에서 색이 진할수록 가렸을 때 확률 변화가 큽니다. 색은 실제 포트홀의 위치나 정답을 뜻하지 않습니다.</p><p className="occlusion-count">{occlusion.evaluations}개 영역 분석</p></div></div>}
+            {occlusion && <div className="occlusion-result">{occlusion.maps.map((view,i) => <figure key={i}><img src={view.image} alt="가림 실험 히트맵" /><figcaption className="color-key"><span>가리면 포트홀 확률 상승</span><span className="color-ramp" /><span>가리면 포트홀 확률 하락</span></figcaption></figure>)}<div><h3>가리기 전과 후의 확률을 비교합니다</h3><p><strong className="occlusion-positive">빨강 · 가리면 포트홀 확률이 낮아지는 영역</strong></p><p><strong className="occlusion-negative">파랑 · 가리면 포트홀 확률이 높아지는 영역</strong></p><p>진하기는 가렸을 때 확률이 변한 크기입니다. 이 이미지에서 색이 진할수록 변화가 큽니다. 색은 실제 포트홀의 위치나 정답을 뜻하지 않습니다.</p><p className="occlusion-count">{occlusion.evaluations}개 영역 분석</p></div></div>}
           </section>
         </> : <div className="empty"><h2>추론을 완료하지 못했습니다.</h2><button className="primary" disabled={locked} onClick={infer}>다시 추론</button></div>}
       </>}
