@@ -1,122 +1,324 @@
 """YOLO11mSeg architecture scene (split from seg.py).
 
-The original segmentation / detection head is drawn as removed; the project's
-classification path (pooled features -> CommonHead) is what the scene shows.
+The original Segment head (detect + mask protos) is drawn as removed; the project's
+classification path (Backbone -> FPN/PAN Neck -> P3/P4/P5 GAP Concat -> CommonHead)
+is shown with real pothole/normal activation maps.
 """
 
 from __future__ import annotations
 
 from manim import (
-    DOWN, LEFT, RIGHT, UP, ORIGIN, Create, FadeIn, FadeOut, GrowArrow, LaggedStart, Square, VGroup, Arrow,
-    Dot, SurroundingRectangle, CurvedArrow,
+    DOWN, LEFT, RIGHT, UP, Arrow, Create, FadeIn, FadeOut, Group, GrowArrow,
+    LaggedStart, Line, SurroundingRectangle, Transform, VGroup,
 )
 
 from common import (
-    C_FLOW, C_POOL, C_REMOVED, C_SKIP, C_SUB, C_TEXT, C_INPUT, C_HEAD, ArchScene, Box, T, arrow, chain, fit,
-    flow_dot, polyline, removed_tag, stage, shape_text, hw, channels, input_slab, feature_slab, slab_row,
-    slab_arrows, slab_path,
+    C_CYAN, C_FLOW, C_HEAD, C_POOL, C_REMOVED, C_SKIP, C_SUB, C_TEXT,
+    ArchScene, Box, T, act_image, arrow, channels, hw, multi_pulse, neon_pulse,
+    pill, polyline, removed_tag, shape_text, stage, vector_barcode,
 )
 
 C_DEC = "#8b5cf6"
-C_ASPP = ["#38bdf8", "#22d3ee", "#2dd4bf", "#34d399", "#a3e635"]
+
+
+def _pyramid_node(
+    arch_key: str,
+    sid: str,
+    title: str,
+    sub: str,
+    color: str,
+    thumb_side: str = "left",
+    box_w: float = 1.62,
+    box_h: float = 0.78,
+    thumb_h: float = 0.74,
+) -> Group:
+    """Compact pyramid block + real activation thumbnail (Group, never VGroup)."""
+    img = act_image(arch_key, "pothole", sid, height=thumb_h, pixelated=True)
+    fr = SurroundingRectangle(img, color=color, buff=0.015, stroke_width=1.8)
+    thumb = Group(img, fr)
+    box = Box(title, sub, color, box_w, box_h, title_size=13, sub_size=11)
+    if thumb_side == "left":
+        thumb.next_to(box, LEFT, buff=0.08)
+    else:
+        thumb.next_to(box, RIGHT, buff=0.08)
+    g = Group(thumb, box)
+    g.box = box
+    g.thumb = thumb
+    return g
 
 
 class YOLO11mSeg(ArchScene):
     ARCH_KEY = "yolo11m_seg_full"
     TITLE = "YOLO11m-seg 기반 분류기"
     SUBTITLE = "Backbone + FPN/PAN Neck → P3·P4·P5 각각 풀링 → 결합 → 분류"
-
-    # Grouping of the 23 kept layers (verified against the JSON 'from' fields below).
-    GROUPS = [
-        ("Backbone", "Stem", [0, 1, 2]),
-        ("Backbone", "C3", [3, 4]),
-        ("Backbone", "C4", [5, 6]),
-        ("Backbone", "C5 +SPPF +C2PSA", [7, 8, 9, 10]),
-        ("Neck", "Top-down 1", [11, 12, 13]),
-        ("Neck", "Top-down 2 → P3", [14, 15, 16]),
-        ("Neck", "Bottom-up 1 → P4", [17, 18, 19]),
-        ("Neck", "Bottom-up 2 → P5", [20, 21, 22]),
-    ]
+    FAMILY_TAG = "MULTI-SCALE NECK → CLS"
 
     def construct(self) -> None:
         d = self.data
         det = d["details"]
         color = self.stage_color()
+        dec_color = C_DEC if color != "#4b5563" else color
         layers = det["layers"]
+
+        # Verify JSON topology before animating
         concat_from = {l["idx"]: l["from"] for l in layers if l["type"] == "Concat"}
         expected = {12: [-1, 6], 15: [-1, 4], 18: [-1, 13], 21: [-1, 10]}
         if concat_from != expected or det["neck_indices"] != [16, 19, 22]:
             raise ValueError(f"Unexpected YOLO11 topology: concat={concat_from} neck={det['neck_indices']}")
+
+        L = lambda i: stage(d, f"L{i}")  # noqa: E731
         self.intro()
 
-        self.section(f"① Backbone (L0–L{det['n_backbone_layers'] - 1}) + Neck (FPN 하향 · PAN 상향)")
-        L = lambda i: stage(d, f"L{i}")  # noqa: E731
-        # rows by resolution: 28 (P3) / 14 (P4) / 7 (P5); stem sits above P3
-        y_of = {56: 2.3, 112: 2.3, 28: 1.0, 14: -0.4, 7: -1.8}
-        pos = {**{i: -5.3 for i in range(11)}, **{i: -2.4 for i in (11, 12, 13)}, **{i: 0.4 for i in (14, 15, 16)},
-               **{i: 3.0 for i in (17, 18, 19)}, **{i: 5.5 for i in (20, 21, 22)}}
-        nodes = {}
-        for kind, name, idxs in self.GROUPS:
-            last = L(idxs[-1])
-            types = "·".join(dict.fromkeys(layers[i]["type"] for i in idxs))
-            c = color if kind == "Backbone" else (C_DEC if color != "#4b5563" else color)
-            box = Box(f"L{idxs[0]}–{idxs[-1]} {name}", f"{types}\n{shape_text(last)}", c, 2.5, 1.05, 17, 13)
-            box.move_to([pos[idxs[-1]], y_of[hw(last)], 0])
-            nodes[idxs[-1]] = box
-        bb = [2, 4, 6, 10]
-        self.play(LaggedStart(*[FadeIn(nodes[i]) for i in bb], lag_ratio=0.2), run_time=1.6)
-        a_bb = VGroup(*[arrow(nodes[a], nodes[b], direction="down") for a, b in zip(bb[:-1], bb[1:])])
-        self.play(Create(a_bb))
-        self.caption("Backbone: Conv(stride 2)와 C3k2 반복으로 28→14→7 해상도 특징 생성, SPPF·C2PSA로 문맥 강화")
-        self.wait(2.0)
-        neck_edges = [(10, 13, "Upsample"), (13, 16, "Upsample"), (16, 19, "Conv s2"), (19, 22, "Conv s2")]
-        cat_edges = [(6, 13), (4, 16), (13, 19), (10, 22)]
-        e_main = VGroup(*[Arrow(nodes[a].get_right(), nodes[b].get_left(), buff=0.08, color=C_SUB, stroke_width=2.5,
-                                tip_length=0.13) for a, b, _ in neck_edges])
-        e_cat = VGroup()
-        for a, b in cat_edges:
-            pa, pb = nodes[a], nodes[b]
-            if abs(pa.get_center()[1] - pb.get_center()[1]) < 0.1:
-                start, end = pa.get_right(), pb.get_left()
-                e_cat.add(Arrow(start, end, buff=0.08, color=C_SKIP, stroke_width=2.2, tip_length=0.12))
-            else:
-                e_cat.add(CurvedArrow(pa.get_bottom() if pa.get_center()[1] > pb.get_center()[1] else pa.get_top(),
-                                      pb.get_bottom() if pa.get_center()[1] < pb.get_center()[1] else pb.get_top(),
-                                      color=C_SKIP, stroke_width=2.2, tip_length=0.12, angle=0.6))
-        self.play(LaggedStart(*[FadeIn(nodes[i]) for i in (13, 16, 19, 22)], lag_ratio=0.2), Create(e_main),
-                  run_time=1.8)
-        self.play(Create(e_cat), run_time=1.2)
-        cat_lab = T("보라: Concat 연결 (L12←L6, L15←L4, L18←L13, L21←L10)", 15, C_SKIP).to_edge(DOWN, buff=1.15)
-        self.play(FadeIn(cat_lab))
-        self.caption("Neck: 상위 특징을 업샘플해 하위와 결합(FPN) → 다시 내려가며 결합(PAN)")
-        self.wait(5)
+        # -------------------------------------------------- Section 1: Backbone Pyramid + SPPF & C2PSA
+        self.section(f"① Backbone 피라미드 (L0–L{det['n_backbone_layers'] - 1}): 해상도 축소 + SPPF·C2PSA")
 
-        self.section("② 원래 Segment 헤드 대신 P3·P4·P5를 각각 Global Average Pooling")
-        p_names = det["neck_names"]
-        removed = removed_tag("Segment 헤드 (박스·마스크)", 2.9).move_to(RIGHT * 4.3 + UP * 2.5)
-        self.play(FadeIn(removed))
-        self.play(FadeOut(VGroup(cat_lab, e_cat)), *[FadeOut(nodes[i]) for i in bb], FadeOut(a_bb), FadeOut(e_main),
-                  nodes[13].animate.set_opacity(0.25), run_time=0.8)
-        pools = []
-        for name, idx in zip(p_names, det["neck_indices"]):
-            st = L(idx)
-            gap = Box(f"GAP {name}", f"{shape_text(st)} → {channels(st)}", C_POOL, 2.6, 0.8, 15, 12)
-            gap.move_to([-1.0, nodes[idx].get_center()[1], 0])
-            pools.append(gap)
-        moves = [nodes[idx].animate.move_to([-4.6, nodes[idx].get_center()[1], 0]) for idx in det["neck_indices"]]
-        self.play(*moves, FadeOut(nodes[13]), run_time=0.8)
-        pa = VGroup(*[arrow(nodes[idx], p) for idx, p in zip(det["neck_indices"], pools)])
-        self.play(LaggedStart(*[FadeIn(p) for p in pools], lag_ratio=0.2), Create(pa), run_time=1.2)
-        dims = [channels(L(i)) for i in det["neck_indices"]]
-        cat = Box("Concat", f"{' + '.join(map(str, dims))} = {det['concat_dim']}", color, 3.0, 1.0, 17, 14)
-        cat.move_to(RIGHT * 3.0 + DOWN * 0.4)
-        ca = VGroup(*[Arrow(p.get_right(), cat.get_left(), buff=0.08, color=C_SUB, stroke_width=2.2, tip_length=0.12)
-                      for p in pools])
-        self.play(Create(ca), FadeIn(cat))
-        self.play(*[flow_dot(polyline([nodes[i].get_center(), p.get_center(), cat.get_center()]), 1.6)
-                    for i, p in zip(det["neck_indices"], pools)])
-        self.caption("작은 포트홀(P3 고해상도)부터 큰 문맥(P5)까지 다중 스케일 특징을 하나의 벡터로", wait=4.5)
+        y_stem, y_p3, y_p4, y_p5 = 1.98, 0.88, -0.56, -2.00
 
-        self.real_pass(['L2', 'L4', 'L16', 'L19', 'L22'], titles=['Backbone L2', 'Backbone L4', 'P3 (L16)', 'P4 (L19)', 'P5 (L22)'])
+        stem_box = Box(
+            "Stem (L0–2)", shape_text(L(2)), color,
+            width=2.15, height=0.56, title_size=13, sub_size=11,
+        ).move_to([-4.65, y_stem, 0])
 
-        self.ending(f"P3·P4·P5 GAP Concat", d["head"]["in"][0])
+        c3_node = _pyramid_node(
+            self.ARCH_KEY, "L4", "C3 (L3–4)", shape_text(L(4)), color,
+            thumb_side="left", box_w=1.62, box_h=0.78, thumb_h=0.74,
+        ).move_to([-4.65, y_p3, 0])
+
+        c4_node = _pyramid_node(
+            self.ARCH_KEY, "L6", "C4 (L5–6)", shape_text(L(6)), color,
+            thumb_side="left", box_w=1.62, box_h=0.78, thumb_h=0.74,
+        ).move_to([-4.65, y_p4, 0])
+
+        c5_node = _pyramid_node(
+            self.ARCH_KEY, "L10", "C5+SPPF+C2PSA", f"L7–10 · {shape_text(L(10))}", color,
+            thumb_side="left", box_w=1.85, box_h=0.78, thumb_h=0.74,
+        ).move_to([-4.55, y_p5, 0])
+
+        bb_boxes = [stem_box, c3_node.box, c4_node.box, c5_node.box]
+        bb_arrows = VGroup(*[
+            Arrow(a.get_bottom(), b.get_top(), buff=0.05, color=color, stroke_width=2.2, tip_length=0.12)
+            for a, b in zip(bb_boxes[:-1], bb_boxes[1:])
+        ])
+
+        self.play(
+            LaggedStart(
+                FadeIn(stem_box, shift=DOWN * 0.12),
+                FadeIn(c3_node, shift=DOWN * 0.12),
+                FadeIn(c4_node, shift=DOWN * 0.12),
+                FadeIn(c5_node, shift=DOWN * 0.12),
+                lag_ratio=0.18,
+            ),
+            Create(bb_arrows),
+            run_time=1.65,
+        )
+
+        bb_path = polyline([b.get_center() for b in bb_boxes])
+        sppf_badge = pill(
+            "SPPF (다중 풀링 문맥) + C2PSA (공간 어텐션)",
+            C_CYAN, size=14,
+        ).next_to(c5_node, RIGHT, buff=0.45)
+
+        self.play(
+            neon_pulse(bb_path, C_FLOW, run_time=1.25),
+            FadeIn(sppf_badge, shift=RIGHT * 0.18, run_time=0.6),
+        )
+        res_down = f"{hw(L(2))}→{hw(L(4))}→{hw(L(6))}→{hw(L(10))}"
+        self.caption(
+            f"Backbone: Stride-2 Conv + C3k2로 {res_down} 해상도 피라미드 생성 후 SPPF·C2PSA로 전역 문맥 강화",
+            wait=1.4,
+        )
+
+        # -------------------------------------------------- Section 2: Bidirectional FPN + PAN Neck
+        self.play(FadeOut(sppf_badge, run_time=0.3))
+        self.section("② 양방향 Neck: FPN 상향 업샘플 → PAN 하향 재결합")
+
+        fpn_hdr = pill("FPN (Top-Down 업샘플)", dec_color, size=13).move_to([0.0, y_stem, 0])
+        pan_hdr = pill("PAN (Bottom-Up 재결합)", C_POOL, size=13).move_to([4.25, y_stem, 0])
+        self.play(FadeIn(fpn_hdr, shift=DOWN * 0.1), FadeIn(pan_hdr, shift=DOWN * 0.1), run_time=0.4)
+
+        # FPN column 1: L13 (14x14)
+        l13_box = Box(
+            "FPN L11–13", shape_text(L(13)), dec_color,
+            width=1.72, height=0.78, title_size=13, sub_size=11,
+        ).move_to([-1.25, y_p4, 0])
+
+        # FPN column 2: P3 / L16 (28x28)
+        p3_node = _pyramid_node(
+            self.ARCH_KEY, "L16", "P3 (L16)", shape_text(L(16)), C_FLOW,
+            thumb_side="right", box_w=1.42, box_h=0.78, thumb_h=0.74,
+        ).move_to([1.65, y_p3, 0])
+
+        # PAN column 3: P4 / L19 (14x14) & P5 / L22 (7x7)
+        p4_node = _pyramid_node(
+            self.ARCH_KEY, "L19", "P4 (L19)", shape_text(L(19)), C_POOL,
+            thumb_side="right", box_w=1.42, box_h=0.78, thumb_h=0.74,
+        ).move_to([3.65, y_p4, 0])
+
+        p5_node = _pyramid_node(
+            self.ARCH_KEY, "L22", "P5 (L22)", shape_text(L(22)), C_CYAN,
+            thumb_side="right", box_w=1.42, box_h=0.78, thumb_h=0.74,
+        ).move_to([4.90, y_p5, 0])
+
+        # FPN Step 1: L10 (7x7) upsample + L6 (14x14) Concat -> L13 (14x14)
+        a_10_13 = Arrow(c5_node.box.get_right(), l13_box.get_bottom(), buff=0.06, color=dec_color, stroke_width=2.3, tip_length=0.12)
+        c_6_13 = Arrow(c4_node.box.get_right(), l13_box.get_left(), buff=0.06, color=C_SKIP, stroke_width=2.4, tip_length=0.12)
+        self.play(GrowArrow(a_10_13), GrowArrow(c_6_13), run_time=0.45)
+        self.play(
+            neon_pulse(Line(c5_node.box.get_right(), l13_box.get_bottom()), dec_color, run_time=0.6),
+            neon_pulse(Line(c4_node.box.get_right(), l13_box.get_left()), C_SKIP, run_time=0.6),
+            FadeIn(l13_box, scale=0.92, run_time=0.45),
+        )
+
+        # FPN Step 2: L13 (14x14) upsample + L4 (28x28) Concat -> P3 (L16, 28x28)
+        a_13_16 = Arrow(l13_box.get_top(), p3_node.box.get_bottom(), buff=0.06, color=dec_color, stroke_width=2.3, tip_length=0.12)
+        c_4_16 = Arrow(c3_node.box.get_right(), p3_node.box.get_left(), buff=0.06, color=C_SKIP, stroke_width=2.4, tip_length=0.12)
+        self.play(GrowArrow(a_13_16), GrowArrow(c_4_16), run_time=0.45)
+        self.play(
+            neon_pulse(Line(l13_box.get_top(), p3_node.box.get_bottom()), dec_color, run_time=0.6),
+            neon_pulse(Line(c3_node.box.get_right(), p3_node.box.get_left()), C_SKIP, run_time=0.6),
+            FadeIn(p3_node, scale=0.92, run_time=0.45),
+        )
+
+        # PAN Step 1: P3 (L16) Conv s2 + L13 Concat -> P4 (L19, 14x14)
+        a_16_19 = Arrow(p3_node.box.get_bottom(), p4_node.box.get_top(), buff=0.06, color=C_POOL, stroke_width=2.3, tip_length=0.12)
+        c_13_19 = Arrow(l13_box.get_right(), p4_node.box.get_left(), buff=0.06, color=C_SKIP, stroke_width=2.4, tip_length=0.12)
+        self.play(GrowArrow(a_16_19), GrowArrow(c_13_19), run_time=0.45)
+        self.play(
+            neon_pulse(Line(p3_node.box.get_bottom(), p4_node.box.get_top()), C_POOL, run_time=0.6),
+            neon_pulse(Line(l13_box.get_right(), p4_node.box.get_left()), C_SKIP, run_time=0.6),
+            FadeIn(p4_node, scale=0.92, run_time=0.45),
+        )
+
+        # PAN Step 2: P4 (L19) Conv s2 + L10 Concat -> P5 (L22, 7x7)
+        a_19_22 = Arrow(p4_node.box.get_bottom(), p5_node.box.get_top(), buff=0.06, color=C_CYAN, stroke_width=2.3, tip_length=0.12)
+        c_10_22 = Arrow(c5_node.box.get_right(), p5_node.box.get_left(), buff=0.06, color=C_SKIP, stroke_width=2.4, tip_length=0.12)
+        self.play(GrowArrow(a_19_22), GrowArrow(c_10_22), run_time=0.45)
+        self.play(
+            neon_pulse(Line(p4_node.box.get_bottom(), p5_node.box.get_top()), C_CYAN, run_time=0.6),
+            neon_pulse(Line(c5_node.box.get_right(), p5_node.box.get_left()), C_SKIP, run_time=0.6),
+            FadeIn(p5_node, scale=0.92, run_time=0.45),
+        )
+
+        self.caption(
+            "보라 수평선 = 동일 해상도 Concat (L6→L13, L4→P3, L13→P4, L10→P5): 의미와 경계를 양방향 융합",
+            wait=1.8,
+        )
+
+        # -------------------------------------------------- Section 3: Head Surgery & Multi-Scale GAP Concat
+        self.clear_stage()
+        self.section("③ 헤드 교체: Segment 헤드 제거 → P3·P4·P5 다중 스케일 GAP 결합")
+
+        p_specs = [
+            (det["neck_names"][0], det["neck_indices"][0], "작은 포트홀", C_FLOW, 1.48),
+            (det["neck_names"][1], det["neck_indices"][1], "중간 균열", C_POOL, -0.10),
+            (det["neck_names"][2], det["neck_indices"][2], "도로 전체 문맥", C_CYAN, -1.68),
+        ]
+
+        map_rows: list[Group] = []
+        gap_boxes: list[Box] = []
+        barcodes: list[VGroup] = []
+        to_gap_arrows = VGroup()
+        to_bar_arrows = VGroup()
+        dims: list[int] = []
+
+        for idx_r, (pname, lidx, role, col, y_pos) in enumerate(p_specs):
+            st = L(lidx)
+            ch = channels(st)
+            dims.append(ch)
+
+            img = act_image(self.ARCH_KEY, "pothole", f"L{lidx}", height=1.08, pixelated=True)
+            fr = SurroundingRectangle(img, color=col, buff=0.015, stroke_width=2.0)
+            thumb = Group(img, fr)
+            meta = VGroup(
+                T(f"{pname} (L{lidx})", 14, col, weight="BOLD"),
+                T(shape_text(st), 12, C_TEXT),
+                pill(role, col, size=11, pad_x=0.14, pad_y=0.05),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.06).next_to(thumb, RIGHT, buff=0.14)
+            m_row = Group(thumb, meta).move_to([-4.70, y_pos, 0])
+            map_rows.append(m_row)
+
+            gbox = Box(
+                f"GAP {pname}", f"{hw(st)}×{hw(st)} → {ch}D",
+                col, width=1.95, height=0.74, title_size=14, sub_size=11,
+            ).move_to([-1.15, y_pos, 0])
+            gap_boxes.append(gbox)
+
+            b_w = 0.88 if ch == min(dims) and idx_r == 0 else 1.25
+            bc = vector_barcode(10 if idx_r == 0 else 14, width=b_w, height=0.34, color=col, seed=31 + idx_r)
+            bc_lbl = T(f"{ch}D", 12, col, weight="BOLD").next_to(bc, UP, buff=0.06)
+            bc_grp = VGroup(bc, bc_lbl).move_to([1.15, y_pos, 0])
+            barcodes.append(bc_grp)
+
+            to_gap_arrows.add(Arrow(m_row.get_right(), gbox.get_left(), buff=0.10, color=col, stroke_width=2.2, tip_length=0.12))
+            to_bar_arrows.add(Arrow(gbox.get_right(), bc.get_left(), buff=0.08, color=col, stroke_width=2.2, tip_length=0.12))
+
+        removed = removed_tag("Segment 헤드 (박스·마스크)", 3.1).move_to([4.45, 1.78, 0])
+
+        self.play(
+            LaggedStart(*[FadeIn(r, shift=RIGHT * 0.16) for r in map_rows], lag_ratio=0.15),
+            run_time=0.95,
+        )
+        self.play(FadeIn(removed[0]), Create(removed[1]), run_time=0.65)
+        self.play(removed.animate.set_opacity(0.42), run_time=0.35)
+
+        self.play(
+            Create(to_gap_arrows),
+            LaggedStart(*[FadeIn(g, shift=RIGHT * 0.12) for g in gap_boxes], lag_ratio=0.12),
+            run_time=0.8,
+        )
+        self.play(
+            Create(to_bar_arrows),
+            LaggedStart(*[FadeIn(b) for b in barcodes], lag_ratio=0.12),
+            run_time=0.75,
+        )
+
+        # Unified Concat box + snapped-together 3-color 1280D barcode at lower/mid right
+        concat_box = Box(
+            f"Concat {det['concat_dim']}D",
+            " + ".join(f"{c}D" for c in dims),
+            C_HEAD, width=3.15, height=0.84, title_size=16, sub_size=12,
+        ).move_to([4.45, -0.35, 0])
+
+        # Target snapped-together barcode strips directly under concat_box
+        snapped_strips = [
+            vector_barcode(8, width=0.72, height=0.36, color=C_FLOW, seed=31),
+            vector_barcode(12, width=1.12, height=0.36, color=C_POOL, seed=32),
+            vector_barcode(12, width=1.12, height=0.36, color=C_CYAN, seed=33),
+        ]
+        snapped_row = VGroup(*snapped_strips).arrange(RIGHT, buff=0.03).next_to(concat_box, DOWN, buff=0.22)
+        snapped_frame = SurroundingRectangle(snapped_row, color=C_HEAD, buff=0.05, stroke_width=2.0, corner_radius=0.06)
+
+        join_arrows = VGroup(*[
+            Arrow(bc_grp[0].get_right(), concat_box.get_left(), buff=0.10, color=col, stroke_width=2.2, tip_length=0.12)
+            for bc_grp, (_, _, _, col, _) in zip(barcodes, p_specs)
+        ])
+
+        ghosts = [bc_grp[0].copy() for bc_grp in barcodes]
+        self.add(*ghosts)
+        paths_gap = [
+            polyline([m_row.get_right(), gbox.get_center(), bc_grp[0].get_center(), concat_box.get_left()])
+            for m_row, gbox, bc_grp in zip(map_rows, gap_boxes, barcodes)
+        ]
+
+        self.play(
+            Create(join_arrows),
+            FadeIn(concat_box, scale=0.92),
+            multi_pulse(paths_gap, color=C_HEAD, run_time=1.1, lag_ratio=0.12),
+            *[Transform(g, target) for g, target in zip(ghosts, snapped_strips)],
+            run_time=1.15,
+        )
+        self.play(Create(snapped_frame), run_time=0.35)
+        self.caption(
+            f"작은 포트홀(P3)·중간 균열(P4)·전체 도로(P5)를 각각 GAP 후 하나의 {det['concat_dim']}D 벡터로 결합",
+            wait=1.8,
+        )
+
+        # -------------------------------------------------- Section 4: Real-Image Pass + Ending
+        self.real_pass(
+            ["L2", "L4", "L16", "L19", "L22"],
+            titles=["Stem/L2", "C3 (L4)", "P3 (L16)", "P4 (L19)", "P5 (L22)"],
+            mode="pyramid",
+            op_labels=["Down", "Down", "FPN→P3", "PAN→P4", "PAN→P5"],
+            skip_pairs=[(2, 3), (3, 4)],
+        )
+        self.ending("P3·P4·P5 GAP Concat", d["head"]["in"][0])

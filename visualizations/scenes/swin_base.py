@@ -1,121 +1,307 @@
-"""SwinB architecture scene (split from tokens.py)."""
+"""Swin-B (swin_base_full) architecture walkthrough — pyramid, W-MSA/SW-MSA on real image, Patch Merging."""
 
 from __future__ import annotations
 
 from manim import (
-    DOWN, LEFT, RIGHT, UP, ORIGIN, Create, FadeIn, FadeOut, GrowArrow, LaggedStart, Line, Rectangle,
-    Square, Transform, VGroup, Arrow, Indicate, SurroundingRectangle, DashedLine,
+    DOWN, LEFT, RIGHT, UP, AnimationGroup, Arrow, Create, CurvedArrow, DashedLine,
+    Dot, FadeIn, FadeOut, Group, GrowArrow, LaggedStart, Line, RoundedRectangle,
+    SurroundingRectangle, VGroup,
 )
 
 from common import (
-    C_FLOW, C_FROZEN, C_HEAD, C_INPUT, C_NOTE, C_POOL, C_SKIP, C_SUB, C_TEXT, C_TRAIN, ArchScene, Box, T,
-    arrow, chain, feature_slab, fit, flow_dot, input_slab, patch_grid, polyline, residual_row, road_image,
-    slab_arrows, slab_path, slab_row, stage, shape_text, token_column, transformer_block,
+    C_BORDER, C_CYAN, C_FLOW, C_INPUT, C_PANEL, C_PINK, C_POOL, C_POTHOLE,
+    C_SKIP, C_SUB, C_TEXT, C_TRAIN, ArchScene, Box, T, arrow, channels,
+    feature_slab, fit, hw, input_slab, pill, shape_text, slab_arrows,
+    slab_path, slab_row, stage,
 )
-
-C_CLS = "#fb923c"
-C_POS = "#a78bfa"
-C_TOKMIX = "#38bdf8"
-C_CHMIX = "#f472b6"
-
-
-def boxes_row(items, color, width=1.75, height=1.05, buff=0.42, max_w=12.8):
-    boxes = [Box(t, s, c or color, width, height, 18, 15) for t, s, c in items]
-    row = VGroup(*boxes).arrange(RIGHT, buff=buff)
-    fit(row, max_w)
-    return boxes, row
+from mechanics import (
+    explode_tiles_anims, load_pil, multi_pulse, neon_pulse, pil_to_image_mob,
+    slice_image_tiles,
+)
 
 
 class SwinB(ArchScene):
     ARCH_KEY = "swin_base_full"
+    FAMILY_TAG = "HIERARCHICAL VISION TRANSFORMER"
     TITLE = "Swin-B"
-    SUBTITLE = "윈도우 Attention · Shifted Window · 계층적 Patch Merging"
+    SUBTITLE = "계층적 피라미드 · W-MSA / Shifted Window · Patch Merging → 포트홀 분류"
 
     def construct(self) -> None:
         d = self.data
         det = d["details"]
         color = self.stage_color()
         st = det["stages"]
+        size = d["image_size"]
+
         self.intro()
 
-        self.section("① 4단계 계층 구조: 해상도 ½, 채널 ×2")
-        slabs = [input_slab(d["image_size"]),
-                 feature_slab(stage(d, "patch"), color, "Patch Embed", f"{det['patch_size'][0]}×{det['patch_size'][1]}\n"
-                              f"{shape_text(stage(d, 'patch'))}")]
+        # ① 4-Stage Hierarchical Pyramid (Resolution /2, Channels x2)
+        self.section("① 4단계 계층 피라미드: 해상도 ½, 채널 ×2")
+        slabs = [
+            input_slab(size),
+            feature_slab(
+                stage(d, "patch"),
+                color,
+                "Patch Embed",
+                f"{det['patch_size'][0]}×{det['patch_size'][1]}\n{shape_text(stage(d, 'patch'))}",
+            ),
+        ]
         for i, s in enumerate(st, start=1):
             sd = stage(d, f"stage{i}")
             merge = "Merge + " if s["patch_merging"] else ""
-            slabs.append(feature_slab(sd, color, f"Stage {i}", f"{merge}×{s['depth']}  heads {s['heads']}\n"
-                                      f"{shape_text(sd)}"))
-        row = slab_row(slabs, buff=0.6).move_to(DOWN * 0.1)
+            slabs.append(
+                feature_slab(
+                    sd,
+                    color,
+                    f"Stage {i}",
+                    f"{merge}×{s['depth']}  H={s['heads']}\n{shape_text(sd)}",
+                )
+            )
+        row = slab_row(slabs, buff=0.52, max_w=12.4, max_h=3.75).move_to(UP * 0.15)
         arrows = slab_arrows(slabs)
-        self.play(FadeIn(slabs[0]))
-        for s_, a in zip(slabs[1:], arrows):
-            self.play(GrowArrow(a), FadeIn(s_, shift=RIGHT * 0.2), run_time=0.5)
-        depths = "+".join(str(s["depth"]) for s in st)
-        self.caption(f"Swin Block {depths} = {sum(s['depth'] for s in st)}개 · 각 Stage 시작에서 Patch Merging")
-        self.play(flow_dot(slab_path(slabs), 2.2))
-        self.wait(2.5)
-        self.play(FadeOut(VGroup(row, arrows)), run_time=0.5)
 
-        # window attention on stage-3 map (real size / window / shift from JSON)
+        res_seq = " → ".join([str(size)] + [str(hw(stage(d, f"stage{i}"))) for i in range(1, 5)])
+        ch_seq = " → ".join(str(channels(stage(d, f"stage{i}"))) for i in range(1, 5))
+        trend_pills = VGroup(
+            pill(f"해상도 축소: {res_seq}", C_INPUT, size=14),
+            pill(f"채널 확장: {ch_seq}", C_FLOW, size=14),
+        ).arrange(RIGHT, buff=0.4).move_to(DOWN * 2.15)
+
+        self.play(FadeIn(slabs[0]), run_time=0.45)
+        for s_, a in zip(slabs[1:], arrows):
+            self.play(GrowArrow(a), FadeIn(s_, shift=RIGHT * 0.18), run_time=0.42)
+        self.play(FadeIn(trend_pills, shift=UP * 0.12), run_time=0.45)
+
+        depths = "+".join(str(s["depth"]) for s in st)
+        total_blocks = sum(s["depth"] for s in st)
+        self.caption(f"Swin Block {depths} = {total_blocks}개 · CNN처럼 다중 스케일 특징 피라미드 구성")
+        self.play(neon_pulse(slab_path(slabs), C_FLOW, run_time=1.55))
+        self.wait(0.8)
+        self.clear_stage()
+
+        # ② W-MSA -> Cyclic Shift -> SW-MSA on REAL Road Photo
         s3 = stage(d, "stage3")
-        side = s3["shape"][0]
+        side = hw(s3)
         win = st[2]["window"][0]
         shift = st[2]["shift"][0]
-        self.section(f"② Stage 3 특징 맵 {side}×{side}: 윈도우 {win}×{win} Attention")
-        cell = 0.3
-        grid = VGroup(*[Square(cell, stroke_color=color, stroke_width=0.8, fill_color=color, fill_opacity=0.12)
-                        for _ in range(side * side)]).arrange_in_grid(rows=side, cols=side, buff=0)
-        grid.move_to(LEFT * 3.2 + DOWN * 0.15)
-        self.play(FadeIn(grid))
-        regular = self.window_lines(grid, side, cell, win, 0, C_FLOW)
-        lab = T(f"W-MSA: {win}×{win} 윈도우 안에서만 Attention", 19, C_FLOW).next_to(grid, RIGHT, buff=0.5).shift(UP * 1.0)
-        cost = T(f"전체 {side * side}토큰 대신 윈도우당 {win * win}토큰", 17, C_SUB).next_to(lab, DOWN, aligned_edge=LEFT)
-        self.play(Create(regular), FadeIn(lab), FadeIn(cost))
-        self.wait(2.5)
-        shifted = self.window_lines(grid, side, cell, win, shift, C_SKIP)
-        lab2 = T(f"SW-MSA: 다음 블록은 윈도우를 ({shift},{shift})칸 이동", 19, C_SKIP).next_to(cost, DOWN, buff=0.45,
-                                                                                    aligned_edge=LEFT)
-        note2 = T("→ 윈도우 경계 너머의 토큰끼리 정보 교환", 17, C_SUB).next_to(lab2, DOWN, aligned_edge=LEFT)
-        self.play(Transform(regular, shifted), FadeIn(lab2), FadeIn(note2), run_time=1.2)
-        self.caption("Swin Block은 W-MSA / SW-MSA를 번갈아 쌓음 (마지막 Stage는 7×7 = 윈도우 1개라 shift 0)")
-        self.wait(3.5)
-        self.play(FadeOut(VGroup(grid, regular, lab, cost, lab2, note2)), run_time=0.5)
+        s4_side = hw(stage(d, "stage4"))
+        s4_shift = st[3]["shift"][0]
 
-        self.section("③ Patch Merging: 2×2 이웃 결합 → 해상도 ½, 채널 ×2")
+        self.section(f"② Stage 3 ({side}×{side}): W-MSA → Cyclic Shift ({shift},{shift}) → SW-MSA")
+        pil_inp = load_pil(self.ARCH_KEY, "pothole", "input")
+        map_side = 3.1
+        win_grp, win_tiles = slice_image_tiles(
+            pil_inp, 2, 2, map_side, gap=0.0, pixelated=False, border_color=C_FLOW, border_width=2.4,
+        )
+        win_grp.move_to(LEFT * 3.35 + DOWN * 0.08)
+        map_lbl = T(f"Stage 3 기준 {side}×{side} 맵 (2×2 윈도우 분할)", 14, C_SUB).next_to(win_grp, DOWN, buff=0.35)
+
+        self.play(FadeIn(win_grp), FadeIn(map_lbl), run_time=0.6)
+
+        # W-MSA: Pull 4 windows apart + internal golden attention edges ONLY inside each window
+        spread = 0.36
+        self.play(*explode_tiles_anims(win_tiles, 2, 2, spread=spread), run_time=0.75)
+
+        intra_edges = VGroup()
+        for t in win_tiles:
+            c = t.get_center()
+            hw_t = t.width * 0.28
+            hh_t = t.height * 0.28
+            pts = [
+                c + LEFT * hw_t + UP * hh_t,
+                c + RIGHT * hw_t + UP * hh_t,
+                c + LEFT * hw_t + DOWN * hh_t,
+                c + RIGHT * hw_t + DOWN * hh_t,
+            ]
+            for p in pts:
+                intra_edges.add(Dot(p, radius=0.045, color=C_FLOW))
+            for i in range(len(pts)):
+                for j in range(i + 1, len(pts)):
+                    intra_edges.add(Line(pts[i], pts[j], stroke_color=C_FLOW, stroke_width=1.6, stroke_opacity=0.8))
+
+        center_pt = win_grp.get_center()
+        blind_h = DashedLine(
+            center_pt + LEFT * (map_side * 0.56),
+            center_pt + RIGHT * (map_side * 0.56),
+            color=C_POTHOLE,
+            stroke_width=2.2,
+        )
+        blind_v = DashedLine(
+            center_pt + UP * (map_side * 0.56),
+            center_pt + DOWN * (map_side * 0.56),
+            color=C_POTHOLE,
+            stroke_width=2.2,
+        )
+        blind_tag = pill("윈도우 경계 차단", C_POTHOLE, size=12, pad_x=0.14, pad_y=0.05).move_to(center_pt)
+
+        wmsa_card = VGroup(
+            pill(f"1) W-MSA: {win}×{win} 독립 윈도우", C_FLOW, size=15),
+            T(f"전역 {side * side}토큰 O(N²) → 윈도우당 {win * win}토큰", 16, C_TEXT),
+            T("각 윈도우 내부만 Attention → 연산량 선형화", 14, C_SUB),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.14).move_to(RIGHT * 2.55 + UP * 0.95)
+        fit(wmsa_card, 6.2)
+
+        self.play(
+            Create(intra_edges),
+            Create(blind_h),
+            Create(blind_v),
+            FadeIn(blind_tag),
+            FadeIn(wmsa_card, shift=LEFT * 0.2),
+            run_time=0.95,
+        )
+        self.caption(f"W-MSA: {win}×{win}({win * win}토큰) 내부에서만 Attention 계산 — 단, 윈도우 경계 간 통신 단절", wait=1.0)
+
+        # SW-MSA: Rejoin tiles, overlay shifted purple window boundaries + cross-boundary arcs
+        self.play(
+            FadeOut(intra_edges),
+            FadeOut(blind_h),
+            FadeOut(blind_v),
+            FadeOut(blind_tag),
+            *explode_tiles_anims(win_tiles, 2, 2, spread=-spread),
+            run_time=0.75,
+        )
+
+        left_x = win_grp.get_left()[0]
+        right_x = win_grp.get_right()[0]
+        top_y = win_grp.get_top()[1]
+        bot_y = win_grp.get_bottom()[1]
+        cell_u = map_side / side
+        shift_lines = VGroup()
+        pos_ks = sorted({0, side} | set(range(shift, side, win)))
+        for k in pos_ks:
+            x = left_x + k * cell_u
+            y = top_y - k * cell_u
+            shift_lines.add(Line([x, top_y, 0], [x, bot_y, 0], stroke_color=C_SKIP, stroke_width=3.2))
+            shift_lines.add(Line([left_x, y, 0], [right_x, y, 0], stroke_color=C_SKIP, stroke_width=3.2))
+
+        shift_arrow = Arrow(
+            [left_x + 0.08, top_y - 0.08, 0],
+            [left_x + shift * cell_u, top_y - shift * cell_u, 0],
+            buff=0.0,
+            color=C_SKIP,
+            stroke_width=3.2,
+            tip_length=0.13,
+        )
+        cross_arcs = VGroup(
+            CurvedArrow(win_tiles[0].get_center(), win_tiles[1].get_center(), angle=-0.45, color=C_SKIP, stroke_width=2.8, tip_length=0.13),
+            CurvedArrow(win_tiles[2].get_center(), win_tiles[3].get_center(), angle=0.45, color=C_SKIP, stroke_width=2.8, tip_length=0.13),
+            CurvedArrow(win_tiles[0].get_center(), win_tiles[2].get_center(), angle=0.45, color=C_SKIP, stroke_width=2.8, tip_length=0.13),
+            CurvedArrow(win_tiles[1].get_center(), win_tiles[3].get_center(), angle=-0.45, color=C_SKIP, stroke_width=2.8, tip_length=0.13),
+        )
+
+        swmsa_card = VGroup(
+            pill(f"2) SW-MSA: ({shift},{shift}) Cyclic Shift", C_SKIP, size=15),
+            T("경계를 대각선으로 이동해 인접 윈도우 교차 통신", 16, C_TEXT),
+            T(f"Stage 4는 {s4_side}×{s4_side} = 윈도우 1개 (shift {s4_shift})", 14, C_SUB),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.14).move_to(RIGHT * 2.55 + DOWN * 0.95)
+        fit(swmsa_card, 6.2)
+
+        self.play(
+            Create(shift_lines),
+            GrowArrow(shift_arrow),
+            FadeIn(swmsa_card, shift=LEFT * 0.2),
+            run_time=0.85,
+        )
+        self.play(
+            LaggedStart(*[Create(a) for a in cross_arcs], lag_ratio=0.1),
+            multi_pulse(list(cross_arcs), C_SKIP, run_time=0.95, lag_ratio=0.12),
+            run_time=1.15,
+        )
+        self.caption("SW-MSA: 윈도우를 대각선 이동시켜 이전 경계 너머의 토큰끼리 정보를 교환", wait=1.1)
+        self.clear_stage()
+
+        # ③ Patch Merging: Real 2x2 Tile Unfold -> 4C Concat -> 2C Linear Compression
         s1, s2 = stage(d, "stage1"), stage(d, "stage2")
-        c1, c2 = s1["shape"][-1], s2["shape"][-1]
-        quad = VGroup(*[Square(0.7, stroke_color=c, fill_color=c, fill_opacity=0.5)
-                        for c in (C_TRAIN, C_TOKMIX, C_CHMIX, C_POOL)]).arrange_in_grid(2, 2, buff=0).move_to(LEFT * 4.5)
-        qlab = T(f"2×2 패치 (각 {c1}ch)", 17, C_SUB).next_to(quad, DOWN)
-        cat = VGroup(*[Rectangle(width=0.5, height=1.2, stroke_color=c, fill_color=c, fill_opacity=0.5)
-                       for c in (C_TRAIN, C_TOKMIX, C_CHMIX, C_POOL)]).arrange(RIGHT, buff=0).move_to(LEFT * 1.2)
-        clab = T(f"Concat {4 * c1}ch", 17, C_SUB).next_to(cat, DOWN)
-        lin = Box("LayerNorm + Linear", f"{4 * c1}→{c2}", color, 2.6, 1.0, 18, 15).move_to(RIGHT * 2.2)
-        res = Box("출력", f"{shape_text(s1)} → {shape_text(s2)}", C_POOL, 2.9, 1.0, 18, 15).move_to(RIGHT * 5.3)
-        self.play(FadeIn(quad), FadeIn(qlab))
-        self.play(Transform(quad.copy(), cat), FadeIn(clab), run_time=1.0)
-        self.add(cat)
-        self.play(GrowArrow(arrow(cat, lin)), FadeIn(lin))
-        self.play(GrowArrow(arrow(lin, res)), FadeIn(res))
-        self.wait(3.5)
+        c1, c2 = channels(s1), channels(s2)
+        self.section(f"③ Patch Merging: 실제 2×2 타일 결합 ({4 * c1}ch) → 선형 압축 ({c2}ch)")
 
-        self.real_pass(['patch', 'stage1', 'stage2', 'stage3', 'stage4'])
+        pil_s1 = load_pil(self.ARCH_KEY, "pothole", "stage1")
+        q_grp, q_tiles = slice_image_tiles(
+            pil_s1, 2, 2, 2.25, gap=0.06, pixelated=True, border_color=None,
+        )
+        q_colors = (C_TRAIN, C_CYAN, C_PINK, C_POOL)
+        q_cards: list[Group] = []
+        for t, qc in zip(q_tiles, q_colors):
+            fr = SurroundingRectangle(t, color=qc, buff=0.0, stroke_width=2.6)
+            q_cards.append(Group(t, fr))
+        q_all = Group(*q_cards).move_to(LEFT * 4.85 + UP * 0.12)
+        q_lbl = VGroup(
+            T(f"Stage 1 ({shape_text(s1)})", 15, C_TEXT, weight="BOLD"),
+            T(f"2×2 이웃 패치 (각 {c1}ch)", 13, C_SUB),
+        ).arrange(DOWN, buff=0.04).next_to(q_all, DOWN, buff=0.2)
+
+        self.play(FadeIn(q_all), FadeIn(q_lbl), run_time=0.65)
+        self.play(*explode_tiles_anims(q_cards, 2, 2, spread=0.1), run_time=0.5)
+
+        # Unfold & stack the 4 real quadrants side-by-side along the channel axis (4C)
+        q_copies = [c.copy() for c in q_cards]
+        stack_slots = VGroup(*[
+            RoundedRectangle(width=0.52, height=1.25, stroke_opacity=0, fill_opacity=0)
+            for _ in range(4)
+        ]).arrange(RIGHT, buff=0.04).move_to(LEFT * 1.45 + UP * 0.12)
+
+        cat_frame = SurroundingRectangle(stack_slots, color=C_FLOW, buff=0.07, stroke_width=2.0, corner_radius=0.08)
+        cat_lbl = VGroup(
+            T(f"4C Concat ({4 * c1}ch)", 15, C_FLOW, weight="BOLD"),
+            T(f"4 × {c1}ch 채널 축 결합", 12, C_SUB),
+        ).arrange(DOWN, buff=0.04).next_to(cat_frame, DOWN, buff=0.18)
+
+        self.play(
+            LaggedStart(
+                *[
+                    qc.animate.stretch_to_fit_width(0.50).stretch_to_fit_height(1.22).move_to(slot)
+                    for qc, slot in zip(q_copies, stack_slots)
+                ],
+                lag_ratio=0.1,
+            ),
+            Create(cat_frame),
+            FadeIn(cat_lbl),
+            run_time=1.05,
+        )
+
+        lin = Box(
+            "LayerNorm + Linear",
+            f"{4 * c1}ch → {c2}ch",
+            color,
+            width=2.45,
+            height=1.05,
+            title_size=17,
+            sub_size=14,
+        ).move_to(RIGHT * 1.7 + UP * 0.12)
+
+        pil_s2 = load_pil(self.ARCH_KEY, "pothole", "stage2")
+        s2_mob = pil_to_image_mob(pil_s2, height=1.25, pixelated=True).move_to(RIGHT * 4.85 + UP * 0.12)
+        s2_frame = SurroundingRectangle(s2_mob, color=C_POOL, buff=0.02, stroke_width=2.6)
+        s2_glow = SurroundingRectangle(s2_mob, color=C_POOL, buff=0.06, stroke_width=5.0, stroke_opacity=0.22)
+        s2_card = Group(s2_glow, s2_mob, s2_frame)
+        s2_lbl = VGroup(
+            T(f"Stage 2 ({shape_text(s2)})", 15, C_POOL, weight="BOLD"),
+            T("공간 크기 ½ · 채널 ×2", 13, C_SUB),
+        ).arrange(DOWN, buff=0.04).next_to(s2_frame, DOWN, buff=0.2)
+
+        a1 = arrow(cat_frame, lin, C_FLOW, buff=0.08)
+        a2 = arrow(lin, s2_frame, C_POOL, buff=0.08)
+        merge_wire = Line(cat_frame.get_right(), s2_frame.get_left())
+
+        self.play(GrowArrow(a1), FadeIn(lin, shift=UP * 0.12), run_time=0.55)
+        self.play(
+            GrowArrow(a2),
+            neon_pulse(merge_wire, C_FLOW, run_time=0.95),
+            FadeIn(s2_card, scale=1.35),
+            FadeIn(s2_lbl),
+            run_time=1.0,
+        )
+        self.caption(
+            f"2×2 공간 이웃을 채널 축으로 펼쳐 {4 * c1}ch 결합 후 Linear로 {c2}ch 압축 → 해상도 ½, 채널 ×2",
+            wait=1.1,
+        )
+
+        # ④ Real-Image Pass + Ending
+        self.real_pass(
+            ['patch', 'stage1', 'stage2', 'stage3', 'stage4'],
+            titles=['Patch Embed', 'Stage 1', 'Stage 2', 'Stage 3', 'Stage 4'],
+            mode='window',
+            op_labels=['4×4분할', 'W/SW×2', 'Merge+×2', 'Merge+×18', 'Merge+×2'],
+        )
 
         self.ending(f"GAP {shape_text(stage(d, 'norm'))}", d["head"]["in"][0])
-
-    @staticmethod
-    def window_lines(grid, side, cell, win, offset, color) -> VGroup:
-        left, top = grid.get_left()[0], grid.get_top()[1]
-        right, bottom = grid.get_right()[0], grid.get_bottom()[1]
-        lines = VGroup()
-        # timm rolls the map by -shift before partitioning, so in original coordinates the
-        # window boundaries sit at shift, shift+win, ... (cyclic, masked at the border).
-        pos = sorted({0, side} | set(range(offset, side, win)))
-        for k in pos:
-            x = left + k * cell
-            y = top - k * cell
-            lines.add(Line([x, top, 0], [x, bottom, 0], stroke_color=color, stroke_width=4))
-            lines.add(Line([left, y, 0], [right, y, 0], stroke_color=color, stroke_width=4))
-        return lines

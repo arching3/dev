@@ -1,4 +1,4 @@
-<!-- knowledge: {"id":"doc_b0e7291f-d749-4413-8dc9-7b77265dbd45","status":"확정","checked":"2026-12-12","sources":["../../visualizations/extract_arch.py","../../visualizations/extract_activations.py","../../visualizations/render.py","../../visualizations/render_all.ps1","../../visualizations/scenes/common.py","../../roadcls/model.py"],"aliases":["manim","구조 영상","아키텍처 애니메이션"]} -->
+<!-- knowledge: {"id":"doc_b0e7291f-d749-4413-8dc9-7b77265dbd45","status":"확정","checked":"2026-12-13","sources":["../../visualizations/extract_arch.py","../../visualizations/extract_activations.py","../../visualizations/render.py","../../visualizations/render_all.ps1","../../visualizations/scenes/common.py","../../visualizations/scenes/mechanics.py","../../roadcls/model.py"],"aliases":["manim","구조 영상","아키텍처 애니메이션"]} -->
 # 모델 구조 애니메이션(Manim) 생성
 
 ## 구성
@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 구조 추출 | 학습용 `.venv` (torch·timm·transformers·ultralytics) | `visualizations/extract_arch.py` | `visualizations/arch/<experiment_key>.json`, `index.json` |
 | 실제 이미지 통과 | 학습용 `.venv` | `visualizations/extract_activations.py` | `visualizations/activations/<experiment_key>/{pothole,normal}/*.png`, `summary.json`, `samples.json` |
-| 렌더링 | 별도 `.venv-manim` (`visualizations/requirements-manim.txt`) | `visualizations/render.py`, `visualizations/scenes/*.py` | `media/roadcls/<quality>/<name>.mp4` (`--png` 사용 시 마지막 프레임 PNG도 저장) |
+| 렌더링 | 별도 `.venv-manim` (`visualizations/requirements-manim.txt`) | `visualizations/render.py`, `visualizations/scenes/common.py`, `visualizations/scenes/mechanics.py`, `visualizations/scenes/*.py` | `media/roadcls/<quality>/<name>.mp4` (`--png` 사용 시 마지막 프레임 PNG도 저장) |
 
 추출기는 `runs/<run_id>/config.json`의 `model_spec`·`image_size`를 사용해 모델을 오프라인(`pretrained=False`)으로 다시 만든다. 이후 `best.pth`를 `strict=True`로 불러온다. 더미 입력을 한 번 통과시키고 forward hook으로 단계별 실제 출력 크기, 파라미터 수, 학습 가능 범위를 기록한다. 기록한 학습·전체 파라미터 수가 `metrics.json`과 다르면 `MISMATCH`를 출력하고 종료 코드 1을 반환한다. 장면 코드는 JSON 값만 화면에 표시한다.
 
@@ -56,7 +56,8 @@ powershell -ExecutionPolicy Bypass -File visualizations\render_all.ps1 -SkipExtr
 - ViT Attention 부채꼴은 구조를 설명하기 위한 예시이며 화면에 "실제 Attention 가중치 아님"이라고 표기한다. 실제 활성값·Attention 시각화는 XAI 도구(`scripts/generate_figures.py`)에서 다룬다.
 - DINOv2는 구조(Part A)와 Meta가 공개한 가중치의 사전학습 방식(Part B)을 분리해 설명한다.
 
-## 검증 기록 (2026-12-12, 개발 PC)
+## 검증 기록
 
-- `extract_arch.py`: 13개 run 모두 `best.pth`를 strict 로드했다. 학습·전체 파라미터 수는 `metrics.json`과 13/13 일치했다.
-- 480p 초안으로 렌더링한 뒤 장면별 프레임 시트로 겹침·잘림을 점검했다. 실제 이미지 구간을 추가한 뒤 길이는 53.7~64.6초다. 연구 PC에서 1080p로 최종 렌더링하는 작업은 아직 하지 않았다.
+- **2026-12-12 (구조 추출)**: `extract_arch.py`로 13개 run 모두 `best.pth`를 strict 로드했고 학습·전체 파라미터 수는 `metrics.json`과 13/13 일치했다.
+- **2026-12-13 (역동적 분해·재조립 전면 개편)**: 공통 모션·실제 이미지 분해 엔진(`visualizations/scenes/mechanics.py`, `common.py`)을 구축하고 10개 장면 전체를 모델별 내부 원리(RGB 분해·커널 투영·MaxPool, Bottleneck 모래시계+Skip 합산, QKV Attention 행렬·패치 폭발, 90° 행렬 전치, W-MSA/SW-MSA 윈도우 분할·이동·Patch Merging, LayerScale·Multi-Crop/iBOT 마스킹, U-Net 2.5D Skip 적층, Atrous d=1/2/4·5분기 ASPP 실사 결합, 3단 FPN/PAN·1280D 바코드 결합, 역전파 동결 장벽·실사 BBox Crop·확률 레이스)와 `real_pass` 연산자 오버레이 중심으로 개편했다.
+- `render.py -q l --png`로 10/10 장면(40.2~51.4초) 전체 렌더링 및 16프레임 시트 시각 검증을 완료했다. 연구 PC에서의 1080p60 최종 렌더링은 필요 시 `render_all.ps1 -SkipExtract`로 실행한다.
