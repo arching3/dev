@@ -243,3 +243,75 @@ def test_start_tunnel_requires_authtoken():
 
     with pytest.raises(RuntimeError, match="NGROK_AUTHTOKEN"):
         start_tunnel(8000, NgrokSettings(enabled=True))
+
+
+def test_stop_tunnel_awaits_async_close():
+    from roadcls.tunnel import stop_tunnel
+
+    state = {"closed": False}
+
+    class AsyncListener:
+        def url(self):
+            return "https://async.ngrok-free.app"
+
+        async def close(self):
+            state["closed"] = True
+
+    stop_tunnel(AsyncListener())
+    assert state["closed"] is True
+
+
+def test_phase2_temperature_tta_wise_ft_and_ensemble(demo):
+    image_id = demo.get("/api/images").json()["images"][0]["id"]
+
+    # 1. Temperature scaling softens extreme logits while exposing raw_probabilities
+    raw = demo.post("/api/infer", json={"model_id": "pothole_run", "image_id": image_id}).json()
+    cal = demo.post("/api/infer", json={"model_id": "pothole_run", "image_id": image_id, "temperature": 4.0}).json()
+    assert cal["probabilities"]["pothole"] < raw["probabilities"]["pothole"]
+    assert cal["raw_probabilities"]["pothole"] == pytest.approx(raw["probabilities"]["pothole"], abs=1e-4)
+    assert cal["applied_options"]["temperature"] == pytest.approx(4.0)
+
+    # 2. 4-View TTA (mean & hybrid) returns all 4 view probabilities
+    for mode in ("mean", "hybrid"):
+        res = demo.post("/api/infer", json={
+            "model_id": "pothole_run", "image_id": image_id, "temperature": 2.0, "tta_mode": mode,
+        })
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert set(body["tta_views"].keys()) == {"full", "hflip", "road_square", "center_zoom"}
+        assert body["applied_options"]["tta_mode"] == mode
+
+    # 3. WiSE-FT interpolation updates checkpoint_version and keeps XAI working on the blended model
+    wise = demo.post("/api/infer", json={
+        "model_id": "pothole_run", "image_id": image_id, "wise_ft_alpha": 0.7,
+    })
+    assert wise.status_code == 200, wise.text
+    w_body = wise.json()
+    assert w_body["applied_options"]["wise_ft_alpha"] == pytest.approx(0.7)
+    assert ":0.7000" in w_body["checkpoint_version"]
+    xai = demo.post("/api/explain", json={
+        "model_id": "pothole_run", "image_id": image_id,
+        "checkpoint_version": w_body["checkpoint_version"], "wise_ft_alpha": 0.7,
+    })
+    assert xai.status_code == 200, xai.text
+    assert xai.json()["maps"]
+
+    # 4. Heterogeneous Ensemble averages calibrated logits across normal_run (-4/+4 opposite) -> ~0.5
+    ens = demo.post("/api/infer", json={
+        "model_id": "pothole_run",
+        "image_id": image_id,
+        "ensemble_model_ids": ["pothole_run", "normal_run"],
+        "temperature": 2.0,
+        "use_calibrated_temps": False,
+    })
+    assert ens.status_code == 200, ens.text
+    e_body = ens.json()
+    assert len(e_body["member_predictions"]) == 2
+    assert e_body["member_predictions"][0]["model_id"] == "pothole_run"
+    assert e_body["probabilities"]["pothole"] == pytest.approx(0.5, abs=0.05)
+    # Primary member stays hot in cache for immediate XAI
+    ens_xai = demo.post("/api/explain", json={
+        "model_id": e_body["model_id"], "image_id": image_id,
+        "checkpoint_version": e_body["checkpoint_version"],
+    })
+    assert ens_xai.status_code == 200, ens_xai.text

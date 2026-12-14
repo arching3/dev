@@ -80,8 +80,32 @@ def start_tunnel(port: int, settings: NgrokSettings, host: str = "127.0.0.1"):
 
 
 def stop_tunnel(listener) -> None:
+    """Close an active ngrok listener cleanly (handles sync close, async close, and ngrok 1.x SDK)."""
+    import asyncio
+    import inspect
+
+    # In ngrok Python SDK 1.x, Listener.close() is an async coroutine while ngrok.disconnect(url)
+    # is the synchronous shutdown API. Prefer disconnect(url) for real SDK Listener instances.
     try:
-        listener.close()
+        import ngrok
+        listener_cls = getattr(ngrok, "Listener", None)
+        if listener_cls is not None and isinstance(listener, listener_cls):
+            url = listener.url() if callable(getattr(listener, "url", None)) else None
+            disconnect = getattr(ngrok, "disconnect", None)
+            if url and callable(disconnect):
+                res = disconnect(url)
+                if inspect.isawaitable(res):
+                    asyncio.run(res)
+                return
+    except Exception:  # noqa: BLE001 - fall back to listener.close()
+        log.debug("ngrok.disconnect failed; falling back to listener.close()", exc_info=True)
+
+    try:
+        close_fn = getattr(listener, "close", None)
+        if callable(close_fn):
+            res = close_fn()
+            if inspect.isawaitable(res):
+                asyncio.run(res)
     except Exception:  # noqa: BLE001 - shutdown must not fail on tunnel cleanup
         log.debug("ngrok listener close failed", exc_info=True)
 

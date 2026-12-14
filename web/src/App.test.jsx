@@ -117,4 +117,18 @@ describe('demo workflow', () => {
     expect(calls.filter(([url])=>url==='/api/infer')).toHaveLength(1);
     expect(calls.filter(([url])=>url==='/api/explain')).toHaveLength(0);
   });
+
+  it('applies Phase 2 temperature, TTA, WiSE-FT, and ensemble controls when configured', async () => {
+    const calls = mockApi();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', {name:/road.jpg/}));
+    await user.click(screen.getByRole('button', {name:/온도·TTA·WiSE-FT·앙상블 설정/}));
+    await user.selectOptions(screen.getByLabelText('4-View 다중 스케일 TTA'), 'hybrid');
+    await user.selectOptions(screen.getByLabelText('WiSE-FT 가중치 보간 (α)'), '0.7');
+    await user.click(screen.getByRole('button', {name:'추론 시작'}));
+    expect(await screen.findByText('추론 결과')).toBeInTheDocument();
+    const inferBody = calls.find(([url]) => url === '/api/infer')[1];
+    expect(inferBody).toEqual({model_id:'first', image_id:'photo', tta_mode:'hybrid', wise_ft_alpha:0.7});
+  });
 });

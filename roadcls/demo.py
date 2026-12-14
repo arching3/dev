@@ -1,4 +1,12 @@
-"""Local FastAPI demo. Only configured runs and image catalogs are exposed."""
+"""Local FastAPI demo. Only configured runs and image catalogs are exposed.
+
+Supports Phase 1 & Phase 2 research inference methods interactively:
+- Post-hoc Temperature Scaling (with DS-02 Val calibrated defaults)
+- 4-View Multi-Scale TTA (mean / hybrid)
+- WiSE-FT weight-space interpolation (LayerNorm backbones)
+- Dual checkpoint selection (best.pth / best_valloss.pth)
+- Complementary Heterogeneous Ensembles (calibrated logit averaging)
+"""
 from __future__ import annotations
 
 import argparse
@@ -26,6 +34,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from roadcls.model import build_model_from_spec
 from roadcls.predict import load_predictor
 from roadcls.xai import explain_image
 from roadcls.occlusion import occlusion_sensitivity
@@ -34,6 +43,8 @@ from roadcls.tunnel import NgrokSettings, announce, start_tunnel, stop_tunnel
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 LABELS = ("normal", "pothole")
+TTA_VIEW_NAMES = ("full", "hflip", "road_square", "center_zoom")
+LAYERNORM_WISE_FT_ARCHS = {"swin_base", "vit_b16", "vit_tiny_smoke", "dinov2_vitb14", "mixer_b16"}
 
 
 def _inside(path: Path, root: Path) -> bool:
@@ -84,6 +95,100 @@ def _png(image: Image.Image) -> bytes:
 
 def _data_url(image: Image.Image) -> str:
     return "data:image/png;base64," + base64.b64encode(_png(image)).decode("ascii")
+
+
+def _make_tta_views(image: Image.Image) -> dict[str, Image.Image]:
+    """Generate the 4 deterministic Phase 2A multi-scale views (matches scripts/eval_phase2a.py)."""
+    w, h = image.size
+    hflip = ImageOps.mirror(image)
+    if h > w:
+        top = max(0, min(h - w, int(round((h - w) * 0.65))))
+        road_sq = image.crop((0, top, w, top + w))
+    else:
+        side = max(16, int(round(min(w, h) * 0.75)))
+        left = max(0, (w - side) // 2)
+        top = max(0, min(h - side, int(round((h - side) * 0.85))))
+        road_sq = image.crop((left, top, left + side, top + side))
+
+    cw, ch = max(16, int(round(w * 0.70))), max(16, int(round(h * 0.70)))
+    cl = max(0, (w - cw) // 2)
+    ct = max(0, min(h - ch, int(round((h - ch) * 0.60))))
+    center_zoom = image.crop((cl, ct, cl + cw, ct + ch))
+    return {
+        "full": image,
+        "hflip": hflip,
+        "road_square": road_sq,
+        "center_zoom": center_zoom,
+    }
+
+
+def _softmax_pair(logits: np.ndarray, temperature: float = 1.0) -> list[float]:
+    t = max(float(temperature), 1e-6)
+    z = np.asarray(logits, dtype=np.float64) / t
+    z = z - float(np.max(z))
+    e = np.exp(z)
+    probs = e / float(np.sum(e))
+    return [float(probs[0]), float(probs[1])]
+
+
+def _is_classifier_head_key(param_name: str) -> bool:
+    return param_name.startswith(("head.", "classifier.", "model.classifier."))
+
+
+def _interpolate_wise_ft_state_dict(
+    pretrained_sd: dict[str, torch.Tensor],
+    finetuned_sd: dict[str, torch.Tensor],
+    alpha: float,
+) -> dict[str, torch.Tensor]:
+    """Wortsman et al. (CVPR 2022) WiSE-FT: (1 - alpha) * theta_0 + alpha * theta_ft."""
+    a = float(alpha)
+    merged: dict[str, torch.Tensor] = {}
+    for key, ft_val in finetuned_sd.items():
+        if (
+            _is_classifier_head_key(key)
+            or key not in pretrained_sd
+            or not torch.is_floating_point(ft_val)
+            or key.endswith(("running_mean", "running_var", "num_batches_tracked"))
+        ):
+            merged[key] = ft_val.detach().clone()
+            continue
+        pre_val = pretrained_sd[key]
+        if pre_val.shape != ft_val.shape or not torch.is_floating_point(pre_val):
+            merged[key] = ft_val.detach().clone()
+            continue
+        merged[key] = (
+            (1.0 - a) * pre_val.detach().float() + a * ft_val.detach().float()
+        ).to(dtype=ft_val.dtype)
+    return merged
+
+
+def _load_research_calibrations(project_root: Path = ROOT) -> dict[str, dict]:
+    """Load DS-02 Val fitted temperatures/t* from recorded Phase 2A & 2B JSONs."""
+    by_key_or_run: dict[str, dict] = {}
+    for rel in (
+        "docs/research/phase2a/phase2a_temperatures.json",
+        "docs/research/phase2b_post/phase2a_temperatures.json",
+    ):
+        path = project_root / rel
+        if not path.is_file():
+            continue
+        try:
+            payload = _json(path)
+        except (OSError, ValueError):
+            continue
+        for exp_key, info in payload.items():
+            if not isinstance(info, dict):
+                continue
+            entry = {
+                "temperature": float(info.get("temperature", 1.0)),
+                "t_star_calibrated": float(info.get("t_star_calibrated", 0.5)),
+                "label": info.get("label", exp_key),
+                "run_id": info.get("run_id"),
+            }
+            by_key_or_run[exp_key] = entry
+            if entry["run_id"]:
+                by_key_or_run[str(entry["run_id"])] = entry
+    return by_key_or_run
 
 
 def _overlay(image: Image.Image, values, *, signed=False) -> str:
@@ -208,17 +313,29 @@ def _layer_views(image, analysis):
 class InferenceInput(BaseModel):
     model_id: str = Field(min_length=1, max_length=240)
     image_id: str = Field(min_length=1, max_length=100)
+    checkpoint_kind: Literal["best", "best_valloss"] = "best"
+    temperature: float = Field(default=1.0, ge=0.05, le=25.0)
+    tta_mode: Literal["none", "mean", "hybrid"] = "none"
+    wise_ft_alpha: float = Field(default=1.0, ge=0.0, le=1.0)
+    threshold: float | None = Field(default=None, ge=0.01, le=0.99)
+    ensemble_model_ids: list[str] = Field(default_factory=list, max_length=8)
+    use_calibrated_temps: bool = True
 
 
-class ExplainInput(InferenceInput):
+class ExplainInput(BaseModel):
+    model_id: str = Field(min_length=1, max_length=240)
+    image_id: str = Field(min_length=1, max_length=100)
     method: Literal["native", "occlusion"] = "native"
     target_class: Literal[0, 1] = 1
-    checkpoint_version: str | None = Field(default=None, max_length=100)
+    checkpoint_version: str | None = Field(default=None, max_length=160)
+    checkpoint_kind: Literal["best", "best_valloss"] = "best"
+    wise_ft_alpha: float = Field(default=1.0, ge=0.0, le=1.0)
 
 
 class DemoService:
-    def __init__(self, runs_dir: Path, images_dir: Path, device: str | None):
+    def __init__(self, runs_dir: Path, images_dir: Path, device: str | None, project_root: Path = ROOT):
         self.runs_dir, self.images_dir = runs_dir.resolve(), images_dir.resolve()
+        self.project_root = Path(project_root).resolve()
         self.device = device
         self.lock = threading.Lock()
         self.temp = tempfile.TemporaryDirectory(prefix="roadcls-demo-")
@@ -227,6 +344,11 @@ class DemoService:
         self.max_upload_bytes = 12 * 1024 * 1024
         self.predictor = None
         self.fingerprint = None
+        self._pretrained_cache: dict[tuple[str, int], dict[str, torch.Tensor]] = {}
+        self.calibrations = _load_research_calibrations(self.project_root)
+
+    def _calibration_for(self, run_id: str, exp_key: str) -> dict | None:
+        return self.calibrations.get(run_id) or self.calibrations.get(exp_key)
 
     def models(self):
         result = []
@@ -242,10 +364,136 @@ class DemoService:
                     config = _json(folder / "config.json")
             except (OSError, ValueError):
                 pass
-            result.append({"id": folder.name, "name": config.get("experiment_key", folder.name),
-                           "arch": config.get("model_spec", {}).get("arch"),
-                           "updated_at": checkpoint.stat().st_mtime})
+            exp_key = str(config.get("experiment_key", folder.name))
+            arch = config.get("model_spec", {}).get("arch")
+            cal = self._calibration_for(folder.name, exp_key)
+            has_valloss = (folder / "best_valloss.pth").is_file() and _inside(folder / "best_valloss.pth", self.runs_dir)
+            result.append({
+                "id": folder.name,
+                "name": exp_key,
+                "arch": arch,
+                "updated_at": checkpoint.stat().st_mtime,
+                "default_temperature": round(cal["temperature"], 4) if cal else 1.0,
+                "has_calibrated_temperature": cal is not None,
+                "t_star_calibrated": cal["t_star_calibrated"] if cal else 0.5,
+                "has_valloss": has_valloss,
+                "supports_wise_ft": arch in LAYERNORM_WISE_FT_ARCHS,
+            })
         return result
+
+    def presets(self, model_list: list[dict] | None = None) -> list[dict]:
+        """Build one-click paper presets dynamically from checkpoints present in runs/."""
+        items = model_list if model_list is not None else self.models()
+        by_name = {m["name"]: m for m in items}
+        out: list[dict] = []
+
+        if "swin_base_ood_full" in by_name:
+            m = by_name["swin_base_ood_full"]
+            out.append({
+                "id": "paper_wise_ft_070",
+                "label": "실전 1순위 · Swin-B OOD + WiSE-FT (α=0.70)",
+                "description": "DS-02 0.863 · OOD 0.843 · 블랙박스 오탐 0.0% (단일 모델 최고 균형)",
+                "model_id": m["id"],
+                "checkpoint_kind": "best",
+                "temperature": 1.0,
+                "tta_mode": "none",
+                "wise_ft_alpha": 0.70,
+                "threshold": 0.5,
+                "ensemble_model_ids": [],
+                "use_calibrated_temps": True,
+            })
+            out.append({
+                "id": "paper_wise_ft_050",
+                "label": "극한 OOD · Swin-B OOD + WiSE-FT (α=0.50)",
+                "description": "OOD 0.879 (+31.6%p) · 캠퍼스 1위 · 웹 포트홀 90.0%",
+                "model_id": m["id"],
+                "checkpoint_kind": "best",
+                "temperature": 1.0,
+                "tta_mode": "none",
+                "wise_ft_alpha": 0.50,
+                "threshold": 0.5,
+                "ensemble_model_ids": [],
+                "use_calibrated_temps": True,
+            })
+            out.append({
+                "id": "paper_swin_ood_tta",
+                "label": "Swin-B OOD + 온도보정 + 4-View TTA(Hybrid)",
+                "description": "OOD 0.775 (t* 0.805) · WiSE-FT 없이 다중 뷰 결합",
+                "model_id": m["id"],
+                "checkpoint_kind": "best",
+                "temperature": m["default_temperature"],
+                "tta_mode": "hybrid",
+                "wise_ft_alpha": 1.0,
+                "threshold": 0.5,
+                "ensemble_model_ids": [],
+                "use_calibrated_temps": True,
+            })
+
+        if all(k in by_name for k in ("swin_base_ood_full", "vit_b16_384_ood_full", "yolo11m_seg_ood_full")):
+            ids = [by_name[k]["id"] for k in ("swin_base_ood_full", "vit_b16_384_ood_full", "yolo11m_seg_ood_full")]
+            out.append({
+                "id": "paper_ens_2b_all3",
+                "label": "서버 최고 정확도 · 2차 All-3 이종 앙상블",
+                "description": "DS-02 0.868 (역대 최고) · Swin-B + ViT-384 + YOLO11m 온도 보정 결합",
+                "model_id": ids[0],
+                "checkpoint_kind": "best",
+                "temperature": 1.0,
+                "tta_mode": "none",
+                "wise_ft_alpha": 1.0,
+                "threshold": 0.5,
+                "ensemble_model_ids": ids,
+                "use_calibrated_temps": True,
+            })
+
+        if all(k in by_name for k in ("swin_base_ood_full", "vit_b16_384_ood_full")):
+            ids = [by_name[k]["id"] for k in ("swin_base_ood_full", "vit_b16_384_ood_full")]
+            out.append({
+                "id": "paper_ens_2b_swin_vit",
+                "label": "균형 앙상블 · 2차 Swin-B + ViT-384 (온도보정)",
+                "description": "DS-02 0.867 · OOD 0.760 · Transformer 이종 결합",
+                "model_id": ids[0],
+                "checkpoint_kind": "best",
+                "temperature": 1.0,
+                "tta_mode": "none",
+                "wise_ft_alpha": 1.0,
+                "threshold": 0.5,
+                "ensemble_model_ids": ids,
+                "use_calibrated_temps": True,
+            })
+
+        if "yolo11m_seg_ood_full" in by_name:
+            m = by_name["yolo11m_seg_ood_full"]
+            out.append({
+                "id": "paper_yolo_ood_tta",
+                "label": "실시간 · 캠퍼스 최강 YOLO11m-seg OOD + TTA(Hybrid)",
+                "description": "0.93ms 초고속 · 캠퍼스 포트홀 재현율 71.4% (전체 1위)",
+                "model_id": m["id"],
+                "checkpoint_kind": "best",
+                "temperature": m["default_temperature"],
+                "tta_mode": "hybrid",
+                "wise_ft_alpha": 1.0,
+                "threshold": 0.5,
+                "ensemble_model_ids": [],
+                "use_calibrated_temps": True,
+            })
+
+        if "swin_base_full" in by_name:
+            m = by_name["swin_base_full"]
+            out.append({
+                "id": "paper_p1_swin_cal_tta",
+                "label": "1차 과신 보정 비교 · Swin-B + T=4.54 + TTA(Hybrid)",
+                "description": "1차 과신 모델에 무학습 온도 보정·TTA 적용 (OOD 0.563 → 0.667)",
+                "model_id": m["id"],
+                "checkpoint_kind": "best",
+                "temperature": m["default_temperature"],
+                "tta_mode": "hybrid",
+                "wise_ft_alpha": 1.0,
+                "threshold": 0.5,
+                "ensemble_model_ids": [],
+                "use_calibrated_temps": True,
+            })
+
+        return out
 
     def gallery(self):
         labels, notices = {}, []
@@ -305,18 +553,61 @@ class DemoService:
         finally:
             self.lock.release()
 
-    def get_predictor(self, model_id, checkpoint_version=None):
+    def _checkpoint_path(self, model_id: str, checkpoint_kind: str = "best") -> Path:
         available = {m["id"] for m in self.models()}
         if model_id not in available:
             raise HTTPException(404, "모델을 찾을 수 없습니다. 목록을 새로고침하세요.")
-        path = self.runs_dir / model_id / "best.pth"
+        filename = "best_valloss.pth" if checkpoint_kind == "best_valloss" else "best.pth"
+        path = self.runs_dir / model_id / filename
+        if not path.is_file() or not _inside(path, self.runs_dir):
+            if checkpoint_kind == "best_valloss":
+                raise HTTPException(404, f"{model_id}에는 best_valloss.pth 체크포인트가 없습니다.")
+            raise HTTPException(404, "모델을 찾을 수 없습니다. 목록을 새로고침하세요.")
+        return path
+
+    def _get_pretrained_state_dict(self, predictor) -> dict[str, torch.Tensor]:
+        spec = dict(predictor.metadata.get("model_spec") or {})
+        arch = str(spec.get("arch", ""))
+        image_size = int((predictor.metadata.get("preprocess") or {}).get("image_size", 224))
+        cache_key = (arch, image_size)
+        if cache_key not in self._pretrained_cache:
+            # Build clean pretrained backbone on CPU once (matching eval_wise_ft.py).
+            pre_spec = dict(spec)
+            pre_spec["pretrained"] = True
+            if arch in ("vit_b16", "vit_tiny_smoke"):
+                # Match checkpoint embedding resolution (197 tokens = 224px) when building pretrained base.
+                pos_emb = predictor.model.state_dict().get("model.vit.embeddings.position_embeddings")
+                if pos_emb is not None and pos_emb.ndim == 3 and pos_emb.shape[1] == 197:
+                    pre_spec["image_size"] = 224
+            pre_model = build_model_from_spec(pre_spec)
+            self._pretrained_cache[cache_key] = {
+                k: v.detach().cpu().clone() for k, v in pre_model.state_dict().items()
+            }
+            del pre_model
+            gc.collect()
+        return self._pretrained_cache[cache_key]
+
+    def get_predictor(
+        self,
+        model_id: str,
+        checkpoint_version: str | None = None,
+        *,
+        checkpoint_kind: str = "best",
+        wise_ft_alpha: float = 1.0,
+    ):
+        alpha_key = round(float(wise_ft_alpha), 4)
+        path = self._checkpoint_path(model_id, checkpoint_kind)
         if checkpoint_version is not None:
-            if (self.predictor is not None and self.fingerprint[0] == str(path)
-                    and checkpoint_version == self.checkpoint_version()):
+            if (
+                self.predictor is not None
+                and self.fingerprint is not None
+                and self.fingerprint[0] == str(path)
+                and checkpoint_version == self.checkpoint_version()
+            ):
                 return self.predictor
-            raise HTTPException(409, '모델 버전이 변경되었습니다. 이미지를 다시 추론하세요.')
+            raise HTTPException(409, "모델 버전이 변경되었습니다. 이미지를 다시 추론하세요.")
         stat = path.stat()
-        fingerprint = (str(path), stat.st_mtime_ns, stat.st_size)
+        fingerprint = (str(path), stat.st_mtime_ns, stat.st_size, checkpoint_kind, alpha_key)
         if fingerprint != self.fingerprint:
             self.predictor = None
             self.fingerprint = None
@@ -327,48 +618,227 @@ class DemoService:
                 predictor = load_predictor(path, device=self.device)
                 if tuple(predictor.classes) != LABELS:
                     raise ValueError("Expected normal/pothole classes")
+                if alpha_key < 1.0:
+                    pre_sd = self._get_pretrained_state_dict(predictor)
+                    ft_sd = {k: v.detach().cpu() for k, v in predictor.model.state_dict().items()}
+                    merged = _interpolate_wise_ft_state_dict(pre_sd, ft_sd, alpha_key)
+                    predictor.model.load_state_dict(merged, strict=True)
+                    predictor.model.to(predictor.device).eval()
+            except HTTPException:
+                raise
             except Exception as exc:
-                raise HTTPException(422, "best.pth를 불러올 수 없습니다. 체크포인트와 모델 구성을 확인하세요.") from exc
+                raise HTTPException(422, f"{path.name}를 불러올 수 없습니다. 체크포인트와 모델 구성을 확인하세요.") from exc
             self.predictor, self.fingerprint = predictor, fingerprint
         return self.predictor
 
     def checkpoint_version(self):
-        return f'{self.fingerprint[1]}:{self.fingerprint[2]}'
+        base = f"{self.fingerprint[1]}:{self.fingerprint[2]}"
+        if self.fingerprint[3] == "best" and self.fingerprint[4] == 1.0:
+            return base
+        return f"{base}:{self.fingerprint[3]}:{self.fingerprint[4]:.4f}"
 
-    def infer(self, request):
+    def _forward_logits(self, predictor, views: list[Image.Image]) -> tuple[np.ndarray, float]:
+        tensors = torch.stack([predictor.transform(v) for v in views], dim=0).to(predictor.device)
+        if predictor.device.type == "cuda":
+            torch.cuda.synchronize(predictor.device)
+        t0 = perf_counter()
+        with torch.inference_mode():
+            logits = predictor.model(tensors).float().cpu().numpy()
+        if predictor.device.type == "cuda":
+            torch.cuda.synchronize(predictor.device)
+        return logits, (perf_counter() - t0) * 1000.0
+
+    def _annotate_image(self, image: Image.Image, label: str, probs: list[float], tag: str = "") -> str:
+        annotated = image.copy()
+        annotated.thumbnail((1600, 1600))
+        draw = ImageDraw.Draw(annotated)
+        text = f"{label}  {probs[LABELS.index(label)]:.1%}"
+        if tag:
+            text += f"  [{tag}]"
+        box_w = min(annotated.width, max(320, 14 + len(text) * 7))
+        draw.rectangle((0, 0, box_w, 34), fill="#152f39")
+        draw.text((10, 10), text, fill="white")
+        return _data_url(annotated)
+
+    def infer(self, request: InferenceInput):
         with self.exclusive():
             started = perf_counter()
-            predictor = self.get_predictor(request.model_id)
             item = self.image(request.image_id)
             image = _rgb(item["path"])
-            tensor = predictor.transform(image).unsqueeze(0).to(predictor.device)
-            if predictor.device.type == 'cuda':
-                torch.cuda.synchronize(predictor.device)
-            inference_started = perf_counter()
-            with torch.inference_mode():
-                probs = torch.softmax(predictor.model(tensor).float(), dim=1)[0].cpu().tolist()
-            if predictor.device.type == 'cuda':
-                torch.cuda.synchronize(predictor.device)
-            inference_ms = (perf_counter() - inference_started) * 1000
-            label = "pothole" if probs[1] >= predictor.threshold else "normal"
-            annotated = image.copy()
-            annotated.thumbnail((1600, 1600))
-            draw = ImageDraw.Draw(annotated)
-            text = f"{label}  {probs[LABELS.index(label)]:.1%}"
-            draw.rectangle((0, 0, min(annotated.width, 320), 34), fill="#152f39")
-            draw.text((10, 10), text, fill="white")
-            response = {"model_id": request.model_id, "image_id": request.image_id,
-                    "checkpoint_version": self.checkpoint_version(),
-                    "pred_class": label, "ground_truth": item["label"],
-                    "probabilities": dict(zip(LABELS, probs)),
-                    "annotated_image": _data_url(annotated),
-                    "input_size": predictor.metadata["preprocess"]["image_size"]}
-            response['timing'] = {'inference_ms': inference_ms, 'total_ms': (perf_counter() - started) * 1000}
-            return response
+            model_catalog = {m["id"]: m for m in self.models()}
 
-    def explain(self, request):
+            # Deduplicate ensemble member list while preserving user order.
+            member_ids: list[str] = []
+            for mid in (request.ensemble_model_ids or [request.model_id]):
+                if mid and mid not in member_ids:
+                    member_ids.append(mid)
+            if not member_ids:
+                member_ids = [request.model_id]
+            for mid in member_ids:
+                if mid not in model_catalog:
+                    raise HTTPException(404, f"모델을 찾을 수 없습니다: {mid}")
+
+            is_ensemble = len(member_ids) >= 2
+            views_dict = _make_tta_views(image) if request.tta_mode != "none" else {"full": image}
+            view_names = list(views_dict.keys())
+            view_imgs = [views_dict[k] for k in view_names]
+
+            if not is_ensemble:
+                predictor = self.get_predictor(
+                    member_ids[0],
+                    checkpoint_kind=request.checkpoint_kind,
+                    wise_ft_alpha=request.wise_ft_alpha,
+                )
+                logits_all, inference_ms = self._forward_logits(predictor, view_imgs)
+                temp = float(request.temperature)
+                raw_probs = _softmax_pair(logits_all[0], temperature=1.0)
+
+                tta_view_probs: dict[str, float] | None = None
+                if request.tta_mode == "none":
+                    probs = _softmax_pair(logits_all[0], temperature=temp)
+                else:
+                    per_view = [_softmax_pair(logits_all[i], temperature=temp) for i in range(len(view_names))]
+                    tta_view_probs = {name: round(p[1], 6) for name, p in zip(view_names, per_view)}
+                    if request.tta_mode == "mean":
+                        mean_logits = np.mean(logits_all, axis=0)
+                        probs = _softmax_pair(mean_logits, temperature=temp)
+                    else:  # hybrid: 0.5 * p_full + 0.5 * max_v p_v
+                        p_full = per_view[0][1]
+                        p_max = max(p[1] for p in per_view)
+                        p_pos = 0.5 * p_full + 0.5 * p_max
+                        probs = [float(1.0 - p_pos), float(p_pos)]
+
+                threshold = float(request.threshold) if request.threshold is not None else float(predictor.threshold)
+                label = "pothole" if probs[1] >= threshold else "normal"
+
+                tags = []
+                if abs(temp - 1.0) > 1e-3:
+                    tags.append(f"T={temp:.2f}")
+                if request.tta_mode != "none":
+                    tags.append(f"TTA:{request.tta_mode}")
+                if request.wise_ft_alpha < 1.0:
+                    tags.append(f"WiSE-FT a={request.wise_ft_alpha:.2f}")
+                if request.checkpoint_kind == "best_valloss":
+                    tags.append("valloss")
+
+                response = {
+                    "model_id": member_ids[0],
+                    "image_id": request.image_id,
+                    "checkpoint_version": self.checkpoint_version(),
+                    "pred_class": label,
+                    "ground_truth": item["label"],
+                    "probabilities": dict(zip(LABELS, probs)),
+                    "annotated_image": self._annotate_image(image, label, probs, " / ".join(tags)),
+                    "input_size": predictor.metadata["preprocess"]["image_size"],
+                    "timing": {"inference_ms": inference_ms, "total_ms": (perf_counter() - started) * 1000.0},
+                    "applied_options": {
+                        "checkpoint_kind": request.checkpoint_kind,
+                        "temperature": temp,
+                        "tta_mode": request.tta_mode,
+                        "wise_ft_alpha": float(request.wise_ft_alpha),
+                        "threshold": threshold,
+                        "ensemble_model_ids": [],
+                        "use_calibrated_temps": bool(request.use_calibrated_temps),
+                    },
+                }
+                if abs(temp - 1.0) > 1e-3 or request.tta_mode != "none":
+                    response["raw_probabilities"] = dict(zip(LABELS, raw_probs))
+                if tta_view_probs is not None:
+                    response["tta_views"] = tta_view_probs
+                return response
+
+            # Heterogeneous Ensemble: evaluate members in reverse so member_ids[0] remains cached for XAI.
+            total_inf_ms = 0.0
+            member_results: dict[str, dict] = {}
+            scaled_logits_list: list[np.ndarray] = []
+            hybrid_probs_list: list[float] = []
+            primary_predictor = None
+
+            for mid in reversed(member_ids):
+                m_info = model_catalog[mid]
+                # Use each member's DS-02 Val calibrated T when enabled, else the requested global T.
+                m_temp = (
+                    float(m_info["default_temperature"])
+                    if request.use_calibrated_temps and m_info.get("has_calibrated_temperature")
+                    else float(request.temperature)
+                )
+                # Only apply WiSE-FT to LayerNorm backbones (BatchNorm CNNs suffer BN stats mismatch).
+                m_alpha = float(request.wise_ft_alpha) if m_info.get("supports_wise_ft") else 1.0
+                # Fall back to best.pth if a member lacks best_valloss.pth.
+                m_ckpt = request.checkpoint_kind if (request.checkpoint_kind == "best" or m_info.get("has_valloss")) else "best"
+                pred = self.get_predictor(mid, checkpoint_kind=m_ckpt, wise_ft_alpha=m_alpha)
+                if mid == member_ids[0]:
+                    primary_predictor = pred
+                logits_all, ms = self._forward_logits(pred, view_imgs)
+                total_inf_ms += ms
+
+                if request.tta_mode == "none":
+                    eff_logits = logits_all[0] / max(m_temp, 1e-6)
+                    m_probs = _softmax_pair(logits_all[0], temperature=m_temp)
+                else:
+                    per_view = [_softmax_pair(logits_all[i], temperature=m_temp) for i in range(len(view_names))]
+                    eff_logits = np.mean(logits_all, axis=0) / max(m_temp, 1e-6)
+                    if request.tta_mode == "mean":
+                        m_probs = _softmax_pair(np.mean(logits_all, axis=0), temperature=m_temp)
+                    else:
+                        p_pos = 0.5 * per_view[0][1] + 0.5 * max(p[1] for p in per_view)
+                        m_probs = [float(1.0 - p_pos), float(p_pos)]
+                        hybrid_probs_list.append(p_pos)
+
+                scaled_logits_list.append(eff_logits)
+                m_thresh = float(request.threshold) if request.threshold is not None else 0.5
+                member_results[mid] = {
+                    "model_id": mid,
+                    "name": m_info["name"],
+                    "temperature": round(m_temp, 4),
+                    "wise_ft_alpha": m_alpha,
+                    "pred_class": "pothole" if m_probs[1] >= m_thresh else "normal",
+                    "probabilities": dict(zip(LABELS, m_probs)),
+                    "inference_ms": round(ms, 2),
+                }
+
+            if request.tta_mode == "hybrid" and hybrid_probs_list:
+                p_ens = float(np.mean(hybrid_probs_list))
+                probs = [float(1.0 - p_ens), p_ens]
+            else:
+                ens_logits = np.mean(np.stack(scaled_logits_list, axis=0), axis=0)
+                probs = _softmax_pair(ens_logits, temperature=1.0)
+
+            threshold = float(request.threshold) if request.threshold is not None else 0.5
+            label = "pothole" if probs[1] >= threshold else "normal"
+            ordered_members = [member_results[mid] for mid in member_ids]
+            tag = f"Ens({len(member_ids)})" + (f" / TTA:{request.tta_mode}" if request.tta_mode != "none" else "")
+
+            return {
+                "model_id": member_ids[0],
+                "image_id": request.image_id,
+                "checkpoint_version": self.checkpoint_version(),
+                "pred_class": label,
+                "ground_truth": item["label"],
+                "probabilities": dict(zip(LABELS, probs)),
+                "annotated_image": self._annotate_image(image, label, probs, tag),
+                "input_size": primary_predictor.metadata["preprocess"]["image_size"],
+                "timing": {"inference_ms": total_inf_ms, "total_ms": (perf_counter() - started) * 1000.0},
+                "member_predictions": ordered_members,
+                "applied_options": {
+                    "checkpoint_kind": request.checkpoint_kind,
+                    "temperature": float(request.temperature),
+                    "tta_mode": request.tta_mode,
+                    "wise_ft_alpha": float(request.wise_ft_alpha),
+                    "threshold": threshold,
+                    "ensemble_model_ids": member_ids,
+                    "use_calibrated_temps": bool(request.use_calibrated_temps),
+                },
+            }
+
+    def explain(self, request: ExplainInput):
         with self.exclusive():
-            predictor = self.get_predictor(request.model_id, request.checkpoint_version)
+            predictor = self.get_predictor(
+                request.model_id,
+                request.checkpoint_version,
+                checkpoint_kind=request.checkpoint_kind,
+                wise_ft_alpha=request.wise_ft_alpha,
+            )
             started = perf_counter()
             image = _rgb(self.image(request.image_id)["path"])
             x = predictor.transform(image).unsqueeze(0).to(predictor.device)
@@ -407,8 +877,9 @@ class DemoService:
 
 def create_app(*, runs_dir: Path = ROOT / "runs", images_dir: Path = ROOT / "images",
                device: str | None = None, frontend_dir: Path = ROOT / "web/dist",
-               ngrok: NgrokSettings | None = None, host: str = "127.0.0.1", port: int = 8000) -> FastAPI:
-    service = DemoService(Path(runs_dir), Path(images_dir), device)
+               ngrok: NgrokSettings | None = None, host: str = "127.0.0.1", port: int = 8000,
+               project_root: Path = ROOT) -> FastAPI:
+    service = DemoService(Path(runs_dir), Path(images_dir), device, project_root=project_root)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -456,7 +927,8 @@ def create_app(*, runs_dir: Path = ROOT / "runs", images_dir: Path = ROOT / "ima
 
     @app.get("/api/models")
     def models():
-        return {"models": service.models()}
+        model_list = service.models()
+        return {"models": model_list, "presets": service.presets(model_list)}
 
     @app.get("/api/images")
     def images():
